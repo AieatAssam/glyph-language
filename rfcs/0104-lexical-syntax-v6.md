@@ -132,7 +132,7 @@ G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration 
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.
 
-G14. The parser reports its first syntax error (G1 to G13, or a lexical error from rule 13 reached first) and emits no record after it. The checker does not run on a file with a syntax error. So a program with one error gives one record.
+G14. The parser reports the first syntax error (E0100 or E0003) and no later one. Rule 13 is the lexical counterpart.
 
 ### Diagnostics
 
@@ -186,13 +186,13 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Test files. Every test of this RFC is one file `conformance/lex/v6-<name>.test`, with id `lex/v6-<name>`, whatever stage it exercises. The table names below are the `<name>` part. The `--- meta` block has `id`, `rfc: 0104` and `kind`. Sections: `--- source`; for `run`, `--- expect-stdout` and `--- expect-exit` (`0` unless the test says otherwise); for `compile-error`, `--- expect-errors`; for `fmt`, `--- expect-stdout`.
+Conformance tests live in `conformance/lex/`, one file per test, named `v6-<name>.test`. Test id `lex/v6-<name>`. Every v6 test is in this directory.
 
-The source body is written with no LF after its last line, so a source without a trailing LF is written as it is. `v6-err-cr` and `v6-fmt-trailing-lf` set `source-escapes: hex` and write `\x0D` and `\x0A` for the CR and the trailing LF. In hex mode `\\` becomes one backslash, so those two tests contain no backslash. Every other test takes its source literally. So `v6-text-escape` and `v6-err-escape` write their backslashes as they are.
+Container form. The meta block holds `id` (the test id), `rfc: 0104` and `kind` (`run`, `compile-error` or `fmt`). A run test has sections `source`, `expect-stdout` (empty when the row says none) and `expect-exit` (`0` unless the row says otherwise). A compile-error test has `source` and `expect-errors`, which holds one JSON line: `{"code":C,"span":{"start":A,"end":B}}`. Where the row gives a fix replacement R, the line also has `"fix":{"span":{"start":A,"end":B},"replacement":R}`, with the same span as the fix. Where the row gives no fix, the line has no `fix` key. An empty replacement is `""`. A fmt test has `source` and `expect-stdout`, which is the program itself.
 
-Each `put` writes its value and then LF (RFC 0105), so a run test's stdout has one line per `put`. An `expect-errors` line is one JSON object, for example `{"code":"E0002","span":{"start":8,"end":9}}`. Where the table gives a fix, add `"fix":{"span":{"start":a,"end":b},"replacement":"..."}`. Where the table says `fix none`, leave the key out. The runner then does not check for an absent fix. Each compile-error test has exactly one record (G14).
+Bytes. "bytes a to b" means start a, end b, exclusive. Byte offsets count from the first byte of the program. In the tables, LF and CR stand for those bytes. A source that contains LF or CR sets `source-escapes: hex` in meta and writes the byte as `\x0A` or `\x0D`. Sources without them are written as shown, with no final LF added.
 
-Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller. Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout.
+A run test that calls a function declared in the file carries `fail` on its caller, so the program passes the kernel's checks (`kernel-v46`).
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -214,45 +214,45 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
-Compile-error tests (one record each; fix `none` unless stated):
+Compile-error tests (one record each; no fix unless the row gives a replacement):
 
-| Test | Program | Record at | Code |
-| --- | --- | --- | --- |
-| `v6-err-cr` | `main io{` CR `put 1}` | bytes 8 to 9 (the CR) | E0001 |
-| `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 |
-| `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 |
-| `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 |
-| `v6-fmt-two-spaces` | `main io{put  1}` | bytes 11 to 13, fix replacement ` ` | E0002 |
-| `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13, fix replacement ` ` | E0002 |
-| `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12, fix replacement empty | E0002 |
-| `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
-| `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
-| `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
-| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
-| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
-| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 |
-| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 |
-| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 |
-| `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`) | E0003 |
-| `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`) | E0003 |
-| `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2 | E0003 |
-| `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4 | E0003 |
-| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5 | E0003 |
-| `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8 | E0100 |
-| `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3 | E0100 |
-| `v6-err-result-order` | `f io Int{}` | bytes 5 to 8 | E0100 |
-| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9 | E0100 |
-| `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17 | E0100 |
-| `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7 | E0100 |
-| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15 | E0100 |
-| `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9 | E0100 |
-| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10 | E0100 |
-| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16 | E0100 |
-| `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 |
-| `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
-| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
+| Test | Program | Record at | Code | Fix replacement |
+| --- | --- | --- | --- | --- |
+| `v6-err-cr` | `main io{` CR `put 1}` | bytes 8 to 9 (the CR) | E0001 | none |
+| `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 | none |
+| `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 | none |
+| `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 | none |
+| `v6-fmt-two-spaces` | `main io{put  1}` | bytes 11 to 13 | E0002 | ` ` |
+| `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13 | E0002 | ` ` |
+| `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12 | E0002 | `""` |
+| `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9 | E0002 | `""` |
+| `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10 | E0002 | `""` |
+| `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1 | E0002 | `""` |
+| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15 | E0006 | `7` |
+| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14 | E0006 | `0` |
+| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 | none |
+| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 | none |
+| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 | none |
+| `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`) | E0003 | none |
+| `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`) | E0003 | none |
+| `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2 | E0003 | none |
+| `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4 | E0003 | none |
+| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5 | E0003 | none |
+| `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8 | E0100 | none |
+| `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3 | E0100 | none |
+| `v6-err-result-order` | `f io Int{}` | bytes 5 to 8 | E0100 | none |
+| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9 | E0100 | none |
+| `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17 | E0100 | none |
+| `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7 | E0100 | none |
+| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15 | E0100 | none |
+| `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9 | E0100 | none |
+| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10 | E0100 | none |
+| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16 | E0100 | none |
+| `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 | none |
+| `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 | none |
+| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 | none |
 
-Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
+Format test (kind `fmt`): `lex/v6-fmt-canon`, source `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`. `expect-stdout` is the same text; the formatter prints it unchanged.
 
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
