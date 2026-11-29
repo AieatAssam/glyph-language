@@ -598,7 +598,11 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
     if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
-        items = [blocked[turn_of(ctx) % len(blocked)]]
+        # a BLOCKED line that already made no change `limit` times is escalated to its designer, not re-run
+        live = [b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
+                and (b["rfc"], b["subtask"]) not in escalated]
+        if live:
+            items = [live[turn_of(ctx) % len(live)]]
     # Early merge: the shared founding PR fails only on the walking skeleton's rules (3, 5, 10, 11: the
     # bundle, conformance, grammar and examples the early brief creates). On odd turns its
     # slot goes to a fix item that makes the gate pass, so the PR can merge before its plan is done.
