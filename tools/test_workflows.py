@@ -260,3 +260,42 @@ class WorkflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgentScratchTest(unittest.TestCase):
+    def test_branch_overlay_keeps_the_base_copy_of_protected_paths(self):
+        # Run 46269505428: PR 586's branch was 828 commits behind main, and its overlay put a stale conformance
+        # runner into the implementer's scratch copy.
+        import tempfile
+        script = (ROOT / "tools" / "run_agent.sh").read_text(encoding="utf-8")
+        block = script[script.index('branch="$(python3'):script.index('mkdir -p "$scratch/repo/out"')]
+        with tempfile.TemporaryDirectory() as tmp:
+            root, scratch = pathlib.Path(tmp, "root"), pathlib.Path(tmp, "scratch")
+            (root / "tools").mkdir(parents=True)
+            (scratch / "repo").mkdir(parents=True)
+            git = lambda *a: subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t",
+                                             *a], check=True, capture_output=True)
+            git("init", "-q", "-b", "main")
+            (root / "tools" / "__init__.py").write_text("")
+            (root / "tools" / "publisher.py").write_text('PROTECTED = ("tools/", "README.md", "audit/")\n')
+            (root / "tools" / "runner.py").write_text("old\n")
+            (root / "README.md").write_text("old\n")
+            git("add", "."), git("commit", "-qm", "base")
+            git("checkout", "-qb", "agent/impl-1")
+            (root / "src.gl").write_text("branch work\n")
+            (root / "tools" / "gone.py").write_text("removed on main since\n")
+            git("add", "."), git("commit", "-qm", "work")
+            git("checkout", "-q", "main")
+            (root / "tools" / "runner.py").write_text("new\n")
+            (root / "README.md").write_text("new\n")
+            git("commit", "-qam", "tooling fix"), git("remote", "add", "origin", str(root))
+            asg = pathlib.Path(tmp, "a.md")
+            asg.write_text('<!-- assignment {"branch": "agent/impl-1"} -->\n')
+            subprocess.run(["bash", "-euo", "pipefail", "-c", block], check=True,
+                           env={**__import__("os").environ, "root": str(root), "scratch": str(scratch),
+                                "assignment": str(asg)})
+            repo = scratch / "repo"
+            self.assertEqual((repo / "src.gl").read_text(), "branch work\n")
+            self.assertEqual((repo / "tools" / "runner.py").read_text(), "new\n")
+            self.assertEqual((repo / "README.md").read_text(), "new\n")
+            self.assertFalse((repo / "tools" / "gone.py").exists())

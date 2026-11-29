@@ -55,6 +55,14 @@ rsync -a "${excludes[@]}" "$root/" "$scratch/repo/"
 branch="$(python3 -c 'import json,re,sys; m=re.search(r"<!-- assignment (.*?) -->", open(sys.argv[1]).read()); print(json.loads(m.group(1)).get("branch","") if m else "")' "$assignment")"
 if [[ "$branch" =~ ^agent/[A-Za-z0-9._/-]+$ ]] && git -C "$root" fetch -q origin "$branch" 2>/dev/null; then
   git -C "$root" archive FETCH_HEAD | tar -x -C "$scratch/repo" --exclude=audit --exclude=.work --exclude=bench/heldout.tar.age
+  # Protected paths are never an agent's to change, so the base's copy wins over the branch's. A branch cut from
+  # an old base otherwise brings back stale tooling (run 46269505428: PR 586's branch, 828 commits behind, carried
+  # the conformance runner that appended an LF, so implementers saw failures the gate does not have and did nothing).
+  (cd "$root" && python3 -c 'from tools.publisher import PROTECTED; print("\n".join(PROTECTED))') | while IFS= read -r p; do
+    [[ "$p" == audit/ || ! -e "$root/$p" ]] && continue
+    if [[ "$p" == */ ]]; then rsync -aI --delete --exclude=/heldout.tar.age "$root/$p" "$scratch/repo/$p"
+    else cp -p "$root/$p" "$scratch/repo/$p"; fi
+  done
 fi
 mkdir -p "$scratch/repo/out"
 
