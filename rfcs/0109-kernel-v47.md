@@ -19,8 +19,6 @@ Meaning of every form here is given by this RFC and by RFC 0104 as amended. Diag
 
 The kernel is the smallest part of Glyph that runs a useful program: `Int` and `Bool`, bindings, functions with an optional result, the `io` mark, `if`, `wh`, `ret`, examples (`ex`), and `put`. Statements take no separator, and the syntax is that of RFC 0104. Text is printed only (T3). Any function may trap, and no mark in its signature says so (F7). A trap writes one line `trap: <kind>` and exits with status 1 (TR1).
 
-Against RFC 0105 this RFC removes the `fail` mark, its check (F7) and its code (E0403). Every other decision of RFC 0105 stays, restated here where a superseded RFC would otherwise be cited.
-
 The kernel card, which K1 puts at the top of `spec/card.md`:
 
 ```
@@ -45,15 +43,10 @@ sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}
 
 ## Motivation
 
-Attempt 47. RFC 0105 (kernel-v46) was superseded. Each finding of the owner's measurement is answered here.
-
-- **Process text.** This RFC writes no gate, prerequisite or status line. Retiring `conformance/kernel/print-one.test` is a step of the implementing PR (Test plan).
-- **`fail` (finding 1).** The counter gives one token per `fail` mark. The owner measured 39 of RFC 0105's 1108 tokens on its 91 programs; the sample in this RFC loses 2 of 38 tokens (Cost). The mark is a fact the compiler derives from the body (F7 checked it, and E0403 rejected a wrong mark). Principle 3 exempts such a mark, and also a mark that nearly every function would carry: a function that adds, loops or calls another function is the common case. The mark tells a reader nothing the body does not. The rare case, a function that cannot trap, is left unmarked too, because a second mark for it would be one more token on a few functions and one more rule to check. Principle 7 still holds: a trap is a defined outcome (TR1), not an undefined one.
-- **`io` (finding 1, same test).** `io` stays. It is not carried by most functions: a function that writes no output is the unmarked case. More importantly, rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). If `io` were derived from the body, a caller would have to read the callee's body. Trapping changes no rule that a caller or an example follows, so the `fail` mark had no reader. Its only checker was F7, which polices the mark itself.
-- **Spellings (finding 2).** The forms are those of RFC 0104: `wh`, `ret`, `ex`, `put`. No spelling is decided here.
-- **Standard input (finding 3).** The kernel has no way to read standard input. A later RFC adds it (owner brief `input`). This RFC neither adds an input form nor reserves a name for one.
-- **Superseded rules (finding 4).** No rule is cited from RFCs 0050, 0086 or 0093. The reserved names (B5) and the codes (Diagnostics) are restated. The trap line (TR1) is stated once, here: no diagnostic RFC in force defines one. RFC 0050 is superseded, and RFCs 0101, 0106 and 0107 are rejected.
-- **Length (finding 5).** The RFC is under 25,000 characters. The test plan is kept whole.
+- **`fail` mark removed.** It costs one token on each trapping function, and no rule a caller or an example follows depends on it. A trap is a defined outcome (TR1), so principle 7 holds without a mark. A function that cannot trap is unmarked too, so no second mark is needed.
+- **`io` kept.** Rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). Most functions carry no `io`, so the mark costs one token only where it is needed.
+- **Spellings.** The forms are those of RFC 0104: `wh`, `ret`, `ex`, `put`.
+- **Standard input.** The kernel reads no standard input. A later RFC adds an input form. This RFC neither adds nor reserves a name for one.
 
 ## Design
 
@@ -69,13 +62,15 @@ L2. A statement starts with `let`, `var`, `put`, `if`, `wh`, `ret` or a name, ne
 
 L3. At top level a declaration starts with a name. `fn main io{}` is E0100 at `main` (RFC 0104 G12).
 
+L4. **Syntax errors.** The parser reports the first syntax error (E0100, or E0003 by RFC 0104 G3) and emits no further records. A compile-error test therefore holds exactly one record.
+
 ### Types
 
 T1. `Int` is a signed 64-bit two's complement integer. A literal above 9223372036854775807 is E0500 (RFC 0104 rule 8), including after unary `-`. The minimum is written `-9223372036854775807-1`.
 
 T2. `Bool` is `true` or `false`.
 
-T3. A text literal is valid only as the whole argument of `put`, with no parentheses around it: `put"a"`. Anywhere else (`let t="a"`, `put("a")`, `f("a")`, `1=="a"`) it is E0200 at the literal, and the expression has type `?` (E8). The parser accepts a text literal as a `primary` (RFC 0104) in every expression position, so a misplaced literal is never E0100: the checker reports it as E0200. `Text` is not a type: in a type position it is E0100 at the name (RFC 0104 G4), and as a value it is E0301.
+T3. A text literal is valid only as the whole argument of `put`, with no parentheses around it: `put"a"`. Anywhere else (`let t="a"`, `put("a")`, `f("a")`, `1=="a"`) it is E0200 at the literal, and the expression has type `?` (E8). `Text` is not a type: in a type position it is E0100 at the name (RFC 0104 G4), and as a value it is E0301.
 
 T4. No implicit conversions. No unit type.
 
@@ -85,7 +80,23 @@ T6. A type position accepts `Int` and `Bool` only. `Int` and `Bool` used as valu
 
 ### Expressions
 
-Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative. Comparisons do not chain (RFC 0104 G6).
+The grammar of expressions is that of RFC 0104, restated here:
+
+```
+expr     = and_expr { "or" and_expr }
+and_expr = cmp_expr { "and" cmp_expr }
+cmp_expr = add_expr [ cmp_op add_expr ]
+cmp_op   = "==" | "!=" | "<" | "<=" | ">" | ">="
+add_expr = mul_expr { ( "+" | "-" ) mul_expr }
+mul_expr = unary { ( "*" | "/" | "%" ) unary }
+unary    = ( "-" | "not" ) unary | primary
+primary  = INT | TEXT | "true" | "false" | IDENT [ "(" [ args ] ")" ] | "(" expr ")"
+args     = expr { "," expr }
+```
+
+X1. The parser accepts `TEXT` as a primary in any position, so that the checker can report T3. The parser reports E0100 at the first token the grammar does not accept: a second comparison (RFC 0104 G6), a keyword where an expression is needed (G8), or end of file (G13). `f()` in an expression is a call with no arguments. A declaration may not have empty parentheses (F1).
+
+Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative. Comparisons do not chain.
 
 E1. `+`, `-` and `*` on `Int` give the exact result if it fits in 64 bits, else they trap `overflow`. Unary `-` on the minimum traps `overflow`.
 
@@ -133,7 +144,7 @@ F6. Function names are unique in the file: a second declaration of a name is E03
 
 F7. **Traps.** Any function may trap (TR1). A declaration carries no mark for this, and there is no rule about it. A function that cannot trap is not marked either: the kernel has no such mark.
 
-C0. **Ordering.** Example evaluation (EX3) runs only when no other error is reported.
+C0. **Ordering.** Example evaluation (EX3) runs only when no other error is reported. A parse error stops the checker (L4).
 
 ### Entry point and output
 
@@ -319,7 +330,8 @@ Retirement and changes to other tests:
 
 ## Open questions
 
-1. **Standard input.** The kernel has no input form. Owner brief `input` adds one in a later RFC. This RFC neither adds nor reserves a name for it.
-2. **TR3 limit.** The 10000000 steps are per call frame and do not bound a run's total work.
-3. **Text type.** Staged for the standard library RFC.
-4. **Codes E0200 to E0500 not in `spec/errors.json`.** The first PR that emits each adds it there (RFC 0004 section 7).
+1. **`fail` as a keyword.** RFC 0104 rule 7 keeps `fail` reserved. With no mark it has no use, so the lexical owner may drop it from the keyword set, which makes `fail` an ordinary name. This RFC needs only that `decl` has no `fail` alternative, so it works either way.
+2. **Standard input.** The kernel has no input form. Owner brief `input` adds one in a later RFC. This RFC neither adds nor reserves a name for it.
+3. **TR3 limit.** The 10000000 steps are per call frame and do not bound a run's total work.
+4. **Text type.** Staged for the standard library RFC.
+5. **Codes E0200 to E0500 not in `spec/errors.json`.** The first PR that emits each adds it there (RFC 0004 section 7).
