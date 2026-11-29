@@ -45,11 +45,9 @@ sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}
 
 ## Motivation
 
-- **`fail` mark.** The counter gives one token per `fail` mark, and the mark is a fact the compiler derives from the body. A function that adds, loops or calls another function can trap, and that is the common case, so the mark would sit on nearly every function and tell a reader nothing the body does not. A function that cannot trap is left unmarked too: a second mark would cost a token on a few functions and need a rule to check it. A trap is still a defined outcome (TR1), so principle 7 holds. The sample of this RFC costs 36 tokens, not 38 (Cost).
-- **`io` mark.** `io` stays. Most functions do not carry it. Rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). Deriving `io` from the body would make a caller read the callee's body. Trapping changes no rule that a caller or an example follows, so the trap mark had no reader.
-- **Spellings.** The forms are those of RFC 0104: `wh`, `ret`, `ex`, `put`.
-- **Standard input.** The kernel has no way to read standard input. A later RFC adds one. This RFC neither adds nor reserves a name for it.
-- **Superseded rules.** No rule is cited from a superseded or rejected RFC. The reserved names (B5), the codes (Diagnostics) and the trap line (TR1) are stated here in full.
+This RFC replaces RFC 0105 (kernel-v46). It removes the `fail` mark, which costs one token on each trapping function (Cost) and is checked only by F7, a rule about the mark itself. A trap is a defined outcome (TR1), so principle 7 holds without the mark.
+
+`io` stays. Rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). Standard input is not in the kernel; a later RFC adds it. The forms are those of RFC 0104.
 
 ## Design
 
@@ -61,13 +59,9 @@ L1. Syntax is the grammar of RFC 0104, with one change. A declaration is:
 
 The `fail` alternative is removed from `decl`, and rule G10 of RFC 0104 reads "the marks come in this order: result type, then `io`". `fail` is still a keyword (RFC 0104 rule 7). So a `fail` where a mark or a block is expected is E0100 at it (RFC 0104 G3). No other rule of RFC 0104 changes.
 
-L2. A statement starts with `let`, `var`, `put`, `if`, `wh` or a name, never with an operator, `(` or a literal. `ret` is not a statement: it is the last item of a block (RFC 0104 G2). So `put a put b` is two statements, and in `put a-1` the `-` is binary.
+L2. A statement starts with `let`, `var`, `put`, `if`, `wh`, `ret` or a name, never with an operator, `(` or a literal. So `put a put b` is two statements, and in `put a-1` the `-` is binary.
 
 L3. At top level a declaration starts with a name. `fn main io{}` is E0100 at `main` (RFC 0104 G12).
-
-L4. **Syntax errors.** The parser stops at its first syntax error (E0100 or E0003) and writes that one record. It writes no later record, and no later phase runs. RFC 0004 lets later phases report several records; the kernel's syntax errors are one record, as the compile-error tests below expect.
-
-L5. **Grouping after `put`.** `put` followed by `(` begins the grouped expression `( expr )`, which is `put`'s one expression, as RFC 0104's `put` production allows. So `put(1,2)` is E0100 at `,`, and `put("a")` is E0200 at the literal (T3). The tests below assume this reading of RFC 0104's open question 2 (option a).
 
 ### Types
 
@@ -87,7 +81,27 @@ T6. A type position accepts `Int` and `Bool` only. `Int` and `Bool` used as valu
 
 Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative. Comparisons do not chain (RFC 0104 G6).
 
-The expression grammar is the `expr` production of RFC 0104 through `primary`, unchanged. An expression ends at the first token that cannot continue it. A text literal is a `primary` wherever an expression is allowed: the parser accepts it, and T3 is checked later.
+The expression grammar is RFC 0104's `expr` productions, restated so that an expression parser can be built from this RFC:
+
+```
+expr     = and_expr { "or" and_expr }
+and_expr = cmp_expr { "and" cmp_expr }
+cmp_expr = add_expr [ cmp_op add_expr ]
+cmp_op   = "==" | "!=" | "<" | "<=" | ">" | ">="
+add_expr = mul_expr { ( "+" | "-" ) mul_expr }
+mul_expr = unary { ( "*" | "/" | "%" ) unary }
+unary    = ( "-" | "not" ) unary | primary
+primary  = INT | TEXT | "true" | "false" | IDENT [ "(" [ args ] ")" ] | "(" expr ")"
+args     = expr { "," expr }
+```
+
+Parse errors, all E0100 (RFC 0104 G1 to G13):
+
+- A second `cmp_op` after one `cmp_expr` is at that operator: `1<2<3` is E0100 at the second `<`.
+- A keyword where an expression is needed (`if`, `wh`, `ret`, `let`, `var`, `put`, `ex`, `io`, `fail`) is at that keyword.
+- `TEXT` is a `primary` wherever an `expr` is allowed. The parser accepts it; T3 is checked later.
+- A statement starts with `let`, `var`, `put`, `if`, `wh`, `ret` or a name (L2). Any other first token is at that token. So `put 1 2` is at `2`, and `put(1,2)` is at `,`, where `)` is required.
+- End of file where an expression is needed is at the `EOF` token (G13).
 
 E1. `+`, `-` and `*` on `Int` give the exact result if it fits in 64 bits, else they trap `overflow`. Unary `-` on the minimum traps `overflow`.
 
@@ -141,7 +155,7 @@ C0. **Ordering.** Example evaluation (EX3) runs only when no other error is repo
 
 M1. A program has exactly one `main` with no parameters and no result. It may have `io`. Missing is E0302 at the end-of-file token. A second `main` is E0300 at its name. A `main` with a parameter or result is E0200 at the name `main`.
 
-P1. `put e` is a statement with the effect `io`. `e` is one expression of type `Int`, or a text literal (T3). Any other type, including `Bool`, is E0200 at `e`. `put` takes exactly one expression: `put 1 2` is E0100 at `2`, and `put(1,2)` is E0100 at `,` (L5).
+P1. `put e` is a statement with the effect `io`. `e` is one expression of type `Int`, or a text literal (T3). Any other type, including `Bool`, is E0200 at `e`. `put` takes exactly one expression: `put 1 2` is E0100 at `2`, and `put(1,2)` is E0100 at `,`.
 
 P2. `put` of an `Int` writes decimal with a leading `-` if negative, then LF. Of a text literal it writes the decoded bytes (RFC 0104 rule 9), then LF. Output is WASI `fd_write` to standard output. Each `put` finishes before the next statement.
 
