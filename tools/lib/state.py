@@ -69,6 +69,13 @@ def apply_event(st: dict, ev: dict) -> dict:
             "status": "open", "head_sha": data.get("head_sha"), "reviews": [],
             "subtask_failures": {}, "subtask": data.get("subtask"),
         }
+    elif t == "rfc_revised" and rk is not None:
+        # A designer's revision is new text: refusals counted against the old text must not keep the subtask
+        # escalated forever (run 46239434082: 0011:6, 0104:13, 0109:4 and 0112:3 sat at the limit, so the planner
+        # assigned no implementer and nothing could publish to clear them).
+        for key in [k for k in st.get("noops", {}) if k.startswith(f"{rk}:")]:
+            st["noops"].pop(key, None)
+            st.get("noop_pr", {}).pop(key, None)
     elif t == "pr_updated" and pr is not None:
         if data.get("head_sha"):
             pr["head_sha"] = data["head_sha"]
