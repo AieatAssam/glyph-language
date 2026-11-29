@@ -12,20 +12,22 @@ votes:
 
 Class: language
 Slug: lexical-syntax-v6
-Replaces: RFC 0048 (lexical-syntax-v4).
+Status: draft (attempt 6)
+Replaces: RFC 0048 (lexical-syntax-v4, superseded by the owner).
+Revises: RFC 0102 (lexical-syntax-v5, rejected on attempt 5). It keeps what voters accepted there and changes only what Summary lists.
 Amends: RFC 0004 (expected results of `diag/fix-present` and `diag/record-shape`, Design section "Expected results"); RFC 0014 (its rules 3, 5, 7, 8, 13 to 15, as restated here); RFC 0050 (its `diag/record-shape` line, E0100 at bytes 4 to 7, is replaced).
-Meaning of every form here is given by `kernel-v46` (RFC 0105). Diagnostic records follow `spec/core/diagnostic.md`. Codes are listed in `spec/errors.json`.
+Meaning of every form here is given by `kernel-v46`. Diagnostic records follow `spec/core/diagnostic.md`. Codes are listed in `spec/errors.json`.
 
 ## Summary
 
-This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. It decides:
+This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things, each answering a recorded objection:
 
-- **Line feeds.** A line feed outside a text literal is E0002. Tab, CR and other control characters are E0001.
+- **Line feeds.** A line feed outside a text literal is E0002, as RFC 0102's diagnostic table and tests already said. RFC 0102 rule 2 said E0001. Tab, CR and other control characters stay E0001.
 - **Keyword `fail`.** The declaration mark `fail` is a keyword, as `io` is.
-- **Syntax.** A parameter is `n Int`, a result follows the `)` as `)Int`, and a declaration with no parameters has no parentheses: `main io{...}`. The top level holds only declarations.
-- **Text.** Kernel-v46 rule T3 makes a text literal valid only as the argument of `put`.
+- **One syntax.** RFC 0103's forms (`n:Int`, `):Int`, `main()`, a two-line sample) are not adopted. `kernel-v46` uses the forms in this RFC.
+- **Text tests.** Tests that bind a text literal with `let` now use `put`. `kernel-v46` rule T3 makes a text literal valid only as the argument of `put`.
 
-Also: `;` is removed. `ret` ends its block. `put` is a keyword and takes its argument without parentheses: `put x`. Comments are removed. A raw LF inside a text literal is content, and the `\n` escape is removed.
+The rest is RFC 0102 as voters accepted it. `;` is removed. `ret` ends its block. `put` is a keyword and takes its argument without parentheses: `put x`. The top level holds only declarations. A parameter is `n Int`, a result follows the `)` as `)Int`, and a declaration with no parameters has no parentheses: `main io{...}`. Comments are removed. A raw LF inside a text literal is content, and the `\n` escape is removed.
 
 ## Motivation
 
@@ -157,18 +159,18 @@ Expected results. Per RFC 0004's test format, the following replace the expectat
 - **Free layout (RFC 0048).** Rejected. Two programs with the same tokens would differ in layout, which gives two spellings (principle 1).
 - **Report non-canonical layout as E0100.** Rejected. The token sequence is valid, so E0100 would point at a valid token. A layout code with a fix gives the model the exact edit (principle 4).
 - **Keep the `\n` escape and reject raw LF.** Rejected. The escape costs one token more than a raw LF inside text, and a raw LF is content, not layout, inside a text literal.
-- **Keep `//` comments, or allow notes in programs.** Rejected. Comments cost tokens, the compiler ignores them, and no program needs a note. The RFC and the tests carry the meaning.
+- **Keep `//` comments, or allow notes in programs.** Rejected. Comments cost tokens, the compiler ignores them, and no program needs a note.
 - **`fail` read as an identifier in declaration position.** Rejected. A word that is a name everywhere except after a declaration's parameters is one more rule to learn, and the keyword costs one token.
 - **Leading zero as E0001 (RFC 0004 `diag/fix-present`).** Rejected. `007` is made of valid characters, so E0001 is the wrong code. E0006 is what RFC 0014 rule 8 gives and what RFC 0050 uses.
 
 ## Cost
 
-Measured with `sbx python3 -m tools.check.tokens` on the snippets described in each row:
+Measured with `sbx python3 -m tools.check.tokens` on scratch files in `out/scratch/` (not repo files):
 
 | Snippet | RFC 0103 form | This RFC |
 | --- | --- | --- |
-| fib with `fail`, and `main` | 45 | 41 |
-| kernel sample (RFC 0103's sample is two lines) | 51 | 47 |
+| fib with `fail`, and `main` (`fib-colon.txt`, `fib-v6.txt`) | 45 | 41 |
+| kernel sample (`k-0103.txt`, `k-v6.txt`; RFC 0103's sample is two lines) | 51 | 47 |
 | parameter `n` with type | `n:Int` 3 | `n Int` 2 |
 | parameter list and result | `(n:Int):Int` 7 | `(n Int)Int` 5 |
 
@@ -178,17 +180,13 @@ Counter facts from `tools/check/tokens.py`: `wh`, `ret`, `ex`, `put` and `fail` 
 
 Removed relative to RFC 0048: the `;` token, the `fn` keyword, the `:` token, the `//` comments, the `\n` escape, the `()` of zero-parameter declarations, and the annotation syntax on `let` and `var`. Added: the `put` and `fail` keywords, rule 4, the codes E0002 and E0003, and rules G2 to G13.
 
-Spec card. The lexical section of the card is 224 tokens by the counter, well under the 2,000-token card cap. The core cap of 12,000 is checked by the merge bot; the total was not measured here.
+Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add.txt`, is 224 tokens, well under the 2,000-token card cap. The core cap of 12,000 is checked by the merge bot; the total was not measured here.
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/`, one file per test. The file name is `<name>.test` and the id is `lex/<name>`. Every test file has a `--- meta` section with `id`, `rfc: 0104` and `kind` (`run` or `compile-error`). The table names the kind of each test.
+Conformance tests live in `conformance/lex/`, one file per row, with `id: lex/<name>`, `rfc: 0104` and `kind` (`run`, `compile-error` or `fmt`) in the meta block.
 
-- **run.** `--- source` holds the program. `--- expect-stdout` holds the lines it prints. `--- expect-exit` holds `0` unless the table says otherwise. Each `put` prints its value and then one LF (kernel-v46 P2), so `v6-text-lf` prints two lines, `a` and `b`.
-- **compile-error.** `--- source` holds the program. `--- expect-errors` holds exactly one JSON line: `{"code":"E0002","span":{"start":8,"end":9},"fix":{"span":{"start":8,"end":9},"replacement":""}}`. The span is the byte range in the table, `start` inclusive and `end` exclusive. A `fix` appears only where the table gives a replacement, and its `span` equals the record's span in every row of this RFC. A row marked "fix none" has no `fix` key. Each `v6-fmt-*` test is a compile-error test. `lex/v6-fmt-canon` is the one `fmt` test.
-- **Source bytes.** The source section is its lines joined with LF, with no LF after the last line. A test whose program has a CR, a tab or a trailing LF sets `source-escapes: hex` in its meta block and writes the byte as `\x0D`, `\x09` or `\x0A`; under that setting `\\` is one backslash. Two tests need it: `v6-err-cr` (`\x0D` at byte 8) and `v6-fmt-trailing-lf` (`\x0A` after `}`). Every other source section is plain text, and a raw LF inside a text literal is an ordinary line break in the section.
-
-Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Every run program passes the kernel's checks (kernel-v46), including F7: a body with a binary `+ - * / %`, a unary `-`, a `wh`, or a call to a function in the file carries `fail`.
+Encoding. Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. A run test's `expect-stdout` is the exact bytes `put` writes, each `put` ending in LF (kernel-v46 P2); `v6-put` expects `1\n2\n`. A compile-error row becomes one JSON line in `expect-errors`: `{"code":"E0002","span":{"start":11,"end":13}}`, adding `"fix":{"span":{"start":11,"end":13},"replacement":" "}` only where the row gives a fix. The runner compares `code`, `span` and `fix` (RFC 0004 section 7). A program that fails to lex or parse is not checked further, so the expected set is its one syntax or lexical record: no checker error (for example E0302, kernel-v46 M1, for a program with no `main`) is expected. A CR or a trailing LF cannot be typed into the source section: `v6-err-cr` and `v6-fmt-trailing-lf` carry `source-escapes: hex` in meta and write `\x0D` and `\x0A` in place of the CR and LF. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -210,7 +208,7 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
-Compile-error tests (one record each; fix none unless stated):
+Compile-error tests (one record each; fix `none` unless stated):
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
@@ -224,8 +222,8 @@ Compile-error tests (one record each; fix none unless stated):
 | `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
 | `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
 | `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
-| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix replacement `7` | E0006 |
-| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix replacement `0` | E0006 |
+| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
+| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
 | `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 |
 | `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 |
 | `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 |
