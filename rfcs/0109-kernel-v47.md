@@ -45,9 +45,11 @@ sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}
 
 ## Motivation
 
-This RFC replaces RFC 0105 (kernel-v46). It removes the `fail` mark, which costs one token on each trapping function (Cost) and is checked only by F7, a rule about the mark itself. A trap is a defined outcome (TR1), so principle 7 holds without the mark.
-
-`io` stays. Rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). Standard input is not in the kernel; a later RFC adds it. The forms are those of RFC 0104.
+- **`fail` mark.** The counter gives one token per `fail` mark (Cost). The mark is a fact the compiler derives from the body. Most trapping functions add, loop or call, so the mark tells a reader nothing the body does not. A function that cannot trap is left unmarked too: a second mark would cost a token on a few functions and need its own rule. A trap is a defined outcome (TR1), so principle 7 holds.
+- **`io` mark.** `io` stays. Most functions write no output, so the mark is not the common case. Rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). Deriving `io` from the body would make every caller read the callee's body.
+- **Spellings.** The forms are those of RFC 0104: `wh`, `ret`, `ex`, `put`.
+- **Standard input.** The kernel has no way to read standard input. A later RFC adds it. This RFC neither adds an input form nor reserves a name for one.
+- **Self-contained rules.** The reserved names (B5), the codes (Diagnostics) and the trap line (TR1) are stated in full here. No rule is cited from a superseded or rejected RFC.
 
 ## Design
 
@@ -59,7 +61,7 @@ L1. Syntax is the grammar of RFC 0104, with one change. A declaration is:
 
 The `fail` alternative is removed from `decl`, and rule G10 of RFC 0104 reads "the marks come in this order: result type, then `io`". `fail` is still a keyword (RFC 0104 rule 7). So a `fail` where a mark or a block is expected is E0100 at it (RFC 0104 G3). No other rule of RFC 0104 changes.
 
-L2. A statement starts with `let`, `var`, `put`, `if`, `wh`, `ret` or a name, never with an operator, `(` or a literal. So `put a put b` is two statements, and in `put a-1` the `-` is binary.
+L2. A statement starts with `let`, `var`, `put`, `if`, `wh` or a name, never with an operator, `(` or a literal. So `put a put b` is two statements, and in `put a-1` the `-` is binary.
 
 L3. At top level a declaration starts with a name. `fn main io{}` is E0100 at `main` (RFC 0104 G12).
 
@@ -79,29 +81,15 @@ T6. A type position accepts `Int` and `Bool` only. `Int` and `Bool` used as valu
 
 ### Expressions
 
-Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative. Comparisons do not chain (RFC 0104 G6).
+The grammar is RFC 0104's `args`, `expr`, `and_expr`, `cmp_expr`, `cmp_op`, `add_expr`, `mul_expr`, `unary` and `primary` productions, as amended. Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative. Comparisons do not chain (RFC 0104 G6).
 
-The expression grammar is RFC 0104's `expr` productions, restated so that an expression parser can be built from this RFC:
+X0. **Unexpected token.** Where the grammar cannot accept the next token, it is E0100 at that token. This covers an operator in operand position (`put *2` is E0100 at `*`), a closing bracket where an expression is needed (`put}` is E0100 at `}`, `add(1,)` is E0100 at `)`), and any token after a complete expression that no rule continues (`put 1 2` is E0100 at `2`). A keyword in expression position is E0100 at the keyword (G8).
 
-```
-expr     = and_expr { "or" and_expr }
-and_expr = cmp_expr { "and" cmp_expr }
-cmp_expr = add_expr [ cmp_op add_expr ]
-cmp_op   = "==" | "!=" | "<" | "<=" | ">" | ">="
-add_expr = mul_expr { ( "+" | "-" ) mul_expr }
-mul_expr = unary { ( "*" | "/" | "%" ) unary }
-unary    = ( "-" | "not" ) unary | primary
-primary  = INT | TEXT | "true" | "false" | IDENT [ "(" [ args ] ")" ] | "(" expr ")"
-args     = expr { "," expr }
-```
+X1. **Text literal.** `TEXT` is a `primary` in every expression position, so the parser accepts it everywhere. The checker rejects every use outside a `put` argument (T3).
 
-Parse errors, all E0100 (RFC 0104 G1 to G13):
+X2. **`put` and parentheses.** `put e` takes one `expr`. `put(e)` is `put` followed by the grouped `( expr )` primary (RFC 0104 open question 2, option (a)). So `put("a")` is a `put` of a grouped text literal (E0200, T3), and `put(1,2)` is E0100 at `,` (X0).
 
-- A second `cmp_op` after one `cmp_expr` is at that operator: `1<2<3` is E0100 at the second `<`.
-- A keyword where an expression is needed (`if`, `wh`, `ret`, `let`, `var`, `put`, `ex`, `io`, `fail`) is at that keyword.
-- `TEXT` is a `primary` wherever an `expr` is allowed. The parser accepts it; T3 is checked later.
-- A statement starts with `let`, `var`, `put`, `if`, `wh`, `ret` or a name (L2). Any other first token is at that token. So `put 1 2` is at `2`, and `put(1,2)` is at `,`, where `)` is required.
-- End of file where an expression is needed is at the `EOF` token (G13).
+X3. **Operator meaning and tree.** Each binary level is left-associative. Unary `-` and `not` bind tighter than `*`: `-7%3` is `(-7)%3`, and `1+2*3` is `1+(2*3)`. `not false and true or false` is `((not false) and true) or false`. A `-` in operand position is unary; after a complete operand it is binary, so `7/-2` is `7/(-2)` and `3-1` is `3-1`.
 
 E1. `+`, `-` and `*` on `Int` give the exact result if it fits in 64 bits, else they trap `overflow`. Unary `-` on the minimum traps `overflow`.
 
@@ -155,7 +143,7 @@ C0. **Ordering.** Example evaluation (EX3) runs only when no other error is repo
 
 M1. A program has exactly one `main` with no parameters and no result. It may have `io`. Missing is E0302 at the end-of-file token. A second `main` is E0300 at its name. A `main` with a parameter or result is E0200 at the name `main`.
 
-P1. `put e` is a statement with the effect `io`. `e` is one expression of type `Int`, or a text literal (T3). Any other type, including `Bool`, is E0200 at `e`. `put` takes exactly one expression: `put 1 2` is E0100 at `2`, and `put(1,2)` is E0100 at `,`.
+P1. `put e` is a statement with the effect `io`. `e` is one expression of type `Int`, or a text literal (T3). Any other type, including `Bool`, is E0200 at `e`. `put` takes exactly one expression (X2): `put 1 2` is E0100 at `2`, and `put(1,2)` is E0100 at `,`.
 
 P2. `put` of an `Int` writes decimal with a leading `-` if negative, then LF. Of a text literal it writes the decoded bytes (RFC 0104 rule 9), then LF. Output is WASI `fd_write` to standard output. Each `put` finishes before the next statement.
 
@@ -193,7 +181,7 @@ Records follow `spec/core/diagnostic.md`. The codes below are restated in full; 
 
 | Code | Meaning and rules | Span |
 | --- | --- | --- |
-| E0001, E0002, E0005, E0006, E0100 | lexical and syntax, as RFC 0104 defines them | per RFC 0104 |
+| E0001, E0002, E0005, E0006, E0100 | lexical and syntax, as RFC 0104 defines them, and X0 | per RFC 0104 and X0 |
 | E0003 | keyword where a name is required (`put` and `fail` as a binding or function name; RFC 0104 G3) | the keyword |
 | E0200 | type mismatch (E3 to E6, B2, F4, EX2, M1, P1, T3, T5) | per E9, or the literal |
 | E0201 | result clause, body does not return (F3) | the closing `}` |
@@ -231,10 +219,11 @@ Measured with `sbx python3 -m tools.check.tokens` on scratch files in `out/scrat
 - The card loses the `fail` line and the `[fail]` of the declaration line. It gains "Any function may trap. No mark says so." The card is far below the 2,000-token cap.
 - The core spec is capped at 12,000 tokens, checked by the merge bot. Its total is not measured here. The change to it is the removal of the `fail` production and of F7, and the addition of TR1's trap line and F7's sentence.
 - Removed relative to RFC 0105: the `fail` mark, rule F7, code E0403.
+- X0 to X3 add no syntax. They state the parse of forms RFC 0104 already accepts.
 
 ## Test plan
 
-Conformance tests live in `conformance/kernel/`. Test ids are `kernel/<name>`. Every program is in canonical layout (RFC 0104 rule 4): one line, no separator, no comments. A run test expects exit 0 and the stated stdout. A trap test expects exit 1 and the stated stderr line. A compile-error test expects one record with the stated code and span (RFC 0004 section 7). "Error at" names the token the span covers.
+Conformance tests live in `conformance/kernel/`. Test ids are `kernel/<name>`. Every program is in canonical layout (RFC 0104 rule 4): one line, no separator, no comments. A run test expects exit 0 and the stated stdout. A trap test expects exit 1 and the stated stderr line. A compile-error test holds one program with one error and expects one record with the stated code and span (RFC 0004 section 7). "Error at" names the token the span covers.
 
 Run tests (status 0; stdout as stated):
 
@@ -284,6 +273,8 @@ Compile-error tests (one error each; the record is the code and the span named):
 | `kc-put-paren` | `main io{put("a")}` | the `"a"` | E0200 |
 | `kc-put-bool` | `main io{put true}` | the `true` | E0200 |
 | `kc-put-comma` | `main io{put(1,2)}` | the `,` | E0100 |
+| `kc-put-empty` | `main io{put}` | the `}` | E0100 |
+| `kc-call-comma` | `add(a Int,b Int)Int{ret a+b}` and `main io{put add(1,)}` | the `)` | E0100 |
 | `kc-type` | `main io{if 1{}}` | the `1` | E0200 |
 | `kc-bool-op` | `main io{let a=1 and true}` | the `and` | E0200 |
 | `kc-arity` | `add(a Int,b Int)Int{ret a+b}` and `main io{put add(1)}` | the `add` of the call | E0200 |
@@ -325,7 +316,7 @@ Compile-error tests (one error each; the record is the code and the span named):
 | `kc-effect-call` | `g io{}f{g()}` and `main io{f()}` | the `g` | E0400 |
 | `kc-effect-example` | `say Int io{ret 1}ex say()==1 main io{put say()}` | the `say` in the example | E0400 |
 
-Every grammar production of RFC 0104 as amended is reached by a `kernel` test or by an RFC 0104 test. The `decl` production without `fail` is reached by `kc-fail-after-io` and `kc-fail-after-name`.
+Every grammar production of RFC 0104 as amended is reached by a `kernel` test or by an RFC 0104 test. The `decl` production without `fail` is reached by `kc-fail-after-io` and `kc-fail-after-name`. The expression productions are reached by the run tests above, by `kc-put-empty` and `kc-call-comma` (X0), by `kc-put-paren` and `kc-put-comma` (X2), and by RFC 0104's `v6-err-cmp-chain`, which is the non-chaining rule G6.
 
 Retirement and changes to other tests:
 
@@ -336,7 +327,7 @@ Retirement and changes to other tests:
 ## Open questions
 
 1. **`fail` as a keyword.** RFC 0104 rule 7 keeps `fail` reserved. With no mark it has no use, so the lexical owner may drop it from the keyword set, which makes `fail` an ordinary name. This RFC needs only that `decl` has no `fail` alternative, so it works either way.
-2. **Standard input.** The kernel has no input form. Owner brief `input` adds one in a later RFC. This RFC neither adds nor reserves a name for it.
+2. **Standard input.** The kernel has no input form. A later RFC adds one. This RFC neither adds nor reserves a name for it.
 3. **TR3 limit.** The 10000000 steps are per call frame and do not bound a run's total work.
 4. **Text type.** Staged for the standard library RFC.
 5. **Codes E0200 to E0500 not in `spec/errors.json`.** The first PR that emits each adds it there (RFC 0004 section 7).
