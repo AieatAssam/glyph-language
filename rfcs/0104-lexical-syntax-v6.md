@@ -12,18 +12,23 @@ votes:
 
 Class: language
 Slug: lexical-syntax-v6
-Replaces: RFC 0048 (lexical-syntax-v4).
-Revises: RFC 0102 (lexical-syntax-v5).
+Replaces: RFC 0048 (lexical-syntax-v4, superseded by the owner).
 Amends: RFC 0004 (expected results of `diag/fix-present` and `diag/record-shape`, Design section "Expected results"); RFC 0014 (its rules 3, 5, 7, 8, 13 to 15, as restated here); RFC 0050 (its `diag/record-shape` line, E0100 at bytes 4 to 7, is replaced).
-Meaning of every form here is given by `kernel-v46`. Diagnostic records follow `spec/core/diagnostic.md`. Codes are listed in `spec/errors.json`.
+Meaning of every form here is given by `kernel-v46` (RFC 0105). Diagnostic records follow `spec/core/diagnostic.md`. Codes are listed in `spec/errors.json`.
 
 ## Summary
 
-This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. A line feed outside a text literal is E0002. `fail` is a keyword. The top level holds only declarations. `;` and comments are removed. `ret` ends its block. `put` is a keyword and takes its argument without parentheses: `put x`. A parameter is `n Int`, a result follows the `)` as `)Int`, and a declaration with no parameters has no parentheses: `main io{...}`. A raw LF inside a text literal is content, and the `\n` escape is removed.
+This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. It settles:
+
+- A line feed outside a text literal is E0002. Tab, CR and other control characters are E0001.
+- `fail` is a keyword, as `io` is.
+- `;` is removed. `ret` ends its block. `put` is a keyword and takes its argument without parentheses: `put x`.
+- The top level holds only declarations. A parameter is `n Int`, a result follows the `)` as `)Int`, and a declaration with no parameters has no parentheses: `main io{...}`.
+- Comments are removed. A raw LF inside a text literal is content, and the `\n` escape is removed.
 
 ## Motivation
 
-Models write Glyph and need one way to write each construct. Each optional spelling costs tokens and is a place for a model to err.
+Models write Glyph and need one way to write each construct. Open choices cost tokens, and each is a place for a model to err. The owner measured the base program at 94 tokens. Dropping `;` takes it to 90, and `put x` takes three calls to 88.
 
 ## Design
 
@@ -176,17 +181,11 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/`, one file per test, named `<name>.test` with the `v6-` names below. Test ids are `lex/<name>`.
+Placement and ids. A lexical test is one whose expected codes are all E0001, E0002, E0005, E0006 or E0500, plus the fmt test. It is `conformance/lex/<name>.test`. Every other test, including every run test and every test expecting E0003 or E0100, is `conformance/parse/<name>.test`. The meta block has `id: <dir>/<name>` (for example `lex/v6-min` or `parse/v6-min`), `rfc: 0104` and `kind`. Names in the tables below are `<name>`. Byte offsets count from the first byte of the program, start inclusive, end exclusive: "bytes a to b" means start a, end b. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
-Test file format (the runner's container, `tools/check/conformance.py`). The meta block has three keys: `id: lex/<name>`, `rfc: 0104`, and `kind:` (`run`, `compile-error` or `fmt`). Sections are `--- source`, then the section named by the kind:
+Sections. A run test has `expect-stdout`, holding the output lines (an empty section if there is no output), and `expect-exit`, which is `0` unless the table gives another value. A compile-error test has `expect-errors` holding one JSON object per line, `{"code":"E0002","span":{"start":8,"end":9}}`. A row that gives a fix adds `"fix":{"span":{"start":8,"end":9},"replacement":""}` to the object. A row marked `fix none` has no `fix` key. The shorthand `{12..15, "7"}` in a table means `{"span":{"start":12,"end":15},"replacement":"7"}`.
 
-- `run`: `--- expect-stdout` (empty when the program prints nothing) and `--- expect-exit` (`0` unless stated).
-- `compile-error`: `--- expect-errors`, one JSON record per line, with `code` and `span` `{"start","end"}`, and `fix` `{"span":{...},"replacement":R}` only when the row gives a fix. A row that says `fix none` has no `fix` key. "bytes a to b" means `start` a and `end` b, exclusive, counted from the first byte of the program. Each compile-error test has exactly one record.
-- `fmt`: `--- expect-stdout`, the formatted program.
-
-Escapes. A source whose program has a LF, a CR or a tab (or a BOM or a backslash that must stay literal) states `source-escapes: hex` in its meta block. In such a source, `\x0A`, `\x0D`, `\x09` and `\xEF\xBB\xBF` stand for those bytes, and `\\` stands for one backslash. Without the key the source is taken as written, and a LF is a line break in the section. A source never ends with a LF unless it uses hex. Tests that need this are marked "(hex)" below.
-
-Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+Control bytes. A source holding a CR, a LF inside a gap, a trailing LF or any control byte sets `source-escapes: hex` in its meta block and writes the byte as `\x0D` or `\x0A`. Such a source has no program backslash, since in hex mode `\\` is one backslash. A raw LF inside a text literal (`v6-text-lf`) is written `\x0A` the same way.
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -204,59 +203,57 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-logic` | `main io{if not false and true or false{put 1}}` | `1` | `not`, `and`, `or`, `true`, `false` |
 | `v6-cmp-all` | `main io{if 1<=1 and 2>=2 and 1!=2 and 1==1 and 2>1 and 1<2{put 1}}` | `1` | all six `cmp_op` |
 | `v6-text` | `main io{put"x"}` | `x` | `TEXT` as the argument of `put` |
-| `v6-text-lf` (hex) | `main io{put"a\x0Ab"}` | `a` LF `b` | raw LF is content (rule 9) |
+| `v6-text-lf` | `main io{put"a\x0Ab"}` (hex mode; LF is raw inside the text) | `a` LF `b` | raw LF is content (rule 9) |
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
-Compile-error tests (one record each; no `fix` key unless the row gives one):
+Compile-error tests (one record each; `fix none` unless stated):
 
-| Test | Program | Record at | Code | Fix |
-| --- | --- | --- | --- | --- |
-| `v6-err-cr` (hex) | `main io{\x0Dput 1}` | bytes 8 to 9 (the CR) | E0001 | none |
-| `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 | none |
-| `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 | none |
-| `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 | none |
-| `v6-fmt-two-spaces` | `main io{put  1}` | bytes 11 to 13 | E0002 | replacement ` ` |
-| `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13 | E0002 | replacement ` ` |
-| `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12 | E0002 | replacement empty |
-| `v6-fmt-newline` (hex) | `main io{\x0Aput 1}` | bytes 8 to 9 | E0002 | replacement empty |
-| `v6-fmt-trailing-lf` (hex) | `main io{}\x0A` | bytes 9 to 10 | E0002 | replacement empty |
-| `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1 | E0002 | replacement empty |
-| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15 | E0006 | replacement `7` |
-| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14 | E0006 | replacement `0` |
-| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 | none |
-| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 | none |
-| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 | none |
-| `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`) | E0003 | none |
-| `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`) | E0003 | none |
-| `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2 | E0003 | none |
-| `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4 | E0003 | none |
-| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5 | E0003 | none |
-| `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8 | E0100 | none |
-| `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3 | E0100 | none |
-| `v6-err-result-order` | `f io Int{}` | bytes 5 to 8 | E0100 | none |
-| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9 | E0100 | none |
-| `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17 | E0100 | none |
-| `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7 | E0100 | none |
-| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15 | E0100 | none |
-| `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9 | E0100 | none |
-| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10 | E0100 | none |
-| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16 | E0100 | none |
-| `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 | none |
-| `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 | none |
-| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 | none |
+| Test | Program | Record at | Code |
+| --- | --- | --- | --- |
+| `v6-err-cr` | `main io{\x0Dput 1}` (hex mode) | bytes 8 to 9 (the CR) | E0001 |
+| `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 |
+| `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 |
+| `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 |
+| `v6-layout-two-spaces` | `main io{put  1}` | bytes 11 to 13, fix replacement ` ` | E0002 |
+| `v6-layout-missing-space` | `main io{put 1put 2}` | bytes 13 to 13, fix replacement ` ` | E0002 |
+| `v6-layout-space-punct` | `main io{put (1)}` | bytes 11 to 12, fix replacement empty | E0002 |
+| `v6-layout-newline` | `main io{\x0Aput 1}` (hex mode) | bytes 8 to 9, fix replacement empty | E0002 |
+| `v6-layout-trailing-lf` | `main io{}\x0A` (hex mode) | bytes 9 to 10, fix replacement empty | E0002 |
+| `v6-layout-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
+| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
+| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
+| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 |
+| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 |
+| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 |
+| `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`) | E0003 |
+| `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`) | E0003 |
+| `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2 | E0003 |
+| `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4 | E0003 |
+| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5 | E0003 |
+| `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8 | E0100 |
+| `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3 | E0100 |
+| `v6-err-result-order` | `f io Int{}` | bytes 5 to 8 | E0100 |
+| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9 | E0100 |
+| `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17 | E0100 |
+| `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7 | E0100 |
+| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15 | E0100 |
+| `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9 | E0100 |
+| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10 | E0100 |
+| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16 | E0100 |
+| `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 |
+| `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
+| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
 
-Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
+The `v6-layout-*` tests are compile-error tests, not `fmt` tests. Only `lex/v6-fmt-canon` is kind `fmt`: `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged. It is `lex/` by placement.
 
-Other new run tests. `lex/kw-fail`: `main io fail{put 1}`, output `1`. It is the `fail` keyword test named in the retained list below.
+Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
-Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`.
-
-Coverage. Every grammar production is reached by a `v6-` run test or compile-error test. `ptype` is reached by `v6-params` and `v6-err-ptype`. `rtype` is reached by `v6-ret-last` and `v6-rtype-ex`.
+Every grammar production is reached by a `v6-` run test or compile-error test, except `ptype` and `rtype`, which are reached by `v6-err-ptype` and `v6-params`.
 
 Retirement. Agents may not edit or delete an existing conformance test. The tests below fail under this RFC. The owner removes each file, or lists it as retired, in a `rules_changed` commit, and the implementing PR reports them red until then. In this checkout only `lex/v4-lf-only` and `kernel/print-one` exist.
 
-- `lex/v4-lf-only` (present): its program is `fn main() io {`, a line feed, and `}`. A line feed is E0002 (rule 4). Replaced by `v6-fmt-newline`.
+- `lex/v4-lf-only` (present): its program is `fn main() io {`, a line feed, and `}`. A line feed is E0002 (rule 4). Replaced by `v6-layout-newline`.
 - `lex/punct-semicolon`: `;` is E0001 now.
 - `lex/comment-line`: comments are removed.
 - `lex/kw-fn`, `lex/kw-while`, `lex/kw-return`, `lex/kw-example`: `fn` is an identifier; `while`, `return` and `example` are identifiers; `wh`, `ret` and `ex` are the keywords. Replaced by the `v6-` tests above.
