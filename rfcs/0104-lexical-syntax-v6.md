@@ -20,7 +20,7 @@ Meaning of every form here is given by `kernel-v46`. Diagnostic records follow `
 
 ## Summary
 
-This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things, each answering a recorded objection:
+This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things:
 
 - **Line feeds.** A line feed outside a text literal is E0002, as RFC 0102's diagnostic table and tests already said. RFC 0102 rule 2 said E0001. Tab, CR and other control characters stay E0001.
 - **Keyword `fail`.** The declaration mark `fail` is a keyword, as `io` is.
@@ -35,11 +35,7 @@ Models write Glyph and need one way to write each construct. RFC 0048 left choic
 
 Objections to RFC 0102, and how this draft answers each:
 
-- designer-safe and tester: rule 2 and the last sentence of rule 4 said a line feed in a gap is E0001, while the E0002 row and tests `v5-fmt-newline` and `v5-fmt-trailing-lf` expected E0002. Fixed by rule 2 (line feed excluded) and rules 3 and 4 (line feed is E0002). Control characters other than LF stay E0001 by rule 2.
-- tester: the keyword list omitted `fail`, which the kernel grammar used as a terminal. Fixed by rule 7.
-- tester and designer-min: the grammar and examples disagreed with the kernel. Settled here (Summary, "One syntax"). Kernel-v46 is revised to match.
-- tester: `v5-text` and `v5-text-lf` bound a text value with `let`, which kernel-v46 rejects. Changed to `put`.
-- user-1: no way to leave a note in a program. Comments stay out. The compiler ignores them, and the RFC and the tests carry the meaning (Alternatives).
+The changes from RFC 0102 are listed in Summary. Comments stay out: the compiler ignores them, and the RFC and the tests carry the meaning (Alternatives).
 
 ## Design
 
@@ -87,7 +83,7 @@ Normative. `"x"` is a keyword or punctuation token. `IDENT`, `INT`, `TEXT` and `
 
 ```
 program  = { decl } EOF
-decl     = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "ex" expr }
+decl     = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] [ "fail" ] block { "ex" expr }
 param    = IDENT ptype
 ptype    = "Int" | "Bool"
 rtype    = "Int" | "Bool"
@@ -112,15 +108,13 @@ primary  = INT | TEXT | "true" | "false" | IDENT [ "(" [ args ] ")" ] | "(" expr
 
 The grammar needs one token of lookahead. No statement starts with `(`, a unary operator or a binary operator, and no expression continues with a statement's first token (a name, `let`, `var`, `put`, `if` or `wh`). So statements and declarations follow one another with no separator. `ret` ends a block: it is the last item, so no statement can follow it.
 
-Amended spellings. RFC 0113 W2 renames four words in this grammar: `"wh"` is `"while"`, `"ret"` is `"return"`, `"ex"` is `"example"`, and `"put"` is `"print"`. RFC 0113 W1 makes those four the keywords. RFC 0109 L1 removes the `"fail"` alternative from `decl`. Read every production and rule below with those spellings and that `decl`. `fail` stays a keyword (rule 7).
-
 Syntax rules. Each names the token that carries E0100 or E0003.
 
 G1. Statements and declarations have no separator. The parser never sees a gap: rule 4 checks gaps first.
 
 G2. `ret` ends its block. After `ret [expr]`, any token other than `}` is E0100 at that token. So `{ret put 1}` is E0100 at `put`, and `{ret x=1}` is E0100 at `=`.
 
-G3. A keyword where the grammar needs an `IDENT` is E0003 at the keyword. An `IDENT` is needed for a declaration name, a parameter name, and the name after `let` or `var`. Any other keyword the grammar does not accept at a position is E0100 at it. At the start of a statement, a keyword other than `let`, `var`, `put`, `if`, `wh`, or `ret` is E0100.
+G3. A keyword where the grammar needs an `IDENT` is E0003 at the keyword. An `IDENT` is needed for a declaration name, a parameter name, and the name after `let` or `var`. Any other keyword the grammar does not accept at a position is E0100 at it. At the start of a statement, a keyword other than `let`, `var`, `put`, `if`, `wh` or `ret` is E0100.
 
 G4. `ptype` and `rtype` are the words `Int` and `Bool`. Any other token in those positions is E0100 at it. So `f(t Text)io{}` is E0100 at `Text`.
 
@@ -132,15 +126,17 @@ G7. `else` is followed by a block. `else if` is E0100 at `if`.
 
 G8. `if`, `wh`, `ret`, `let`, `var`, `put`, `ex`, `io` and `fail` are not expressions. In an expression position each is E0100 at the keyword.
 
-G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`. A declaration with no parameters has no parentheses, so its name is followed by its result type, `io` or `{`.
+G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`. A declaration with no parameters has no parentheses, so its name is followed by its result type, `io`, `fail` or `{`.
 
-G10. The marks come in this order: result type, then `io`. `f io Int{}` is E0100 at `Int`. `f fail io{}` is E0100 at `fail`, because `fail` is not a mark.
+G10. The marks come in this order: result type, then `io`, then `fail`. `f io Int{}` is E0100 at `Int`, and `f fail io{}` is E0100 at `io`.
 
 G11. A binding has no type annotation. `let a Int=1` is E0100 at `Int`.
 
-G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration name must be followed by `(`, a type, `io` or `{`.
+G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration name must be followed by `(`, a type, `io`, `fail` or `{`.
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.
+
+G14. The parser stops at its first error (E0003 or E0100) and reports it alone. It reports no later parser error, and the checker does not run on that program. This is the parser's counterpart of rule 13.
 
 ### Diagnostics
 
@@ -194,71 +190,69 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/` (and `conformance/parse/` for parser-only rows). Test ids are `lex/<name>`. A run test states stdout and exit status. A compile-error test holds one program with one error and states the expected record as JSON; the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout.
+Conformance tests live in `conformance/lex/`. Test ids are `lex/<name>`. A run test states stdout and exit status. A compile-error test holds one program with one error. Its `expect-errors` section has one JSON line per record: `{"code":"E0100","span":{"start":14,"end":15}}`, and where the row gives a fix, `"fix":{"span":{"start":11,"end":13},"replacement":" "}` (an empty replacement is `""`). The runner (`tools/check/conformance.py`) requires the actual and expected records to match one to one. It compares `code`, and `span` and `fix` only where the expected line gives them, so a row with fix `none` omits `fix`, and the runner does not check that the record lacks one.
 
-Spellings. The programs below use the spellings that are in force: `print` for `put`, `while` for `wh`, `return` for `ret`, `example` for `ex` (RFC 0113 W2), and declarations with no `fail` mark (RFC 0109 L1). Each `print` writes its value and then LF. Run programs must also pass the kernel's checks (`kernel-v47`, RFC 0109): a function without `io` calls no `io` function, and an example calls no `io` function. Byte offsets below are computed for the spellings above.
+File and header. Each test is `conformance/lex/<name>.test` with `id: lex/<name>`, `rfc: 0104` and its `kind` in the meta section. A `run` test has `expect-stdout` and `expect-exit`; a `compile-error` test has `expect-errors`; `v6-fmt-canon` has `kind: fmt` and an `expect-stdout` equal to its source. The source section is written as is, with no LF added after its last line. A raw LF is a line break in the section. A test whose source has a CR, a tab or another control character sets `source-escapes: hex` in its meta and writes the byte as `\xHH`. Under that key, a source backslash is written `\\\\`, because `\\` means one backslash. Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
 Run tests (stdout and exit 0 unless stated):
 
 | Test | Program | Output | Covers |
 | --- | --- | --- | --- |
 | `v6-min` | `main io{}` | none | declaration with no parentheses, empty block |
-| `v6-print` | `main io{print 1 print 2}` | `1`, `2` | `print`, `INT`, statements with no separator |
-| `v6-ret-last` | `f(n Int)Int{return n+1}main io{print f(1)}` | `2` | parameter, result type, `return expr` |
-| `v6-ret-bare` | `g(n Int)io{if n==0{return}print n}main io{g(0)g(1)}` | `1` | bare `return`, `if` without `else`, call statement |
-| `v6-if-else` | `main io{if false{print 1}else{print 2}}` | `2` | `else` |
-| `v6-while` | `main io{var i=0 while i<2{i=i+1}print i}` | `2` | `var`, `while`, assignment |
-| `v6-params` | `two(a Int,b Int)io{print a print b}main io{two(1,2)}` | `1`, `2` | two parameters, call statement |
-| `v6-rtype-example` | `h Int{return 1}example h()==1 main io{print h()}` | `1` | declaration with a result and no parentheses, `example`, call primary |
-| `v6-unary` | `main io{print-((4))}` | `-4` | unary, nested parentheses |
-| `v6-logic` | `main io{if not false and true or false{print 1}}` | `1` | `not`, `and`, `or`, `true`, `false` |
-| `v6-cmp-all` | `main io{if 1<=1 and 2>=2 and 1!=2 and 1==1 and 2>1 and 1<2{print 1}}` | `1` | all six `cmp_op` |
-| `v6-text` | `main io{print"x"}` | `x` | `TEXT` as the argument of `print` |
-| `v6-text-lf` | `main io{print"a` LF `b"}` (LF is raw inside the text) | `a` LF `b` LF | raw LF is content (rule 9) |
-| `v6-text-escape` | `main io{print"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
+| `v6-put` | `main io{put 1 put 2}` | `1`, `2` | `put`, `INT`, statements with no separator |
+| `v6-ret-last` | `f(n Int)Int fail{ret n+1}main io fail{put f(1)}` | `2` | parameter, result type, `ret expr` |
+| `v6-ret-bare` | `g(n Int)io{if n==0{ret}put n}main io fail{g(0)g(1)}` | `1` | bare `ret`, `if` without `else`, `args` |
+| `v6-if-else` | `main io{if false{put 1}else{put 2}}` | `2` | `else` |
+| `v6-wh` | `main io fail{var i=0 wh i<2{i=i+1}put i}` | `2` | `var`, `wh`, assignment |
+| `v6-params` | `two(a Int,b Int)io{put a put b}main io fail{two(1,2)}` | `1`, `2` | two parameters, call statement |
+| `v6-rtype-ex` | `h Int{ret 1}ex h()==1 main io fail{put h()}` | `1` | declaration with a result and no parentheses, `ex`, call primary |
+| `v6-unary` | `main io fail{put-((4))}` | `-4` | `unary`, nested parentheses |
+| `v6-logic` | `main io{if not false and true or false{put 1}}` | `1` | `not`, `and`, `or`, `true`, `false` |
+| `v6-cmp-all` | `main io{if 1<=1 and 2>=2 and 1!=2 and 1==1 and 2>1 and 1<2{put 1}}` | `1` | all six `cmp_op` |
+| `v6-text` | `main io{put"x"}` | `x` | `TEXT` as the argument of `put` |
+| `v6-text-lf` | `main io{put"a` LF `b"}` (LF is raw inside the text) | `a` LF `b` | raw LF is content (rule 9) |
+| `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
+| `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
 Compile-error tests (one record each; fix `none` unless stated):
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
-| `v6-err-cr` | `main io{` CR `print 1}` | bytes 8 to 9 (the CR) | E0001 |
-| `v6-err-semi` | `main io{print 1;print 2}` | bytes 15 to 16 (the `;`) | E0001 |
+| `v6-err-cr` | `main io{` CR `put 1}` | bytes 8 to 9 (the CR) | E0001 |
+| `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 |
 | `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 |
-| `v6-err-comment` | `main io{print 1//2}` | bytes 16 to 17 (the second `/`) | E0100 |
-| `v6-fmt-two-spaces` | `main io{print  1}` | bytes 13 to 15, fix replacement ` ` | E0002 |
-| `v6-fmt-missing-space` | `main io{print 1print 2}` | bytes 15 to 15, fix replacement ` ` | E0002 |
-| `v6-fmt-space-punct` | `main io{print (1)}` | bytes 13 to 14, fix replacement empty | E0002 |
-| `v6-fmt-newline` | `main io{` LF `print 1}` | bytes 8 to 9, fix replacement empty | E0002 |
+| `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 |
+| `v6-fmt-two-spaces` | `main io{put  1}` | bytes 11 to 13, fix replacement ` ` | E0002 |
+| `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13, fix replacement ` ` | E0002 |
+| `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12, fix replacement empty | E0002 |
+| `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
 | `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
 | `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
-| `v6-err-zero-fix` | `main io{print 007}` | bytes 14 to 17, fix `{14..17, "7"}` | E0006 |
-| `v6-err-zero-00` | `main io{print 00}` | bytes 14 to 16, fix `{14..16, "0"}` | E0006 |
-| `v6-err-int-big` | `main io{print 9223372036854775808}` | bytes 14 to 33 | E0500 |
-| `v6-err-escape` | `main io{print"\n"}` | bytes 14 to 16 | E0005 |
-| `v6-err-unterminated` | `main io{print"ab` (file ends) | bytes 13 to 16 | E0005 |
+| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix replacement `7` | E0006 |
+| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix replacement `0` | E0006 |
+| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 |
+| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 |
+| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 |
 | `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`) | E0003 |
 | `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`) | E0003 |
 | `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2 | E0003 |
 | `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4 | E0003 |
-| `v6-err-keyword-param` | `f(return Int)io{}` | bytes 2 to 8 | E0003 |
+| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5 | E0003 |
 | `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8 | E0100 |
 | `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3 | E0100 |
 | `v6-err-result-order` | `f io Int{}` | bytes 5 to 8 | E0100 |
-| `v6-err-fail-mark` | `main io fail{print 1+1}` | bytes 8 to 12 (`fail`, which is no mark) | E0100 |
-| `v6-err-fail-first` | `f fail io{}` | bytes 2 to 6 (`fail` after the name) | E0100 |
+| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9 | E0100 |
 | `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17 | E0100 |
 | `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7 | E0100 |
-| `v6-err-return-mid` | `main io{return print 1}` | bytes 15 to 20 | E0100 |
+| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15 | E0100 |
 | `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9 | E0100 |
-| `v6-err-example-block` | `main io{example 1}` | bytes 8 to 15 | E0100 |
-| `v6-err-cmp-chain` | `main io{print 1<2<3}` | bytes 17 to 18 | E0100 |
+| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10 | E0100 |
+| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16 | E0100 |
 | `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 |
 | `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
-| `v6-err-eof` | `main io{print 1` (file ends) | bytes 15 to 15 (EOF) | E0100 |
+| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
 
-`v6-err-fail-mark` and `v6-err-fail-first` take the place of the previous draft's run test `v6-fail-mark` and its `f fail io{}` row, since the `fail` mark is no longer in the grammar (RFC 0109 L1).
-
-Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int{if n<2{return n}return fib(n-1)+fib(n-2)}main io{print fib(10)}`; the formatter prints it unchanged.
+Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
 
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
