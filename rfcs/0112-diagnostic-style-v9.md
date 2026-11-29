@@ -1,3 +1,12 @@
+---
+status: accepted
+votes:
+  designer-min: approve
+  designer-safe: approve
+  impl-1: approve
+  impl-2: approve
+  tester: approve
+---
 # RFC draft: Diagnostic style
 
 Status: draft. Slug: diagnostic-style-v9. Class: language. Number assigned by the orchestrator.
@@ -25,7 +34,7 @@ D2. `code` is `E` and four digits, as `spec/errors.json` spells it. No code is a
 
 D3. `span` is `{"start":N,"end":N}`: byte offsets into the one file named on the command line. `end` is exclusive. Required.
 
-D4. `fix` is `{"span":{"start":N,"end":N},"replacement":S}`. Replacing the bytes at `fix.span` with the UTF-8 string `S`, which may be empty, makes the code valid without changing a meaning the author could not infer. Present only when one edit does that.
+D4. `fix` is `{"span":{"start":N,"end":N},"replacement":S}`. Replacing the bytes at `fix.span` with the UTF-8 string `S`, which may be empty, makes the code valid without changing a meaning the author could not infer. Present only when one edit does that. For E0006 the record always has a fix: `fix.span` is the error span, and `replacement` is its digits without leading zeros, or `0` if none remain. `007` gives `7`; `00` gives `0`.
 
 D5. Records are written in order of `span.start`, then `code`. A lexical error stops compilation after the first one (RFC 0104 rule 13).
 
@@ -60,7 +69,7 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their trailing newline. Records are counted without one.
 
 - `spec/card.md`: 190 now; 223 under K1. Change +33. Cap 2,000.
-- `spec/core/diagnostic.md`: 502 now; 509 under D8. Change +7. Cap 12,000 for the whole core spec.
+- `spec/core/diagnostic.md`: 502 now; 509 under D8, plus 53 for the E0006 rule in D4 (counted on that sentence; the file count is measured when D8 is applied). Change about +60. Cap 12,000 for the whole core spec.
 - Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current core's shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72 (a sample built to that shape). Saving 39.
 - Record without a fix, `E0003`: 17 under D1. In the current core's shape: 43. Saving 26.
 - The `glyphc explain E0006` line is 30 tokens. It is read by a model on demand and is not in any record stream.
