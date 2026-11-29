@@ -27,12 +27,21 @@ test('put of an integer above the Int range is refused with the Int range reason
   assert.match(reasonOf('main io{put 9223372036854775808}'), /above the Int range/);
 });
 
-test('a second statement is refused by the skeleton, not compiled', () => {
-  assert.match(reasonOf('main io{put 1 put 2}'), /only `put INT` or an empty body/);
+test('a statement the skeleton does not generate is refused by name', () => {
+  assert.match(reasonOf('main io{if true{}}'), /not generated yet/);
 });
 
-test('a let statement is refused by the skeleton', () => {
-  assert.match(reasonOf('main io{let a=1}'), /only `put INT` or an empty body/);
+test('let of an INT and put of the name compile; a let of a non-INT is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{let a=1 put a}', 'utf8')));
+  assert.match(reasonOf('main io{let a=b}'), /only `let IDENT = INT`/);
+});
+
+test('put of a name that no let binds is refused', () => {
+  assert.match(reasonOf('main io{put a}'), /`put IDENT`/);
+});
+
+test('var is refused, since the skeleton has no assignment', () => {
+  assert.match(reasonOf('main io{var a=1}'), /not generated yet/);
 });
 
 test('main with a parameter is refused', () => {

@@ -41,7 +41,7 @@ test('a CR LF line end is refused, since CR is not allowed (RFC 0104 rule 2)', (
 });
 
 test('a call statement other than put parses (RFC 0104 stmt) and codegen refuses it by name', () => {
-  assert.match(reasonOf('main io{show(1)}'), /only `put INT` or an empty body/);
+  assert.match(reasonOf('main io{show(1)}'), /not generated yet/);
 });
 
 test('a function other than main is refused', () => {
@@ -61,6 +61,11 @@ test('a syntax error gives a reason with E0100 and the byte offset (RFC 0104 G2:
   assert.equal(reasonOf('main io{ret put 1}'), 'E0100 at byte 12');
 });
 
-test('a text literal after put parses, and codegen refuses it: only put INT is generated', () => {
-  assert.match(reasonOf('main io{put"a"}'), /only `put INT` or an empty body/);
+test('put of a text literal prints its value and a LF (RFC 0104 rule 9)', async () => {
+  assert.equal((await run(wasmOf('main io{put"a\\"b\\\\c"}'))).stdout, 'a"b\\c\n');
+  assert.equal((await run(wasmOf('main io{put"a\nb"}'))).stdout, 'a\nb\n');
+});
+
+test('let then put of a name prints the value', async () => {
+  assert.equal((await run(wasmOf('main io{let _a9=2 put _a9}'))).stdout, '2\n');
 });
