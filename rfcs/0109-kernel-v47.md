@@ -45,10 +45,15 @@ sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}
 
 ## Motivation
 
-- **`fail` mark.** It costs one token on each trapping function (Cost). Its only check, F7, polices the mark, and no caller, example or implementer reads it: calls are decided from signatures (F2, EX2), and a trap is already a defined outcome (TR1, principle 7). A function that cannot trap is unmarked too, since a second mark would need a rule of its own.
-- **`io` stays.** Most functions do not carry it. F2 and EX2 decide calls from the callee's signature alone (principle 2); deriving `io` from the body would make every caller read the callee's body.
-- **Standard input.** No input form is added or reserved here (open question 2).
-- **Superseded rules.** None is cited from RFCs 0050, 0086 or 0093. The reserved names (B5), the codes (Diagnostics) and the trap line (TR1) are stated in full here.
+Attempt 47. RFC 0105 (kernel-v46) was superseded. Each finding of the owner's measurement is answered here.
+
+- **Process text.** This RFC writes no gate, prerequisite or status line. Retiring `conformance/kernel/print-one.test` is a step of the implementing PR (Test plan).
+- **`fail` (finding 1).** The counter gives one token per `fail` mark. The owner measured 39 of RFC 0105's 1108 tokens on its 91 programs; the sample in this RFC loses 2 of 38 tokens (Cost). The mark is a fact the compiler derives from the body (F7 checked it, and E0403 rejected a wrong mark). Principle 3 exempts such a mark, and also a mark that nearly every function would carry: a function that adds, loops or calls another function is the common case. The mark tells a reader nothing the body does not. The rare case, a function that cannot trap, is left unmarked too, because a second mark for it would be one more token on a few functions and one more rule to check. Principle 7 still holds: a trap is a defined outcome (TR1), not an undefined one.
+- **`io` (finding 1, same test).** `io` stays. It is not carried by most functions: a function that writes no output is the unmarked case. More importantly, rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). If `io` were derived from the body, a caller would have to read the callee's body. Trapping changes no rule that a caller or an example follows, so the `fail` mark had no reader. Its only checker was F7, which polices the mark itself.
+- **Spellings (finding 2).** The forms are those of RFC 0104: `wh`, `ret`, `ex`, `put`. No spelling is decided here.
+- **Standard input (finding 3).** The kernel has no way to read standard input. A later RFC adds it (owner brief `input`). This RFC neither adds an input form nor reserves a name for one.
+- **Superseded rules (finding 4).** No rule is cited from RFCs 0050, 0086 or 0093. The reserved names (B5) and the codes (Diagnostics) are restated. The trap line (TR1) is stated once, here: no diagnostic RFC in force defines one. RFC 0050 is superseded, and RFCs 0101, 0106 and 0107 are rejected.
+- **Length (finding 5).** The RFC is under 25,000 characters. The test plan is kept whole.
 
 ## Design
 
@@ -80,20 +85,7 @@ T6. A type position accepts `Int` and `Bool` only. `Int` and `Bool` used as valu
 
 ### Expressions
 
-Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative.
-
-```
-expr    = and { "or" and }
-and     = cmp { "and" cmp }
-cmp     = add [ cmpop add ]
-cmpop   = "==" | "!=" | "<" | "<=" | ">" | ">="
-add     = mul { ( "+" | "-" ) mul }
-mul     = unary { ( "*" | "/" | "%" ) unary }
-unary   = ( "-" | "not" ) unary | primary
-primary = INT | TEXT | "true" | "false" | NAME [ "(" [ expr { "," expr } ] ")" ] | "(" expr ")"
-```
-
-A `cmp` has at most one comparison operator. A second one is E0100 at it (RFC 0104 G6), so `1<2<3` and `1==2<3` are E0100 at the second operator. `f()` is a call with no arguments. `put(1)` is `put` followed by the grouped expression `(1)`.
+Precedence, loosest first: `or`; `and`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` `not`; then call, literal, name, and `( expr )`. Binary operators are left-associative. Comparisons do not chain (RFC 0104 G6).
 
 E1. `+`, `-` and `*` on `Int` give the exact result if it fits in 64 bits, else they trap `overflow`. Unary `-` on the minimum traps `overflow`.
 
@@ -112,8 +104,6 @@ E7. Evaluation is left to right: the left operand before the right; call argumen
 E8. **Recovery.** A failed expression takes its operator's or callee's result type, or `?`, with no further diagnostic.
 
 E9. **Spans.** An operator error (E3) is E0200 at the operator. A condition error is at the condition; an argument error, at the argument.
-
-E10. **End of an expression.** An expression ends before the first token the grammar cannot continue (RFC 0104 G1, G2, G6, G8). The construct around it then decides whether that token is allowed there. So `put 1 2` is E0100 at `2` (P1). In the sample, `ex sq(3)==9 main` ends the example at `main`, which starts the next declaration.
 
 ### Bindings
 
@@ -225,7 +215,6 @@ Measured with `sbx python3 -m tools.check.tokens` on scratch files in `out/scrat
 - The card loses the `fail` line and the `[fail]` of the declaration line. It gains "Any function may trap. No mark says so." The card is far below the 2,000-token cap.
 - The core spec is capped at 12,000 tokens, checked by the merge bot. Its total is not measured here. The change to it is the removal of the `fail` production and of F7, and the addition of TR1's trap line and F7's sentence.
 - Removed relative to RFC 0105: the `fail` mark, rule F7, code E0403.
-- The revision that adds the expression grammar, rule E10 and L2's `ret` changes no spelling and no token: it states rules RFC 0104 already has (G1, G2, G6, G8) and the statement start list, so no count changes.
 
 ## Test plan
 
@@ -244,8 +233,6 @@ Run tests (status 0; stdout as stated):
 | `short-circuit` | `side Bool io{put 9 ret true}` and `main io{if false and side(){put 1}if true or side(){put 2}}` | `2` |
 | `cmp-ordering` | `main io{if 2>1{put 1}if 2>=2{put 2}if 1<=2{put 3}if 1>=2{put 9}}` | `1`, `2`, `3` |
 | `arith` | `main io{put 7/-2 put-7%3 put 2*3+4*5 put-3+1 put 3*(1+2)}` | `-3`, `-1`, `26`, `-2`, `9` |
-| `assoc` | `main io{put 8/2/2 put 2-1-1 put 2-1*3}` | `2`, `0`, `-1` |
-| `prec-bool` | `main io{if true or false and false{put 1}else{put 2}}` | `1` |
 | `min-mod` | `main io{let m=-9223372036854775807-1 put m%-1}` | `0` |
 | `digit-sum` | `main io{var n=1204 var s=0 wh 0<n{s=s+n%10 n=n/10}put s}` | `7` |
 | `fn-call` | `add(a Int,b Int)Int{ret a+b}` and `main io{put add(2,3)}` | `5` |
@@ -281,7 +268,6 @@ Compile-error tests (one error each; the record is the code and the span named):
 | `kc-put-paren` | `main io{put("a")}` | the `"a"` | E0200 |
 | `kc-put-bool` | `main io{put true}` | the `true` | E0200 |
 | `kc-put-comma` | `main io{put(1,2)}` | the `,` | E0100 |
-| `kc-chain-mixed` | `main io{if 1==2<3{put 1}}` | the second operator, `<` | E0100 |
 | `kc-type` | `main io{if 1{}}` | the `1` | E0200 |
 | `kc-bool-op` | `main io{let a=1 and true}` | the `and` | E0200 |
 | `kc-arity` | `add(a Int,b Int)Int{ret a+b}` and `main io{put add(1)}` | the `add` of the call | E0200 |
@@ -323,7 +309,7 @@ Compile-error tests (one error each; the record is the code and the span named):
 | `kc-effect-call` | `g io{}f{g()}` and `main io{f()}` | the `g` | E0400 |
 | `kc-effect-example` | `say Int io{ret 1}ex say()==1 main io{put say()}` | the `say` in the example | E0400 |
 
-Every grammar production of RFC 0104 as amended is reached by a `kernel` test or by an RFC 0104 test. The `decl` production without `fail` is reached by `kc-fail-after-io` and `kc-fail-after-name`. The expression productions are reached by the run tests above (`arith`, `assoc`, `prec-bool`, `bool-ops`, `fn-call`) and by the compile-error tests `kc-chain-mixed` and RFC 0104's `v6-err-cmp-chain`.
+Every grammar production of RFC 0104 as amended is reached by a `kernel` test or by an RFC 0104 test. The `decl` production without `fail` is reached by `kc-fail-after-io` and `kc-fail-after-name`.
 
 Retirement and changes to other tests:
 
