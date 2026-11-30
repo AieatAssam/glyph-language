@@ -33,6 +33,7 @@ The rest is RFC 0102 as voters accepted it. `;` is removed. `ret` ends its block
 
 Models write Glyph and need one way to write each construct. RFC 0048 left choices open: where line breaks counted, whether `;` was needed, and two parameter spellings. Each costs tokens, and each is a place for a model to err. The owner measured the base program at 94 tokens. Dropping `;` takes it to 90, and `put x` takes three calls to 88.
 
+
 ## Design
 
 Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar value. A *byte* is an 8-bit value. A *word character* is an ASCII letter, an ASCII digit or `_`. A *word token* is a token whose last character is a word character.
@@ -184,17 +185,15 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Test files. Every v6 test is one file `conformance/lex/<name>.test`. All of them are in `conformance/lex/`, including those that check the parser. Its `--- meta` block holds `id: lex/<name>`, `rfc: 0104` and `kind`. Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+Every test in this section is one file in `conformance/lex/`, including the tests of parser errors. Test ids are `lex/<name>`. Each file's meta holds `id: lex/<name>`, `rfc: 0104` and `kind`, and its sections follow `tools/check/conformance.py`.
 
-Sections. The `--- source` section holds the program with its lines joined by LF and no LF added at the end. A test whose source holds a CR, or ends in a LF, adds `source-escapes: hex` to its meta block and writes the byte as `\x0D` or `\x0A`. No other test adds that key, since it also turns each `\\` into one backslash.
+Expected output. A run test's `expect-stdout` is the Output column, one line per item. `expect-exit` is 0 unless the row says otherwise. The `fmt` test's `expect-stdout` is its program unchanged.
 
-Run tests (`kind: run`). `--- expect-stdout` holds one line per output line; the runner removes one trailing LF from the actual stdout before comparing. `--- expect-exit` is `0`. A test with no output has an empty `expect-stdout` section.
+Expected records. A compile-error test's `expect-errors` has one JSON line per error: `{"code":C,"span":{"start":a,"end":b}}`. Where the row gives a fix, the line also has `"fix":{"span":{"start":a,"end":b},"replacement":R}`. `{a..b, R}` in a row is that fix, with `R` the string (`empty` is `""`). A row with no fix text has no `fix` key. The `CODE LINE` form is not used. "bytes a to b" means start a, end b, exclusive; "bytes a to a" is zero-length. Offsets count from the first byte of the source.
 
-Compile-error tests (`kind: compile-error`). The runner passes when `glyphc check` exits 1 and writes exactly the records in `--- expect-errors`, one JSON object per line. Each object has `code`, `span` with `start` and `end`, and `fix` where the table gives one. A table fix `{a..b, "r"}` is `{"span":{"start":a,"end":b},"replacement":"r"}`, and an empty replacement is `""`. Where the table says `fix none`, the object omits `fix`; the runner then does not check it.
+Source bytes. The runner adds no LF. A source with no final LF has its last line directly before the next section header. A source with a final LF (`v6-fmt-trailing-lf`) has one empty line before the next header. A tab, CR or leading space is written as the byte itself.
 
-Format test (`kind: fmt`, `lex/v6-fmt-canon`). `--- expect-stdout` holds the program, and `glyphc fmt` must print it unchanged. Rule 4 defines the canonical form.
-
-Waiting. A test waits until the command it needs works. A run test needs `glyphc run`, which needs the kernel-v46 checker and code generator. A compile-error test needs `glyphc check` to write records from the lexer and parser. The format test needs `glyphc fmt`. Waiting does not change an expected output.
+Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -220,7 +219,7 @@ Compile-error tests (one record each; fix `none` unless stated):
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
-| `v6-err-cr` | `main io{` CR `put 1}` (hex source, see Sections) | bytes 8 to 9 (the CR) | E0001 |
+| `v6-err-cr` | `main io{` CR `put 1}` | bytes 8 to 9 (the CR) | E0001 |
 | `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 |
 | `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 |
 | `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 |
@@ -228,7 +227,7 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13, fix replacement ` ` | E0002 |
 | `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12, fix replacement empty | E0002 |
 | `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
-| `v6-fmt-trailing-lf` | `main io{}` LF (hex source, see Sections) | bytes 9 to 10, fix replacement empty | E0002 |
+| `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
 | `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
 | `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
 | `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
