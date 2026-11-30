@@ -33,7 +33,6 @@ The rest is RFC 0102 as voters accepted it. `;` is removed. `ret` ends its block
 
 Models write Glyph and need one way to write each construct. RFC 0048 left choices open: where line breaks counted, whether `;` was needed, and two parameter spellings. Each costs tokens, and each is a place for a model to err. The owner measured the base program at 94 tokens. Dropping `;` takes it to 90, and `put x` takes three calls to 88.
 
-
 ## Design
 
 Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar value. A *byte* is an 8-bit value. A *word character* is an ASCII letter, an ASCII digit or `_`. A *word token* is a token whose last character is a word character.
@@ -185,17 +184,15 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Every test in this section is one file in `conformance/lex/`, including the tests of parser errors. Test ids are `lex/<name>`. Each file's meta holds `id: lex/<name>`, `rfc: 0104` and `kind`, and its sections follow `tools/check/conformance.py`.
+Conformance tests live in `conformance/lex/`, whatever they exercise. Test id `lex/<name>` is the file `conformance/lex/<name>.test`. Each file has sections, each started by a line `--- NAME`, read by `tools/check/conformance.py`:
 
-Expected output. A run test's `expect-stdout` is the Output column, one line per item. `expect-exit` is 0 unless the row says otherwise. The `fmt` test's `expect-stdout` is its program unchanged.
+- `--- meta`: lines `id: lex/<name>`, `rfc: 0104` and `kind:` with one of `run`, `compile-error` or `fmt`.
+- `--- source`: the program. Its lines are joined with LF, and nothing is added after the last line, so a line break inside the section is an LF in the program. The table writes CR, and an LF at the end of a program, by name. For those tests the meta line `source-escapes: hex` is required, and the file writes `\x0D` for CR, `\x0A` for LF and `\xHH` for byte HH. Under that line every backslash of the program is written `\\`.
+- `--- expect-stdout` (`run` and `fmt`): the output with its final LF removed. Empty when the program prints nothing. For `fmt`, the formatted program.
+- `--- expect-exit` (`run`): the exit code, `0` unless stated.
+- `--- expect-errors` (`compile-error`): one JSON object per line, for example `{"code":"E0002","span":{"start":8,"end":9},"fix":{"span":{"start":8,"end":9},"replacement":""}}`. Offsets are bytes from the first byte of the program, end exclusive. The list must equal the program's records one to one. The `fix` key is compared only where it is written, so a row that says fix none omits it.
 
-Expected records. A compile-error test's `expect-errors` has one JSON line per error: `{"code":C,"span":{"start":a,"end":b}}`. Where the row gives a fix, the line also has `"fix":{"span":{"start":a,"end":b},"replacement":R}`. `{a..b, R}` in a row is that fix, with `R` the string (`empty` is `""`). A row with no fix text has no `fix` key. The `CODE LINE` form is not used. "bytes a to b" means start a, end b, exclusive; "bytes a to a" is zero-length. Offsets count from the first byte of the source.
-
-Source bytes. The runner adds no LF. A source with no final LF has its last line directly before the next section header. A source with a final LF (`v6-fmt-trailing-lf`) has one empty line before the next header. A tab, CR or leading space is written as the byte itself.
-
-Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
-
-Run tests (stdout and exit 0 unless stated):
+Run tests (stdout and exit 0 unless stated). Output lines are joined with LF in `expect-stdout`:
 
 | Test | Program | Output | Covers |
 | --- | --- | --- | --- |
@@ -215,7 +212,7 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
-Compile-error tests (one record each; fix `none` unless stated):
+Compile-error tests (one record each; `fix none` means the record has no `fix` key). A bytes "a to b" row gives span `{"start":a,"end":b}`:
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
@@ -253,9 +250,9 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
 | `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
 
-Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
+Format: `lex/v6-fmt-canon` (kind `fmt`): the program `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`. Its `expect-stdout` is that same program, since the formatter prints it unchanged.
 
-Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
+Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged; this RFC writes none of them: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`. This RFC adds `lex/kw-fail`: kind run, source `main io fail{}`, empty `expect-stdout`, `expect-exit` 0.
 
 Every grammar production is reached by a `v6-` run test or compile-error test, except `ptype` and `rtype`, which are reached by `v6-err-ptype` and `v6-params`.
 
