@@ -44,6 +44,25 @@ test('007 is E0006 over all three digits, with the fix 7 (RFC 0104 rule 8)', () 
   });
 });
 
+test('000 is E0006 over all three digits, with the fix 0', () => {
+  assert.deepEqual(at('000'), {
+    error: { code: 'E0006', start: 0, end: 3, fix: { start: 0, end: 3, replacement: '0' } },
+  });
+});
+
+test('007 in main io{put 007} is E0006 at bytes 12 to 15, with that span as the fix span', () => {
+  assert.deepEqual(at('main io{put 007}', 12), {
+    error: { code: 'E0006', start: 12, end: 15, fix: { start: 12, end: 15, replacement: '7' } },
+  });
+});
+
+test('the E0006 error carries no message: the words of a code are in spec/errors.json (RFC 0112 D1)', () => {
+  const r = at('007');
+  assert.ok('error' in r);
+  assert.equal('message' in r.error, false);
+  assert.equal('severity' in r.error, false);
+});
+
 test('00 is E0006 over both digits, with the fix 0 (one digit is kept)', () => {
   assert.deepEqual(at('00'), {
     error: { code: 'E0006', start: 0, end: 2, fix: { start: 0, end: 2, replacement: '0' } },
