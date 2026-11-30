@@ -33,6 +33,14 @@ The rest is RFC 0102 as voters accepted it. `;` is removed. `ret` ends its block
 
 Models write Glyph and need one way to write each construct. RFC 0048 left choices open: where line breaks counted, whether `;` was needed, and two parameter spellings. Each costs tokens, and each is a place for a model to err. The owner measured the base program at 94 tokens. Dropping `;` takes it to 90, and `put x` takes three calls to 88.
 
+Objections to RFC 0102, and how this draft answers each:
+
+- designer-safe and tester: rule 2 and the last sentence of rule 4 said a line feed in a gap is E0001, while the E0002 row and tests `v5-fmt-newline` and `v5-fmt-trailing-lf` expected E0002. Fixed by rule 2 (line feed excluded) and rules 3 and 4 (line feed is E0002). Control characters other than LF stay E0001 by rule 2.
+- tester: the keyword list omitted `fail`, which the kernel grammar used as a terminal. Fixed by rule 7.
+- tester and designer-min: the grammar and examples disagreed with the kernel. Settled here (Summary, "One syntax"). Kernel-v46 is revised to match.
+- tester: `v5-text` and `v5-text-lf` bound a text value with `let`, which kernel-v46 rejects. Changed to `put`.
+- user-1: no way to leave a note in a program. Comments stay out. The compiler ignores them, and the RFC and the tests carry the meaning (Alternatives).
+
 ## Design
 
 Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar value. A *byte* is an 8-bit value. A *word character* is an ASCII letter, an ASCII digit or `_`. A *word token* is a token whose last character is a word character.
@@ -184,15 +192,9 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/`, whatever they exercise. Test id `lex/<name>` is the file `conformance/lex/<name>.test`. Each file has sections, each started by a line `--- NAME`, read by `tools/check/conformance.py`:
+All v6 tests live in `conformance/lex/`, whatever stage they test, as files `v6-<name>.test`. Meta holds `id: lex/v6-<name>`, `rfc: 0104` and `kind` (`run`, `compile-error` or `fmt`). The `source` section holds the program. A run test has `expect-stdout` and `expect-exit`; with no output stated, `expect-stdout` is empty and `expect-exit` is `0`. A compile-error test has `expect-errors`, one JSON object per record, for example `{"code":"E0002","span":{"start":11,"end":13},"fix":{"span":{"start":11,"end":13},"replacement":" "}}`; the runner compares `code`, `span` and `fix` (RFC 0004 section 7). "bytes a to b" in the tables means span start a, end b, exclusive; offsets count from the first byte of the program. A table's fix has the record's span; where the table gives no fix, omit the key (the runner does not check its absence). A test whose source needs a CR, a trailing LF or a BOM sets `source-escapes: hex` in meta and writes those bytes as `\x0D`, `\x0A` or `\xEF\xBB\xBF`; in that mode every backslash in the source is written twice. A line feed between two source lines needs no escape. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
-- `--- meta`: lines `id: lex/<name>`, `rfc: 0104` and `kind:` with one of `run`, `compile-error` or `fmt`.
-- `--- source`: the program. Its lines are joined with LF, and nothing is added after the last line, so a line break inside the section is an LF in the program. The table writes CR, and an LF at the end of a program, by name. For those tests the meta line `source-escapes: hex` is required, and the file writes `\x0D` for CR, `\x0A` for LF and `\xHH` for byte HH. Under that line every backslash of the program is written `\\`.
-- `--- expect-stdout` (`run` and `fmt`): the output with its final LF removed. Empty when the program prints nothing. For `fmt`, the formatted program.
-- `--- expect-exit` (`run`): the exit code, `0` unless stated.
-- `--- expect-errors` (`compile-error`): one JSON object per line, for example `{"code":"E0002","span":{"start":8,"end":9},"fix":{"span":{"start":8,"end":9},"replacement":""}}`. Offsets are bytes from the first byte of the program, end exclusive. The list must equal the program's records one to one. The `fix` key is compared only where it is written, so a row that says fix none omits it.
-
-Run tests (stdout and exit 0 unless stated). Output lines are joined with LF in `expect-stdout`:
+Run tests (stdout and exit 0 unless stated):
 
 | Test | Program | Output | Covers |
 | --- | --- | --- | --- |
@@ -212,7 +214,7 @@ Run tests (stdout and exit 0 unless stated). Output lines are joined with LF in 
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
-Compile-error tests (one record each; `fix none` means the record has no `fix` key). A bytes "a to b" row gives span `{"start":a,"end":b}`:
+Compile-error tests (one record each; fix `none` unless stated):
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
@@ -250,11 +252,11 @@ Compile-error tests (one record each; `fix none` means the record has no `fix` k
 | `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
 | `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
 
-Format: `lex/v6-fmt-canon` (kind `fmt`): the program `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`. Its `expect-stdout` is that same program, since the formatter prints it unchanged.
+Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; its `expect-stdout` is the same text.
 
-Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged; this RFC writes none of them: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`. This RFC adds `lex/kw-fail`: kind run, source `main io fail{}`, empty `expect-stdout`, `expect-exit` 0.
+Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail` (run test, source `main io fail{}`, empty output, exit 0).
 
-Every grammar production is reached by a `v6-` run test or compile-error test, except `ptype` and `rtype`, which are reached by `v6-err-ptype` and `v6-params`.
+Every grammar production is reached by a `v6-` test: `ptype` by `v6-params` and `v6-err-ptype`, `rtype` by `v6-ret-last` and `v6-rtype-ex`.
 
 Retirement. Agents may not edit or delete an existing conformance test. The tests below fail under this RFC. The owner removes each file, or lists it as retired, in a `rules_changed` commit, and the implementing PR reports them red until then. In this checkout only `lex/v4-lf-only` and `kernel/print-one` exist.
 
