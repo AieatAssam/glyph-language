@@ -96,6 +96,9 @@ class NoopAndCloseTests(unittest.TestCase):
         big = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30,
                  "refused": ["900 changed lines against main, over the 400 limit"]}, "impl-1")
         self.assertEqual(S.replay([opened, big, big])["noops"], {"0007:2": 2})
+        empty = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30,
+                   "refused": ["no files to change"]}, "impl-1")
+        self.assertEqual(S.replay([opened, empty, empty])["noops"], {"0007:2": 2})
         updated = ev("pr_updated", {"pr": 30}, {"head_sha": "b"}, "impl-1")
         self.assertEqual(S.replay([opened, noop, updated])["noops"], {})
         other = ev("pr_updated", {"pr": 30}, {"head_sha": "c", "subtask": 3}, "impl-1")
