@@ -510,6 +510,26 @@ def gate_failures(events, pr: dict) -> list[str]:
             if isinstance(v, dict) and not v.get("ok") and k != "14"]
 
 
+def retired_notes(repo, branch, rfcs, failing) -> list[str]:
+    """Rule-5 failures whose test names a superseded RFC: retired, so the PR itself deletes or rewrites them.
+
+    Implementers read RFC and plan text saying "the owner retires it" and stalled for runs;
+    governance/RULES.md rule 8 says the successor's PR does it, and the gate allows that.
+    """
+    ids = re.findall(r"FAIL ([^:;\s]+):", "\n".join(ln for ln in failing if ln.startswith("- rule 5:")))
+    out = []
+    for t in ids:
+        m = re.search(r"^rfc:\s*(\S+)", (repo.read_ref(branch, f"conformance/{t}.test") if branch else None)
+                      or repo.read(f"conformance/{t}.test") or "", re.M)
+        if m and (rfcs.get(m.group(1)) or {}).get("status") == "superseded":
+            out.append(f"- `conformance/{t}.test` (rfc {m.group(1)}, superseded) is retired under governance/RULES.md "
+                       "rule 8: delete or rewrite it in this PR; the gate allows it. This is not an owner task.")
+    if ids:
+        out.append("- The gate runs main's `tools/`, not your checkout's copy: the runner writes each test's source "
+                   "as is, with no LF added. A test this PR added is not on main yet: fix it to match the RFC.")
+    return out
+
+
 def last_refusal(events, pr) -> str:
     """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise."""
     for ev in reversed(events):
@@ -665,6 +685,7 @@ def plan_implement(ctx) -> list[Asg]:
             else:
                 how = f"No PR yet: open one with `open_pr` (rfc `{n}`, subtask `{item['subtask']}`)."
             failing = gate_failures(ctx.events, prs.get(str(item["pr"]), {})) if item["pr"] else []
+            failing += retired_notes(repo, pr_branch, rfcs, failing)
             if item.get("early"):
                 task = (f"PR {item['pr']} cannot merge until one program works end to end. So that it can merge early, build a walking skeleton "
                         "for the single program `main io{put 1}` (RFC 0104's canonical form: no `fn`, no `print`) before any other plan line. Do exactly one "

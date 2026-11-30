@@ -705,6 +705,17 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertIn("Implement subtask 2", even.body)
         self.assertNotIn("merge early", even.body)
 
+    def test_early_brief_names_a_failing_test_of_a_superseded_rfc_as_retired(self):
+        st, check = self.state({"5"})
+        st["rfcs"]["0020"] = rfc("0020", DESIGNERS[0], status="superseded")
+        check["data"]["rules"]["5"]["detail"] = "1/2 tests passed; FAIL kernel/print-one: compile failed"
+        repo = FakeRepo(refs={"agent/impl-0004": {"rfcs/0004.plan.md": self.PLAN,
+                                                  "conformance/kernel/print-one.test": "--- meta\nrfc: 0020\n"}})
+        odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
+        body = self.subtasks(st, [check] + odd, repo)[0].body
+        self.assertIn("merge early", body)
+        self.assertIn("`conformance/kernel/print-one.test` (rfc 0020, superseded) is retired", body)
+
     def test_early_merge_covers_a_missing_grammar(self):
         st, check = self.state({"3", "5", "10", "11"})
         odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
