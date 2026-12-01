@@ -280,9 +280,12 @@ class AgentScratchTest(unittest.TestCase):
             (root / "tools" / "publisher.py").write_text('PROTECTED = ("tools/", "README.md", "audit/")\n')
             (root / "tools" / "runner.py").write_text("old\n")
             (root / "README.md").write_text("old\n")
+            (root / "old.test").write_text("deleted on the branch\n")
+            (scratch / "repo" / "old.test").write_text("deleted on the branch\n")  # the base copy, made by rsync
             git("add", "."), git("commit", "-qm", "base")
             git("checkout", "-qb", "agent/impl-1")
             (root / "src.gl").write_text("branch work\n")
+            (root / "old.test").unlink()
             (root / "tools" / "gone.py").write_text("removed on main since\n")
             git("add", "."), git("commit", "-qm", "work")
             git("checkout", "-q", "main")
@@ -299,3 +302,4 @@ class AgentScratchTest(unittest.TestCase):
             self.assertEqual((repo / "tools" / "runner.py").read_text(), "new\n")
             self.assertEqual((repo / "README.md").read_text(), "new\n")
             self.assertFalse((repo / "tools" / "gone.py").exists())
+            self.assertFalse((repo / "old.test").exists())  # run 46651087786: a branch's deletion must show

@@ -55,6 +55,14 @@ rsync -a "${excludes[@]}" "$root/" "$scratch/repo/"
 branch="$(python3 -c 'import json,re,sys; m=re.search(r"<!-- assignment (.*?) -->", open(sys.argv[1]).read()); print(json.loads(m.group(1)).get("branch","") if m else "")' "$assignment")"
 if [[ "$branch" =~ ^agent/[A-Za-z0-9._/-]+$ ]] && git -C "$root" fetch -q origin "$branch" 2>/dev/null; then
   git -C "$root" archive FETCH_HEAD | tar -x -C "$scratch/repo" --exclude=audit --exclude=.work --exclude=bench/heldout.tar.age
+  # An archive only adds files, so a file the branch deleted would stay here from the base copy (run 46651087786:
+  # PR 586 deleted kernel/print-one.test, the implementer's copy still had it, so its gate showed rule 10 green
+  # while the real gate was red, and it did nothing for five cycles). Protected paths are restored just below.
+  mb="$(git -C "$root" merge-base HEAD FETCH_HEAD 2>/dev/null || true)"
+  if [ -n "$mb" ]; then
+    git -C "$root" diff --no-renames --name-only -z --diff-filter=D "$mb" FETCH_HEAD -- . ':!audit' \
+      | (cd "$scratch/repo" && xargs -0 rm -f --)
+  fi
   # Protected paths are never an agent's to change, so the base's copy wins over the branch's. A branch cut from
   # an old base otherwise brings back stale tooling (run 46269505428: PR 586's branch, 828 commits behind, carried
   # the conformance runner that appended an LF, so implementers saw failures the gate does not have and did nothing).
