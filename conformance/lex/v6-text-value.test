@@ -1,10 +1,10 @@
 --- meta
-id: kernel/print-one
-rfc: 0020
+id: lex/v6-text-value
+rfc: 0104
 kind: run
 --- source
-fn main() io { print(1) }
+main io{put"x"}
 --- expect-stdout
-1
+x
 --- expect-exit
 0

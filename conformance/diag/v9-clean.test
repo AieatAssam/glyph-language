@@ -1,10 +1,10 @@
 --- meta
-id: lex/v4-lf-only
-rfc: 0048
+id: diag/v9-clean
+rfc: 0112
 kind: run
 --- source
-fn main() io {
-}
+main io{put 7}
 --- expect-stdout
+7
 --- expect-exit
 0
