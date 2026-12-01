@@ -192,13 +192,11 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/`, parser tests included, because the runner has no kind for parser-only tests. Each file is `conformance/lex/v6-<name>.test`. Its meta block has `id: lex/v6-<name>`, `rfc: 0104`, and `kind`: `run` or `compile-error` (`fmt` for `lex/v6-fmt-canon`). Parser errors are compile-error tests.
+Conformance tests live in `conformance/lex/`. Test ids are `lex/<name>`. A run test states stdout and exit status. A compile-error test holds one program with one error and states the expected record as JSON; the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
-Encoding (RFC 0004 section 7; `tools/check/conformance.py`). The source section is the program as written, with no LF added after its last line. A program that needs a CR, another control byte, or a LF at its end sets `source-escapes: hex` in meta and writes the byte as `\xHH` (`\x0D`, `\x0A`). Under that key each backslash of the program is written `\\`. Tests with a hex source: `v6-err-cr`, `v6-fmt-newline`, `v6-fmt-trailing-lf`, `v6-text-lf`. Every other source is written as is.
+Test files. Each test is the file `conformance/lex/<name>.test`, where `<name>` is the test id without `lex/`. Its `--- meta` block has three lines: `id: lex/<name>`, `rfc: 0104` and `kind:` with one of `run`, `compile-error` or `fmt`. A run test has the sections `--- source`, `--- expect-stdout` and `--- expect-exit` (body `0` unless the table says otherwise). A compile-error test has `--- source`, `--- expect-errors` and nothing else, and its exit status is 1. A fmt test has `--- source` and `--- expect-stdout`, and its expected output is the same program. A section's body is its lines joined by LF, and no LF is added after the last line. So a raw line break written inside a multi-line section is a raw LF in the program. A CR, a BOM or a trailing LF is written with `source-escapes: hex` in the meta block, and then `\x0D`, `\xEF\xBB\xBF` and `\x0A` stand for those bytes. A trailing LF is `\x0A` at the end of the last source line. The row `v6-err-cr` uses `\x0D`, and the row `v6-fmt-trailing-lf` uses `\x0A`. The rows `v6-fmt-newline` and `v6-text-lf` use a raw LF inside a multi-line section, with no escape.
 
-A run test's `expect-stdout` is the printed text (a raw LF in it is a line break) and its `expect-exit` is `0` unless stated. A compile-error test's `expect-errors` has one JSON line per record: `{"code":C,"span":{"start":a,"end":b}}`, plus `"fix":{"span":{"start":a,"end":b},"replacement":R}` where the row gives `{a..b, "R"}`. A row with fix `none` omits the `fix` key, because the runner compares only the keys a record gives and cannot assert that a fix is absent.
-
-A compile-error test holds one program with one error and the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+Record. Each line of `--- expect-errors` is one JSON object: `{"code":C,"span":{"start":S,"end":E}}`, where `C`, `S` and `E` are the row's code and byte offsets. A row that gives a fix adds `"fix":{"span":{"start":S,"end":E},"replacement":R}` with the row's fix values. A row marked `fix none` has no `fix` key. A compile-error test has one such line per expected record, and the records the compiler writes must match those lines one to one.
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -220,11 +218,11 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
 
-Compile-error tests (one record each; fix `none` unless stated):
+Compile-error tests. Each row gives the code and span; `bytes a to b` is `start a, end b`, and the fix is given only where the row says so.
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
-| `v6-err-cr` | `main io{` CR `put 1}` | bytes 8 to 9 (the CR) | E0001 |
+| `v6-err-cr` | `main io{` CR `put 1}` (CR written `\x0D`, see Test files) | bytes 8 to 9 (the CR) | E0001 |
 | `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 |
 | `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 |
 | `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 |
@@ -232,33 +230,33 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13, fix replacement ` ` | E0002 |
 | `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12, fix replacement empty | E0002 |
 | `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
-| `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
+| `v6-fmt-trailing-lf` | `main io{}` LF (LF written `\x0A`) | bytes 9 to 10, fix replacement empty | E0002 |
 | `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
 | `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
 | `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
-| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 |
-| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 |
-| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 |
-| `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`) | E0003 |
-| `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`) | E0003 |
-| `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2 | E0003 |
-| `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4 | E0003 |
-| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5 | E0003 |
-| `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8 | E0100 |
-| `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3 | E0100 |
-| `v6-err-result-order` | `f io Int{}` | bytes 5 to 8 | E0100 |
-| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9 | E0100 |
-| `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17 | E0100 |
-| `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7 | E0100 |
-| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15 | E0100 |
-| `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9 | E0100 |
-| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10 | E0100 |
-| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16 | E0100 |
-| `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 |
-| `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
-| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
+| `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31, fix none | E0500 |
+| `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14, fix none | E0005 |
+| `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14, fix none | E0005 |
+| `v6-err-keyword-let` | `let let=1` | bytes 0 to 3 (first `let`), fix none | E0003 |
+| `v6-err-keyword-let-block` | `main io{let let=1}` | bytes 12 to 15 (second `let`), fix none | E0003 |
+| `v6-err-keyword-io-name` | `io io{}` | bytes 0 to 2, fix none | E0003 |
+| `v6-err-keyword-fail-name` | `fail io{}` | bytes 0 to 4, fix none | E0003 |
+| `v6-err-keyword-param` | `f(ret Int)io{}` | bytes 2 to 5, fix none | E0003 |
+| `v6-err-ptype` | `f(t Text)io{}` | bytes 4 to 8, fix none | E0100 |
+| `v6-err-empty-params` | `f()Int{}` | bytes 2 to 3, fix none | E0100 |
+| `v6-err-result-order` | `f io Int{}` | bytes 5 to 8, fix none | E0100 |
+| `v6-err-fail-order` | `f fail io{}` | bytes 7 to 9, fix none | E0100 |
+| `v6-err-let-type` | `main io{let a Int=1}` | bytes 14 to 17, fix none | E0100 |
+| `v6-err-fn-old` | `fn main io{}` | bytes 3 to 7, fix none | E0100 |
+| `v6-err-ret-mid` | `main io{ret put 1}` | bytes 12 to 15, fix none | E0100 |
+| `v6-err-expr-stmt` | `main io{1+2}` | bytes 8 to 9, fix none | E0100 |
+| `v6-err-ex-block` | `main io{ex 1}` | bytes 8 to 10, fix none | E0100 |
+| `v6-err-cmp-chain` | `main io{put 1<2<3}` | bytes 15 to 16, fix none | E0100 |
+| `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24, fix none | E0100 |
+| `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16, fix none | E0100 |
+| `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF), fix none | E0100 |
 
-Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
+Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged, so its expect-stdout is that same line.
 
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
