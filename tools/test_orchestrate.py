@@ -722,6 +722,7 @@ class SharedPrAndBriefs(unittest.TestCase):
         body = self.subtasks(st, [check] + odd)[0].body
         self.assertIn("spec/grammar.peg", body)
         self.assertIn("merge early", body)
+        self.assertIn("already has all four", body)  # a finished skeleton must not leave the session idle
 
     def test_early_merge_needs_a_failure_only_in_rules_3_and_5(self):
         st, check = self.state({"3", "2"})

@@ -689,7 +689,8 @@ def plan_implement(ctx) -> list[Asg]:
             if item.get("early"):
                 task = (f"PR {item['pr']} cannot merge until one program works end to end. So that it can merge early, build a walking skeleton "
                         "for the single program `main io{put 1}` (RFC 0104's canonical form: no `fn`, no `print`) before any other plan line. Do exactly one "
-                        "stage this session: the first one in this list that the PR diff below does not have yet.\n"
+                        "stage this session: the first one in this list that the PR diff below does not have yet. "
+                        "If the diff already has all four, skip to item 5 and add the missing tests or examples that the failing rules below name.\n"
                         "1. Lexer entry point: one function that turns that program's source into tokens, using the "
                         "lexer pieces already in the PR.\n"
                         "2. Parser for exactly that program's shape, producing a small tree.\n"
