@@ -30,6 +30,12 @@ test('fn main() io { print(1) } prints 1 and a newline, with status 0 and no std
   assert.equal(r.exitCode, 0);
 });
 
+test('main io{put 1} (RFC 0104 form) prints 1 and a newline, with status 0', async () => {
+  const r = await run(wasmOf('main io{put 1}'));
+  assert.equal(r.stdout, '1\n');
+  assert.equal(r.exitCode, 0);
+});
+
 test('the largest Int prints in full, and 0 prints as 0', async () => {
   assert.equal((await run(wasmOf('fn main() io { print(9223372036854775807) }'))).stdout, '9223372036854775807\n');
   assert.equal((await run(wasmOf('fn main() io { print(0) }'))).stdout, '0\n');
@@ -39,8 +45,8 @@ test('a CR LF line end is refused, since CR is not allowed (RFC 0048 rule 3)', (
   assert.equal('wasm' in compile(Buffer.from('fn main() io { print(1) }\r\n', 'utf8')), false);
 });
 
-test('a callee other than print is refused with a reason that names it', () => {
-  assert.match(reasonOf('fn main() io { show(1) }'), /only print can be called, not show/);
+test('a callee other than print or put is refused with a reason that names it', () => {
+  assert.match(reasonOf('fn main() io { show(1) }'), /only print or put can be called, not show/);
 });
 
 test('a function other than main is refused', () => {

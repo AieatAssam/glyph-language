@@ -1,7 +1,8 @@
 // Code generation for the walking-skeleton program (RFC 0014 subtask 6, stage 3): one function
-// `main` with the io effect whose body is one call `print(INT)`, or an empty body (RFC 0048 `{ }`).
-// The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports
-// memory, and exports `_start` as the function `main`.
+// `main` with the io effect whose body is one call `print(INT)` (RFC 0014 form) or one `put INT`
+// (RFC 0104 form), or an empty body (RFC 0048 `{ }`). Both calls print the integer. The module is a
+// WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
+// exports `_start` as the function `main`.
 //
 // ponytail: only this shape is generated. Ceiling: any other callee, or any other function name,
 // makes generate throw. Upgrade path: the kernel's checker and code generator replace this file one
@@ -21,8 +22,8 @@ export function generate(tree: Program): Uint8Array {
   }
   const body = new Op();
   if (fn.body !== null) {
-    if (fn.body.callee.text !== 'print') {
-      throw new Error(`codegen: only print can be called, not ${fn.body.callee.text}`);
+    if (fn.body.callee.text !== 'print' && fn.body.callee.text !== 'put') {
+      throw new Error(`codegen: only print or put can be called, not ${fn.body.callee.text}`);
     }
     // The lexer keeps the digits as written. A value above INT_MAX is the checker's E0500, which does
     // not exist yet, so codegen refuses it rather than wrap it.

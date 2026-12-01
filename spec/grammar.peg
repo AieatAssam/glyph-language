@@ -1,14 +1,16 @@
-# Grammar for the walking-skeleton programs of RFC 0020 (kernel-v8), and nothing wider:
+# Grammar for the walking-skeleton programs of RFC 0020 (kernel-v8) and RFC 0104, and nothing wider:
 #
 #   fn main() io { print(1) }
 #   fn main() io {}
 #   fn main() io {
 #   }
+#   main io{put 1}
+#   main io{}
 #
-# Each production is the RFC 0020 production of the same name, restricted to the spelling these
-# programs use (single spaces in a call; any spacing or line ends in an empty block, as RFC 0048
-# allows). Later kernel subtasks widen this file one production at a time, each with a conformance
-# test that reaches it.
+# Each production is the RFC 0020 or RFC 0104 production of the same name, restricted to the
+# spelling these programs use (single spaces in a call; any spacing or line ends in an empty block,
+# as RFC 0048 allows). Later kernel subtasks widen this file one production at a time, each with a
+# conformance test that reaches it.
 #
 # ponytail: spacing is fixed to the programs' spelling. Ceiling: any other layout is rejected here,
 # although RFC 0020's lexer accepts it. Upgrade path: the kernel parser subtasks (plan 9 to 11) add
@@ -17,10 +19,16 @@
 # ponytail: the empty block is the RFC 0048 block rule with no statement: `{`, any run of spaces and
 # LFs, `}`. Both parse.ts and codegen.ts accept it (conformance/lex/v4-lf-only). Ceiling: only the
 # empty block and the single call. Upgrade path: the RFC 0048 parser subtasks add the statement forms.
+#
+# ponytail: main_decl is the RFC 0104 declaration with no parameters and no fn keyword, with one put
+# statement or none. Ceiling: the other statement forms and the other marks are rejected. Upgrade
+# path: the RFC 0104 parser subtasks (plan 7 to 9) replace this production with the full grammar.
 
-program  <- fn_decl "\n"? !.
-fn_decl  <- "fn " ident "() io " block
-block    <- "{" [ \n]* "}" / "{ " call " }"
-call     <- ident "(" int ")"
-ident    <- [A-Za-z_] [A-Za-z0-9_]*
-int      <- [0-9]+
+program   <- ( fn_decl / main_decl ) "\n"? !.
+fn_decl   <- "fn " ident "() io " block
+main_decl <- ident " io{" put_stmt? "}"
+put_stmt  <- "put " int
+block     <- "{" [ \n]* "}" / "{ " call " }"
+call      <- ident "(" int ")"
+ident     <- [A-Za-z_] [A-Za-z0-9_]*
+int       <- [0-9]+

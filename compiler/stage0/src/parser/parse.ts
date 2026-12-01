@@ -1,13 +1,15 @@
-// Parser for the walking-skeleton program (RFC 0014 rule 13, E0100), and nothing wider:
+// Parser for the walking-skeleton programs (RFC 0014 rule 13, E0100), and nothing wider:
 //
-//   fn NAME ( ) io { NAME ( INT ) }
+//   fn NAME ( ) io { NAME ( INT ) }      (RFC 0014 form, kept for the existing tests)
+//   NAME io { put INT }                  (RFC 0104 form: no fn, put takes its argument bare)
 //
-// The tree is one function whose body is one call with one integer argument. Names and integer
-// spellings are kept as written; the checker, which does not exist yet, decides what they mean.
+// The tree is one function whose body is one call with one integer argument. For the RFC 0104 form
+// the call's callee is `put`. Names and integer spellings are kept as written; the checker, which
+// does not exist yet, decides what they mean.
 //
-// ponytail: this shape is the only one accepted. Ceiling: any other program gets E0100 at its first
-// unexpected token. Upgrade path: the kernel RFC's grammar replaces this file, one production at a
-// time, and each production gets its own spec/grammar.peg entry and conformance test.
+// ponytail: these shapes are the only ones accepted. Ceiling: any other program gets E0100 at its
+// first unexpected token. Upgrade path: the kernel RFC's grammar replaces this file, one production
+// at a time, and each production gets its own spec/grammar.peg entry and conformance test.
 //
 // ponytail: NEWLINE tokens are skipped here. The lexer does not emit them yet (RFC 0014 subtask 8),
 // and once it does, skipping them is wrong for any program with statements on separate lines.
@@ -26,7 +28,8 @@ export interface IntLit {
   end: number;
 }
 
-// NAME ( INT ). Its span runs from the callee to the closing parenthesis.
+// NAME ( INT ), or put INT (callee `put`, span from `put` to the integer). Its span runs from the
+// callee to the closing parenthesis or the integer.
 export interface Call {
   callee: Ident;
   arg: IntLit;
@@ -34,7 +37,8 @@ export interface Call {
   end: number;
 }
 
-// fn NAME ( ) io BODY. Its span runs from `fn` to the closing brace. A BODY of `{ }` has no call (null).
+// fn NAME ( ) io BODY, or NAME io BODY. Its span runs from `fn` (or the name) to the closing brace.
+// A BODY of `{ }` has no call (null).
 export interface FnDecl {
   name: Ident;
   body: Call | null;
@@ -113,6 +117,18 @@ function call(c: Cursor): Call {
   };
 }
 
+// put INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
+function putCall(c: Cursor): Call {
+  const kw = c.expect(Kind.KW_PUT);
+  const argTok = c.expect(Kind.INT);
+  return {
+    callee: { text: 'put', start: kw.start, end: kw.end },
+    arg: { text: argTok.text ?? '', start: argTok.start, end: argTok.end },
+    start: kw.start,
+    end: argTok.end,
+  };
+}
+
 function fnDecl(c: Cursor): FnDecl {
   const fnTok = c.expect(Kind.KW_FN);
   const name = ident(c);
@@ -128,11 +144,22 @@ function fnDecl(c: Cursor): FnDecl {
   return { name, body, start: fnTok.start, end: close.end };
 }
 
+// NAME io { put INT } (RFC 0104). The body is one put, or empty. Same ponytail as fnDecl: no other
+// statement yet.
+function mainDecl(c: Cursor): FnDecl {
+  const name = ident(c);
+  c.expect(Kind.KW_IO);
+  c.expect(Kind.LBRACE);
+  const body = c.peek().kind === Kind.RBRACE ? null : putCall(c);
+  const close = c.expect(Kind.RBRACE);
+  return { name, body, start: name.start, end: close.end };
+}
+
 // Parses a token list from lex(). Nothing may follow the function but EOF.
 export function parse(tokens: readonly Token[]): ParseResult {
   const c = new Cursor(tokens);
   try {
-    const fn = fnDecl(c);
+    const fn = c.peek().kind === Kind.KW_FN ? fnDecl(c) : mainDecl(c);
     const extra = c.peek();
     if (extra.kind !== Kind.EOF) {
       return { error: { code: 'E0100', start: extra.start, end: extra.end } };
