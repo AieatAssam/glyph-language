@@ -43,10 +43,11 @@ test('io is the io keyword and has no text', () => {
   assert.deepEqual(at('io'), { token: { kind: Kind.KW_IO, start: 0, end: 2 } });
 });
 
-test('every one of the fourteen keywords lexes as its own kind', () => {
+test('every one of the fifteen keywords lexes as its own kind', () => {
   const kinds = [
     Kind.KW_FN, Kind.KW_LET, Kind.KW_VAR, Kind.KW_IF, Kind.KW_ELSE, Kind.KW_WHILE, Kind.KW_RETURN,
     Kind.KW_TRUE, Kind.KW_FALSE, Kind.KW_AND, Kind.KW_OR, Kind.KW_NOT, Kind.KW_EXAMPLE, Kind.KW_IO,
+    Kind.KW_PUT,
   ];
   KEYWORDS.forEach((word, i) => {
     assert.deepEqual(at(word), { token: { kind: kinds[i], start: 0, end: word.length } }, word);

@@ -47,6 +47,13 @@ test('a file of spaces and LFs gives only EOF, and a CR in it is E0001 at the CR
   assert.deepEqual(src('  \n\r\n '), { tokens: [], error: { code: 'E0001', start: 3, end: 4 } });
 });
 
+test('main io{put 1} lexes with put as its keyword kind, and no lexical error', () => {
+  assert.equal(src('main io{put 1}').error, null);
+  assert.deepEqual(kinds('main io{put 1}'), [
+    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PUT, Kind.INT, Kind.RBRACE, Kind.NEWLINE, Kind.EOF,
+  ]);
+});
+
 test('a file with no final line end still gets the final NEWLINE, and EOF is last', () => {
   assert.deepEqual(kinds('let a = 1'), [Kind.KW_LET, Kind.IDENT, Kind.ASSIGN, Kind.INT, Kind.NEWLINE, Kind.EOF]);
 });

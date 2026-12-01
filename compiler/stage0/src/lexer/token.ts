@@ -2,10 +2,12 @@
 // Erasable TypeScript only (Node 24 type stripping), so the kinds are a const object, not an enum.
 // Kind values are plain numbers, each used once; token.test.ts checks that they stay unique.
 
-// The fourteen keywords, in RFC 0014 rule 7 order. Keywords are lowercase only.
+// The keywords: the fourteen of RFC 0014 rule 7, in its order, then put (RFC 0104 rule 7). Keywords
+// are lowercase only. fn, while, return and example are still here: the kernel parser uses them, so
+// their removal waits for the kernel change (RFC 0104 subtask 1).
 export const KEYWORDS = [
   'fn', 'let', 'var', 'if', 'else', 'while', 'return',
-  'true', 'false', 'and', 'or', 'not', 'example', 'io',
+  'true', 'false', 'and', 'or', 'not', 'example', 'io', 'put',
 ] as const;
 
 export type Keyword = (typeof KEYWORDS)[number];
@@ -34,6 +36,7 @@ export const Kind = {
   KW_NOT: 11,
   KW_EXAMPLE: 12,
   KW_IO: 13,
+  KW_PUT: 37,
   LPAREN: 14,
   RPAREN: 15,
   LBRACE: 16,
@@ -77,6 +80,7 @@ export const KEYWORD_KIND: Readonly<Record<Keyword, Kind>> = {
   not: Kind.KW_NOT,
   example: Kind.KW_EXAMPLE,
   io: Kind.KW_IO,
+  put: Kind.KW_PUT,
 };
 
 // Punctuation spelling to kind. The key order matches PUNCTUATION.
@@ -109,7 +113,7 @@ export interface Token {
   text?: string;
 }
 
-// The kind of a keyword spelling, or null when the word is not one of the fourteen keywords.
+// The kind of a keyword spelling, or null when the word is not one of the keywords.
 // Only lowercase spellings match (rule 7).
 export function keywordKind(word: string): Kind | null {
   return Object.hasOwn(KEYWORD_KIND, word) ? KEYWORD_KIND[word as Keyword] : null;
