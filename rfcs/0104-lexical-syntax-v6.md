@@ -192,9 +192,11 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/`, whichever stage they cover; no other directory holds this RFC's tests. Test ids are `lex/<name>`. A run test states stdout and exit status.
+Conformance tests live in `conformance/lex/`, including the parser tests of this RFC: every test of this RFC is in that directory, whatever it checks. Test ids are `lex/<name>`, and each test is one file `conformance/lex/<name>.test` (for example `v6-put` is `conformance/lex/v6-put.test`). Its meta block holds `id: lex/<name>`, `rfc: 0104` and `kind`: `run` for the run rows, `compile-error` for the compile-error rows, and `fmt` for `lex/v6-fmt-canon`. A run test states stdout and exit status. A compile-error test holds one program with one error and states the expected record as JSON; the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
-File format. Each test is one file, `conformance/lex/<name>.test`, where `<name>` is the test name in the tables below. The meta block holds `id: lex/<name>`, `rfc: 0104` and `kind`. A run test has kind `run` and sections `source`, `expect-stdout` (one line per line of output) and `expect-exit` (`0` unless the table says otherwise). A compile-error test has kind `compile-error` and section `expect-errors`, with one JSON object per line: `{"code":"E0100","span":{"start":8,"end":9}}`, where `span` gives byte offsets with end exclusive. Where the table gives a fix, the object also carries `"fix":{"span":{"start":S,"end":E},"replacement":R}`; `R` is `""` for an empty replacement. Where the table gives no fix, the object has no `fix` key. The formatter test `lex/v6-fmt-canon` has kind `fmt` and its `expect-stdout` equals its `source`. Two tests need bytes a text file cannot carry, and their meta block holds `source-escapes: hex` (`\xHH` stands for byte HH; see `tools/check/conformance.py`): `v6-err-cr` has `\x0D` where the table says CR, and `v6-fmt-trailing-lf` has `\x0A` after `}`. Every other test uses plain text, so a line break in the table is a line break in `source`. A compile-error test holds one program with one error and states the expected record as JSON; the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+File contents. The `source` section is the program exactly as its row shows it, with no LF after its last character. A raw LF inside the program is a line break in the section, and leading spaces in the section are kept. A test that needs a CR or a trailing LF sets `source-escapes: hex` in its meta block and writes `\x0D` or `\x0A` for that byte. Only `v6-err-cr` and `v6-fmt-trailing-lf` set it, and their sources contain no backslash. Elsewhere a backslash is written as it appears in the row.
+
+Expected sections. A run test's `expect-stdout` holds its output lines (`none` is an empty section), and `expect-exit` is `0`. A compile-error test has no `expect-exit`. Its `expect-errors` section holds one JSON object line per record. For a row with bytes a to b, the object is `{"code":"E...","span":{"start":a,"end":b}}`. A row that gives a fix adds `"fix":{"span":{"start":a,"end":b},"replacement":"r"}`, with the same span as the error and `r` as the row gives it (`""` for empty). A row whose fix is `none` has no `fix` key. Example: `v6-err-zero-fix` has the single line `{"code":"E0006","span":{"start":12,"end":15},"fix":{"span":{"start":12,"end":15},"replacement":"7"}}`. The `fmt` test's `expect-stdout` is its program text, unchanged.
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -220,7 +222,7 @@ Compile-error tests (one record each; fix `none` unless stated):
 
 | Test | Program | Record at | Code |
 | --- | --- | --- | --- |
-| `v6-err-cr` | `main io{` CR `put 1}` | bytes 8 to 9 (the CR) | E0001 |
+| `v6-err-cr` | `main io{` CR `put 1}` (CR written `\x0D`, see File contents) | bytes 8 to 9 (the CR) | E0001 |
 | `v6-err-semi` | `main io{put 1;put 2}` | bytes 13 to 14 (the `;`) | E0001 |
 | `v6-err-colon` | `main io{let a:Int=1}` | bytes 13 to 14 (the `:`) | E0001 |
 | `v6-err-comment` | `main io{put 1//2}` | bytes 14 to 15 (the second `/`) | E0100 |
@@ -228,7 +230,7 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-fmt-missing-space` | `main io{put 1put 2}` | bytes 13 to 13, fix replacement ` ` | E0002 |
 | `v6-fmt-space-punct` | `main io{put (1)}` | bytes 11 to 12, fix replacement empty | E0002 |
 | `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
-| `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
+| `v6-fmt-trailing-lf` | `main io{}` LF (LF written `\x0A`, see File contents) | bytes 9 to 10, fix replacement empty | E0002 |
 | `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
 | `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
 | `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
