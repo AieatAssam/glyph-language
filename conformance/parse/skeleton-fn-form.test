@@ -1,0 +1,10 @@
+--- meta
+id: parse/skeleton-fn-form
+rfc: 0020
+kind: run
+--- source
+fn main() io { print(0) }
+--- expect-stdout
+0
+--- expect-exit
+0
