@@ -192,16 +192,13 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-File format. One test per file: test id `lex/<name>` is the file `conformance/lex/<name>.test`. The file is a sequence of sections, each started by a line `--- NAME`, as in RFC 0004 section 7 and the runner in `tools/check/conformance.py`.
+Conformance tests live in `conformance/lex/`, parser tests included, because the runner has no kind for parser-only tests. Each file is `conformance/lex/v6-<name>.test`. Its meta block has `id: lex/v6-<name>`, `rfc: 0104`, and `kind`: `run` or `compile-error` (`fmt` for `lex/v6-fmt-canon`). Parser errors are compile-error tests.
 
-- `--- meta` has `id: lex/<name>`, `rfc: 0104` and `kind: <kind>` (`run`, `compile-error` or `fmt`). Add `source-escapes: hex` only where this RFC says so (below).
-- `--- source` is the program text. The runner adds no newline after the last line of the section. A line feed inside the program is a line break in the section.
-- A `run` test has `--- expect-stdout` (empty when the table gives output `none`) and `--- expect-exit` (`0` unless the table says otherwise).
-- A `compile-error` test has `--- expect-errors` with exactly one line, a JSON object: `{"code":"E0100","span":{"start":12,"end":15}}`. Where the table gives a fix, add `"fix":{"span":{"start":12,"end":15},"replacement":"7"}`. Where the table gives no fix, the object has no `fix` key. The runner compares `code`, `span` and `fix` for the keys given.
-- An `fmt` test has `--- expect-stdout`, which is the same text as its source.
-- A program with a CR byte, or one that ends in an LF, writes those bytes as `\x0D` or `\x0A` and its meta has `source-escapes: hex`. Only `v6-err-cr`, `v6-fmt-trailing-lf` use it.
+Encoding (RFC 0004 section 7; `tools/check/conformance.py`). The source section is the program as written, with no LF added after its last line. A program that needs a CR, another control byte, or a LF at its end sets `source-escapes: hex` in meta and writes the byte as `\xHH` (`\x0D`, `\x0A`). Under that key each backslash of the program is written `\\`. Tests with a hex source: `v6-err-cr`, `v6-fmt-newline`, `v6-fmt-trailing-lf`, `v6-text-lf`. Every other source is written as is.
 
-Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+A run test's `expect-stdout` is the printed text (a raw LF in it is a line break) and its `expect-exit` is `0` unless stated. A compile-error test's `expect-errors` has one JSON line per record: `{"code":C,"span":{"start":a,"end":b}}`, plus `"fix":{"span":{"start":a,"end":b},"replacement":R}` where the row gives `{a..b, "R"}`. A row with fix `none` omits the `fix` key, because the runner compares only the keys a record gives and cannot assert that a fix is absent.
+
+A compile-error test holds one program with one error and the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
 Run tests (stdout and exit 0 unless stated):
 
@@ -237,8 +234,8 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-fmt-newline` | `main io{` LF `put 1}` | bytes 8 to 9, fix replacement empty | E0002 |
 | `v6-fmt-trailing-lf` | `main io{}` LF | bytes 9 to 10, fix replacement empty | E0002 |
 | `v6-fmt-leading-space` | ` main io{}` | bytes 0 to 1, fix replacement empty | E0002 |
-| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix span 12 to 15, replacement `7` | E0006 |
-| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix span 12 to 14, replacement `0` | E0006 |
+| `v6-err-zero-fix` | `main io{put 007}` | bytes 12 to 15, fix `{12..15, "7"}` | E0006 |
+| `v6-err-zero-00` | `main io{put 00}` | bytes 12 to 14, fix `{12..14, "0"}` | E0006 |
 | `v6-err-int-big` | `main io{put 9223372036854775808}` | bytes 12 to 31 | E0500 |
 | `v6-err-escape` | `main io{put"\n"}` | bytes 12 to 14 | E0005 |
 | `v6-err-unterminated` | `main io{put"ab` (file ends) | bytes 11 to 14 | E0005 |
@@ -263,7 +260,7 @@ Compile-error tests (one record each; fix `none` unless stated):
 
 Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
 
-Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`. `lex/kw-fail` is a `compile-error` test with source `fail io{}` and expected record E0003 at bytes 0 to 4. A retained test that is not in the checkout is written to the format above.
+Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
 Every grammar production is reached by a `v6-` run test or compile-error test, except `ptype` and `rtype`, which are reached by `v6-err-ptype` and `v6-params`.
 
