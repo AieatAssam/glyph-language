@@ -16,6 +16,7 @@ import { lexWord } from './ident.ts';
 import { NewlineStage } from './newline.ts';
 import { lexPunct } from './punct.ts';
 import { checkBytes, type LexError } from './source.ts';
+import { skipTrivia } from './trivia.ts';
 import { lexText } from './text.ts';
 import type { Token } from './token.ts';
 
@@ -55,7 +56,12 @@ function pickError(scan: LexError | null, bytes: LexError | null): LexError | nu
 
 // Lexes one whole source file. Returns the tokens, ending in NEWLINE if one is due and then EOF, or
 // the first error and no tokens.
-export function lex(buf: Buffer): LexResult {
+//
+// canonicalGaps (default true) enforces RFC 0104 rule 4 on every gap. It is false only for the
+// legacy fallback in compile.ts, which reads the RFC 0020 spelling of conformance kernel/print-one
+// and lex/v4-lf-only with their loose gaps, and passes their line ends to NEWLINE as before.
+// ponytail: the fallback is removed when print-one is retired (rfcs/0109.plan.md subtask 22).
+export function lex(buf: Buffer, canonicalGaps = true): LexResult {
   const byteError = checkBytes(buf);
   // The scan stops at the byte error, so no token starts past it.
   const limit = byteError === null ? buf.length : byteError.start;
@@ -63,15 +69,21 @@ export function lex(buf: Buffer): LexResult {
   let scanError: LexError | null = null;
   let pos = 0;
   for (;;) {
-    // The gap before the next token is checked first (RFC 0104 rule 4). A gap with a line feed is
-    // E0002, so no line end is passed to the NEWLINE stage.
-    const gapEnd = scanGap(buf, pos);
-    const gapError = checkGap(buf, pos, gapEnd);
-    if (gapError !== null) {
-      scanError = gapError;
-      break;
+    if (canonicalGaps) {
+      // The gap before the next token is checked first (RFC 0104 rule 4). A gap with a line feed is
+      // E0002, so no line end is passed to the NEWLINE stage.
+      const gapEnd = scanGap(buf, pos);
+      const gapError = checkGap(buf, pos, gapEnd);
+      if (gapError !== null) {
+        scanError = gapError;
+        break;
+      }
+      pos = gapEnd;
+    } else {
+      const trivia = skipTrivia(buf, pos);
+      for (const span of trivia.lineEnds) newline.lineEnd(span);
+      pos = trivia.pos;
     }
-    pos = gapEnd;
     if (pos >= limit) break;
     const step = scanOne(buf, pos);
     if ('error' in step) {

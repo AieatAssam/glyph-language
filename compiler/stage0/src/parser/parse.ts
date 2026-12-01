@@ -138,3 +138,46 @@ export function parse(tokens: readonly Token[]): ParseResult {
     throw e;
   }
 }
+
+// ponytail: reads the RFC 0020 spelling of conformance kernel/print-one and lex/v4-lf-only only:
+// `fn NAME() io {}` and `fn NAME() io { print(INT) }`. parse() keeps rejecting `fn` (its test). This
+// is called only by compile.ts, after the RFC 0104 parser has refused the source. Ceiling: those two
+// shapes. Upgrade path: subtask 22 of rfcs/0109.plan.md retires both tests, and this function with them.
+export function parseLegacy(tokens: readonly Token[]): ParseResult {
+  const c = new Cursor(tokens);
+  try {
+    const fnWord = c.peek();
+    if (fnWord.kind !== Kind.IDENT || fnWord.text !== 'fn') {
+      throw new Stop({ code: 'E0100', start: fnWord.start, end: fnWord.end });
+    }
+    c.next();
+    const name = ident(c);
+    c.expect(Kind.LPAREN);
+    c.expect(Kind.RPAREN);
+    c.expect(Kind.KW_IO);
+    c.expect(Kind.LBRACE);
+    let body: Call | null = null;
+    if (c.peek().kind !== Kind.RBRACE) {
+      const callee = c.expect(Kind.IDENT);
+      if (callee.text !== 'print') throw new Stop({ code: 'E0100', start: callee.start, end: callee.end });
+      c.expect(Kind.LPAREN);
+      const arg = c.expect(Kind.INT);
+      c.expect(Kind.RPAREN);
+      body = {
+        callee: { text: 'print', start: callee.start, end: callee.end },
+        arg: { text: arg.text ?? '', start: arg.start, end: arg.end },
+        start: callee.start,
+        end: arg.end,
+      };
+    }
+    const close = c.expect(Kind.RBRACE);
+    const extra = c.peek();
+    if (extra.kind !== Kind.EOF) {
+      return { error: { code: 'E0100', start: extra.start, end: extra.end } };
+    }
+    return { tree: { fn: { name, body, start: name.start, end: close.end } } };
+  } catch (e) {
+    if (e instanceof Stop) return { error: e.error };
+    throw e;
+  }
+}

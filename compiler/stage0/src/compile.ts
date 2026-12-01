@@ -4,23 +4,31 @@
 import type { Buffer } from 'node:buffer';
 import { generate, generateMain } from './codegen.ts';
 import { lex } from './lexer/index.ts';
-import { parse as parseOld } from './parser/parse.ts';
+import { parseLegacy } from './parser/parse.ts';
 import { parse } from './parser/index.ts';
 
 export type Compiled = { wasm: Uint8Array } | { reason: string };
 
-// ponytail: when the RFC 0104 parser rejects the source, parser/parse.ts still reads the old
-// `fn main() io { print(1) }` form, so conformance kernel/print-one keeps passing. Ceiling: that one
-// form. Upgrade path: subtask 22 of rfcs/0109.plan.md retires print-one and this fallback with it.
+// ponytail: when the RFC 0104 parser rejects the source, parseLegacy reads the RFC 0020 form
+// `fn main() io { print(1) }`, so conformance kernel/print-one keeps passing. A source with loose gaps
+// (`io {`) is lexed with canonicalGaps off for the same reason, lex/v4-lf-only. Ceiling: those two
+// RFC 0020 shapes. Upgrade path: subtask 22 of rfcs/0109.plan.md retires both tests and this fallback.
 export function compile(buf: Buffer): Compiled {
   try {
     const lexed = lex(buf);
     if (lexed.error !== null) {
+      // The legacy lex reads the loose gaps, and parseLegacy accepts only the RFC 0020 shapes.
+      const legacy = lex(buf, false);
+      if (legacy.error === null) {
+        const old = parseLegacy(legacy.tokens);
+        if ('tree' in old) return { wasm: generate(old.tree) };
+      }
       return { reason: `lexical error ${lexed.error.code} at byte ${lexed.error.start}` };
     }
     const parsed = parse(lexed.tokens);
     if ('error' in parsed) {
-      const old = parseOld(lexed.tokens);
+      // The same legacy fallback for a canonical-gap source the RFC 0104 parser rejects.
+      const old = parseLegacy(lexed.tokens);
       if ('tree' in old) return { wasm: generate(old.tree) };
       return { reason: `${parsed.error.code} at byte ${parsed.error.start}` };
     }
