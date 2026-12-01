@@ -36,6 +36,10 @@ test('let of an INT and put of the name compile; a let of a non-INT is refused',
   assert.match(reasonOf('main io{let a=b}'), /only `let IDENT = INT`/);
 });
 
+test('a second let of a bound name is refused, not given an invalid local index', () => {
+  assert.match(reasonOf('main io{let a=1 let a=2 put a}'), /second let of a name is not generated yet/);
+});
+
 test('put of a name that no let binds is refused', () => {
   assert.match(reasonOf('main io{put a}'), /`put IDENT`/);
 });

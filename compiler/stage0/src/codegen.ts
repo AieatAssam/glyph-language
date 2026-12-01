@@ -9,10 +9,10 @@
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
 // ponytail: only these statements are generated. Ceiling: any other statement, callee, or function
-// name makes the generator throw, and `var` is refused. Upgrade path: the kernel's checker and code
-// generator replace this file one production at a time, with a conformance test for each. Statements
-// are not in the tree yet (decl.ts keeps only the block's span), so generateMain reads them from the
-// block's tokens.
+// name makes the generator throw, `var` is refused, and a second `let` of a name is refused. Upgrade
+// path: the kernel's checker and code generator replace this file one production at a time, with a
+// conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
+// span), so generateMain reads them from the block's tokens.
 import { Buffer } from 'node:buffer';
 import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
@@ -77,6 +77,11 @@ function statements(inner: readonly Token[], p: PrintRuntime): Body {
       const [name, eq, value] = [inner[i + 1], inner[i + 2], inner[i + 3]];
       if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN || value?.kind !== Kind.INT) {
         throw new Error('codegen: only `let IDENT = INT` is generated yet');
+      }
+      // A second let of a name is refused, not given a new local: the skeleton has no rule for
+      // rebinding. Reusing the index would be a choice of meaning the RFCs do not make.
+      if (locals.has(name.text ?? '')) {
+        throw new Error('codegen: a second let of a name is not generated yet');
       }
       const index = locals.size;
       locals.set(name.text ?? '', index);
