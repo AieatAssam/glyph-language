@@ -1,0 +1,10 @@
+--- meta
+id: parse/legacy-fn-print-two
+rfc: 0020
+kind: run
+--- source
+fn main() io { print(2) }
+--- expect-stdout
+2
+--- expect-exit
+0
