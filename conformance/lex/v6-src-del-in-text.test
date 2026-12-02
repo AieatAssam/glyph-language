@@ -1,0 +1,9 @@
+--- meta
+id: lex/v6-src-del-in-text
+rfc: 0104
+kind: compile-error
+source-escapes: hex
+--- source
+main io{put"\x7F"}
+--- expect-errors
+{"code":"E0001","span":{"start":12,"end":13}}

@@ -1,0 +1,10 @@
+--- meta
+id: lex/v6-text-utf8
+rfc: 0104
+kind: run
+--- source
+main io{put"é"}
+--- expect-stdout
+é
+--- expect-exit
+0
