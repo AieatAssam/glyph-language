@@ -1,8 +1,9 @@
 // Lexer entry point (RFC 0014 rules 1 to 16). lex(buf) turns a source file into tokens.
 //
-// The whole-file byte check runs first (subtask 1). The scan then loops over skipTrivia, which
-// passes the line ends, and over one scanner per token kind. Line ends and tokens go to the NEWLINE
-// stage (subtask 8), which decides where NEWLINE and EOF go.
+// The whole-file byte check runs first (subtask 1). The scan then loops over the gaps and over one
+// scanner per token kind. Each gap is checked by gap.ts (RFC 0104 rules 2 to 4): a line feed or any
+// other non-canonical layout is an error there, so no line end ever reaches the NEWLINE stage. The
+// NEWLINE stage only makes the final NEWLINE and EOF.
 //
 // Error choice. The byte check and the scanners run separately, and the scan stops at the first
 // byte error, so no scanner step starts past it. When both report an error, the scanner error wins
@@ -12,11 +13,11 @@
 import type { Buffer } from 'node:buffer';
 import { lexInt } from './int.ts';
 import { lexWord } from './ident.ts';
+import { checkGap, scanGap } from './gap.ts';
 import { NewlineStage } from './newline.ts';
 import { lexPunct } from './punct.ts';
 import { checkBytes, type LexError } from './source.ts';
 import { lexText } from './text.ts';
-import { skipTrivia } from './trivia.ts';
 import type { Token } from './token.ts';
 
 export interface LexResult {
@@ -63,9 +64,15 @@ export function lex(buf: Buffer): LexResult {
   let scanError: LexError | null = null;
   let pos = 0;
   for (;;) {
-    const trivia = skipTrivia(buf, pos);
-    for (const span of trivia.lineEnds) newline.lineEnd(span);
-    pos = trivia.pos;
+    // The gap runs to the next token byte (RFC 0104 rule 4). Errors are taken in byte order (rule 13),
+    // so a bad gap before a bad byte is the first error.
+    const gapEnd = scanGap(buf, pos);
+    const gapError = checkGap(buf, pos, gapEnd);
+    if (gapError !== null) {
+      scanError = gapError;
+      break;
+    }
+    pos = Math.min(gapEnd, limit);
     if (pos >= limit) break;
     const step = scanOne(buf, pos);
     if ('error' in step) {

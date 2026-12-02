@@ -33,14 +33,14 @@ test('the span is the byte offsets of the error, end exclusive, with no line or 
 });
 
 test('a lexer error found by lex() gives the record with its byte offsets', () => {
-  const bytes = Buffer.from('let a = 1\nlet b = 2\nlet c = 007\n', 'utf8');
+  const bytes = Buffer.from('let a=1 let c=007', 'utf8');
   const { tokens, error } = lex(bytes);
   assert.deepEqual(tokens, []);
   assert.ok(error !== null);
   assert.deepEqual(lexErrorRecord(error), {
     code: 'E0006',
-    span: { start: 28, end: 31 },
-    fix: { span: { start: 28, end: 31 }, replacement: '7' },
+    span: { start: 14, end: 17 },
+    fix: { span: { start: 14, end: 17 }, replacement: '7' },
   });
 });
 
