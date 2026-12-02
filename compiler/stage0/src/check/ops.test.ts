@@ -1,0 +1,73 @@
+// Tests for operators and conditions (RFC 0109 E3, E5, E8, E9). Each case parses a source text with
+// the real parser and lists the errors that checkTypes gives for it, as code and span.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { lex } from '../lexer/index.ts';
+import { parse } from '../parser/index.ts';
+import { checkTypes } from './types.ts';
+
+type Found = { code: string; start: number; end: number };
+
+// Every types error for a source text, in source order.
+function errors(text: string): Found[] {
+  const { tokens, error } = lex(Buffer.from(text, 'utf8'));
+  assert.equal(error, null, text);
+  const parsed = parse(tokens);
+  if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
+  return checkTypes(parsed.tree).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
+}
+
+test('kc-bool-op: and with an Int operand is E0200 at the and (E3)', () => {
+  assert.deepEqual(errors('main io{let a=1 and true}'), [{ code: 'E0200', start: 16, end: 19 }]);
+});
+
+test('kc-type: a condition that is Int is E0200 at the condition (E5)', () => {
+  assert.deepEqual(errors('main io{if 1{}}'), [{ code: 'E0200', start: 11, end: 12 }]);
+});
+
+test('kc-text-cmp: == on Int and Bool is E0200 at the operator, with no second error (E3, E8)', () => {
+  assert.deepEqual(errors('main io{if 1==true{}}'), [{ code: 'E0200', start: 12, end: 14 }]);
+});
+
+test('arithmetic with a Bool operand is E0200 at the operator, and put reports nothing more', () => {
+  assert.deepEqual(errors('main io{put 1+true}'), [{ code: 'E0200', start: 13, end: 14 }]);
+});
+
+test('an order comparison of a Bool is E0200 at the operator', () => {
+  assert.deepEqual(errors('main io{if true<1{}}'), [{ code: 'E0200', start: 15, end: 16 }]);
+});
+
+test('and and or take Bool only: an Int operand is E0200 at the keyword', () => {
+  assert.deepEqual(errors('main io{put 1 and 2}'), [{ code: 'E0200', start: 14, end: 17 }]);
+});
+
+test('not takes Bool: not of an Int is E0200 at not', () => {
+  assert.deepEqual(errors('main io{put not 1}'), [{ code: 'E0200', start: 12, end: 15 }]);
+});
+
+test('unary minus takes Int: minus of a Bool is E0200 at the minus', () => {
+  assert.deepEqual(errors('main io{let a=-true}'), [{ code: 'E0200', start: 14, end: 15 }]);
+});
+
+test('a while condition that is Int is E0200 at the condition (E5)', () => {
+  assert.deepEqual(errors('main io{wh 1{}}'), [{ code: 'E0200', start: 11, end: 12 }]);
+});
+
+test('E8: a failed operator is ?, so an enclosing operator reports nothing more', () => {
+  assert.deepEqual(errors('main io{if(1 and 2)==3{}}'), [{ code: 'E0200', start: 13, end: 16 }]);
+});
+
+test('E8: an operand of unknown type gives no error on its operator or on a condition built on it', () => {
+  assert.deepEqual(errors('main io{if zz+1{}}'), []);
+});
+
+test('E9: the error of a nested operator is at that operator, not at the whole expression', () => {
+  assert.deepEqual(errors('main io{if 1<2 and 3{}}'), [{ code: 'E0200', start: 15, end: 18 }]);
+});
+
+test('well-typed operators and conditions pass', () => {
+  assert.deepEqual(errors('main io{if 1==2 and true!=false{}}'), []);
+  assert.deepEqual(errors('main io{if 1<=2 or 3>1{put 1+2%5}}'), []);
+  assert.deepEqual(errors('main io{wh not false{}}'), []);
+});

@@ -1,27 +1,26 @@
-// The types and literals pass (RFC 0109 T1, T3, T6, P1; subtask 6). It walks every function body
-// and every example, and types each expression as Int, Bool or ? (unknown). It runs on a tree that
-// parsed, after the program pass (C0). It returns every error it finds, in source order.
+// The types and literals pass (RFC 0109 T1, T3, T6, P1; subtask 6), with the operator and condition
+// checks of ops.ts (RFC 0109 E3, E5, E8; subtask 7). It walks every function body and every example,
+// and types each expression as Int, Bool or ? (unknown). It runs on a tree that parsed, after the
+// program pass (C0). It returns every error it finds, in source order.
 //
 //   E0500  integer literal above 9223372036854775807 (T1), at the literal
 //   E0200  text literal that is not the whole argument of put (T3), at the literal
 //   E0301  Int or Bool used as a value (T6), at the name
 //   E0200  put of a value that is not Int (P1), at the expression; put of a text literal is fine
+//   E0200  operand of the wrong type (E3), at the operator; condition not Bool (E5), at the condition
 //
 // ponytail: names other than Int and Bool, and calls, have type ? here. Ceiling: no binding or
 // function types, so no E0200 for them yet. Upgrade path: subtask 8 (bindings) and subtask 9
-// (calls) give those names their types. Operators take the result type of their operator (E8),
-// with no operand check; subtask 7 adds that check.
+// (calls) give those names their types, and the operator checks in ops.ts then apply to them.
 import type { Diagnostic } from '../diagnostic.ts';
 import { lexErrorRecord } from '../lexer/records.ts';
 import type { Expr } from '../parser/expr.ts';
 import type { Program } from '../parser/index.ts';
 import type { Stmt } from '../parser/stmt.ts';
+import { binaryOp, conditionOp, type Ty, unaryOp } from './ops.ts';
 
 // The largest Int (RFC 0109 T1).
 const INT_MAX = 9223372036854775807n;
-
-// A type: Int, Bool, or ? for an unknown type after an error or for a name or call not yet typed.
-type Ty = 'Int' | 'Bool' | '?';
 
 // Returns every types-and-literals error in the program, in source order.
 export function checkTypes(tree: Program): Diagnostic[] {
@@ -48,12 +47,12 @@ function walkStmts(stmts: readonly Stmt[], out: Diagnostic[]): void {
         typeOf(s.call, out);
         break;
       case 'if':
-        typeOf(s.cond, out);
+        checkCond(s.cond, out);
         walkStmts(s.then, out);
         if (s.otherwise !== null) walkStmts(s.otherwise, out);
         break;
       case 'wh':
-        typeOf(s.cond, out);
+        checkCond(s.cond, out);
         walkStmts(s.body, out);
         break;
       case 'ret':
@@ -70,6 +69,12 @@ function putArg(e: Expr, out: Diagnostic[]): void {
   const ty = typeOf(e, out);
   if (ty !== 'Bool') return;
   out.push(record('E0200', e.start, e.end));
+}
+
+// The condition of if or wh is Bool (E5), at the condition.
+function checkCond(e: Expr, out: Diagnostic[]): void {
+  const d = conditionOp(typeOf(e, out), e.start, e.end);
+  if (d !== null) out.push(d);
 }
 
 // The type of an expression, reporting its errors into out. A text literal reaching this point is
@@ -99,20 +104,19 @@ function typeOf(e: Expr, out: Diagnostic[]): Ty {
       return '?';
     case 'group':
       return typeOf(e.inner, out);
-    case 'unary':
-      typeOf(e.operand, out);
-      return e.op === '-' ? 'Int' : 'Bool';
-    case 'binary':
-      typeOf(e.left, out);
-      typeOf(e.right, out);
-      return resultOf(e.op);
+    case 'unary': {
+      const r = unaryOp(e.op, typeOf(e.operand, out), e.start, e.start + e.op.length);
+      if (r.diag !== null) out.push(r.diag);
+      return r.ty;
+    }
+    case 'binary': {
+      const left = typeOf(e.left, out);
+      const right = typeOf(e.right, out);
+      const r = binaryOp(e.op, left, right, e.opStart, e.opEnd);
+      if (r.diag !== null) out.push(r.diag);
+      return r.ty;
+    }
   }
-}
-
-// The result type of a binary operator (RFC 0109 Expressions, E8). Arithmetic gives Int; comparison
-// and the logical operators give Bool.
-function resultOf(op: string): Ty {
-  return op === '+' || op === '-' || op === '*' || op === '/' || op === '%' ? 'Int' : 'Bool';
 }
 
 function record(code: string, start: number, end: number): Diagnostic {
