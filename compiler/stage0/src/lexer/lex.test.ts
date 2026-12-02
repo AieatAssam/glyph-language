@@ -34,8 +34,8 @@ test('an LF after the program changes no token kind, and a CR LF is E0001 at the
   assert.deepEqual(src(PROGRAM + '\r\n'), { tokens: [], error: { code: 'E0001', start: 25, end: 26 } });
 });
 
-test('a comment is skipped, and a // inside it does not start a token', () => {
-  assert.deepEqual(kinds('fn // print("x")\nmain'), [Kind.IDENT, Kind.NEWLINE, Kind.IDENT, Kind.NEWLINE, Kind.EOF]);
+test('there are no comments: a//b is IDENT, two SLASH tokens, IDENT (RFC 0104 rule 5)', () => {
+  assert.deepEqual(kinds('a//b'), [Kind.IDENT, Kind.SLASH, Kind.SLASH, Kind.IDENT, Kind.NEWLINE, Kind.EOF]);
 });
 
 test('an empty file gives only EOF at offset 0', () => {
@@ -124,7 +124,7 @@ test('a byte error before a scanner error is the one reported', () => {
   assert.deepEqual(src('\t 007'), { tokens: [], error: { code: 'E0001', start: 0, end: 1 } });
 });
 
-test('a byte error inside a comment still stops the scan, and is reported', () => {
+test('a byte error after a // still stops the scan, and is reported', () => {
   assert.deepEqual(src('fn // a\tb\nmain'), { tokens: [], error: { code: 'E0001', start: 7, end: 8 } });
 });
 

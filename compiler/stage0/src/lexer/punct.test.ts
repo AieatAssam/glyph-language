@@ -11,8 +11,8 @@ const tok = (kind: number, start: number, end: number) => ({ token: { kind, star
 
 const err = (start: number) => ({ error: { code: 'E0001', start, end: start + 1 } });
 
-test('each of the eighteen punctuation tokens is one token of its own kind', () => {
-  assert.equal(PUNCTUATION.length, 18);
+test('each of the seventeen punctuation tokens is one token of its own kind (RFC 0104 rule 10)', () => {
+  assert.equal(PUNCTUATION.length, 17);
   for (const spelling of PUNCTUATION) {
     assert.deepEqual(at(spelling), tok(PUNCTUATION_KIND[spelling], 0, spelling.length), spelling);
   }
@@ -56,9 +56,25 @@ test('a ! followed by something other than = is E0001 at the !', () => {
 });
 
 test('each listed character outside the set is E0001 at that character', () => {
-  for (const ch of [';', '[', ']', '.', '#', "'", '?', '@', '$', '^', '&', '|', '~', '`', '\\']) {
+  for (const ch of [':', ';', '[', ']', '.', '#', "'", '?', '@', '$', '^', '&', '|', '~', '`', '\\']) {
     assert.deepEqual(at(ch), err(0), ch);
   }
+});
+
+test(': and ; are no longer tokens: each alone is E0001 at the character', () => {
+  assert.deepEqual(at(':'), err(0));
+  assert.deepEqual(at(';'), err(0));
+  assert.deepEqual(at('#'), err(0));
+});
+
+test('a//b gives two / tokens, one byte each, because // is not a comment (RFC 0104 rule 5)', () => {
+  assert.deepEqual(at('a//b', 1), tok(Kind.SLASH, 1, 2));
+  assert.deepEqual(at('a//b', 2), tok(Kind.SLASH, 2, 3));
+});
+
+test('/= is / then =, because /= is not one of the seventeen tokens', () => {
+  assert.deepEqual(at('/=', 0), tok(Kind.SLASH, 0, 1));
+  assert.deepEqual(at('/=', 1), tok(Kind.ASSIGN, 1, 2));
 });
 
 test('a listed character in the middle of a line is E0001 at that character', () => {
