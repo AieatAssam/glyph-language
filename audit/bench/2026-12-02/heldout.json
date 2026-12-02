@@ -1,0 +1,11 @@
+{
+ "fitness": 84.7844,
+ "metrics": {
+  "edit1": 0.9655,
+  "pass1": 0.9222,
+  "pass3": 0.9556,
+  "read": 0.8605,
+  "repair": 1.0,
+  "token_efficiency": 0.5
+ }
+}
