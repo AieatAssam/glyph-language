@@ -3,8 +3,10 @@
 // vacuous until a later subtask adds codes; the fixture cases below keep the checks honest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCatalogue } from './catalogue-check.ts';
 
 // Blocks from RFC 0004 section 4, as inclusive numeric ranges of the four-digit part.
 const BLOCKS = [
@@ -102,4 +104,61 @@ test('the checker rejects bad fixtures, so the tests above cannot pass vacuously
 test('retired entries keep their code and still pass the checks', () => {
   const fixture = [{ code: 'E0101', message: 'm', meaning: 'm', retired: true }];
   assert.deepEqual(problems(fixture), []);
+});
+
+// diag/v9-catalogue (RFC 0112 D2, D6). Each entry: keys code, message, meaning in that order; a
+// retired entry adds retired, which must be true and come last.
+type Row = Record<string, unknown>;
+const entries = JSON.parse(catalogueText) as Row[];
+
+test('diag/v9-catalogue: every entry has code, message, meaning in that order, then retired only as true', () => {
+  for (const e of entries) {
+    const keys = Object.keys(e);
+    assert.deepEqual(keys.slice(0, 3), ['code', 'message', 'meaning'], String(e.code));
+    if (keys.length === 4) {
+      assert.deepEqual(keys[3], 'retired', String(e.code));
+      assert.equal(e.retired, true, String(e.code));
+    } else {
+      assert.equal(keys.length, 3, String(e.code));
+    }
+  }
+});
+
+test('diag/v9-catalogue: every message is one line, starts with a to z, and does not end in a period', () => {
+  for (const e of entries) {
+    const message = String(e.message);
+    assert.equal(message.includes('\n'), false, String(e.code));
+    assert.match(message, /^[a-z]/, String(e.code));
+    assert.equal(message.endsWith('.'), false, String(e.code));
+  }
+});
+
+test('diag/v9-catalogue: every meaning is one line', () => {
+  for (const e of entries) {
+    assert.equal(String(e.meaning).includes('\n'), false, String(e.code));
+  }
+});
+
+test('diag/v9-catalogue: no code appears twice in the catalogue', () => {
+  const codes = entries.map((e) => e.code);
+  assert.equal(new Set(codes).size, codes.length);
+});
+
+// The codes the compiler sources write, E0001 to E0500, found by scanning the non-test .ts files for
+// quoted codes. Test files are left out because they name codes they only check for.
+function emittedCodes(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir, { recursive: true }) as string[]) {
+    if (!name.endsWith('.ts') || name.endsWith('.test.ts')) continue;
+    const text = readFileSync(join(dir, name), 'utf8');
+    for (const m of text.matchAll(/'(E\d{4})'/g)) {
+      const n = Number(m[1].slice(1));
+      if (n >= 1 && n <= 500) out.push(m[1]);
+    }
+  }
+  return out;
+}
+
+test('diag/v9-catalogue: checkCatalogue has no problems for the E0001 to E0500 codes the sources write', () => {
+  assert.deepEqual(checkCatalogue(entries, emittedCodes(here)), []);
 });
