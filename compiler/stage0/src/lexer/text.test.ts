@@ -15,8 +15,12 @@ test('the empty literal "" is a text token with an empty value', () => {
   assert.deepEqual(at('""'), str(''));
 });
 
-test('\\n decodes to a line feed byte', () => {
-  assert.deepEqual(at('"a\\nb"'), str('a\nb', 0, 6));
+test('\\n is E0005 at the backslash and the n: the escape is removed (RFC 0104 rule 9)', () => {
+  assert.deepEqual(at('"a\\nb"'), { error: { code: 'E0005', start: 2, end: 4 } });
+});
+
+test('a raw LF inside a literal is content, and its value is the LF byte (RFC 0104 rule 9)', () => {
+  assert.deepEqual(at('"a\nb"'), str('a\nb', 0, 5));
 });
 
 test('\\" decodes to a quote, and the quote does not end the literal', () => {
@@ -44,20 +48,16 @@ test('a bad escape before a non-ASCII character spans the whole character after 
   assert.deepEqual(at('"\\é"'), { error: { code: 'E0005', start: 1, end: 4 } });
 });
 
-test('a literal unterminated at LF is E0005 from the quote to the LF', () => {
-  assert.deepEqual(at('"ab\nc"'), { error: { code: 'E0005', start: 0, end: 3 } });
-});
-
-test('a literal unterminated at CR LF is E0005 from the quote to the CR', () => {
-  assert.deepEqual(at('"ab\r\nc"'), { error: { code: 'E0005', start: 0, end: 3 } });
+test('a CR LF inside a literal is E0001 at the CR, not E0005 (RFC 0104 rules 2 and 9)', () => {
+  assert.deepEqual(at('"ab\r\nc"'), { error: { code: 'E0001', start: 3, end: 4 } });
 });
 
 test('a literal unterminated at end of file is E0005 from the quote to the end of the file', () => {
   assert.deepEqual(at('"ab'), { error: { code: 'E0005', start: 0, end: 3 } });
 });
 
-test('a literal that ends after an escape, at end of file, is E0005 to the end of the file', () => {
-  assert.deepEqual(at('"\\n'), { error: { code: 'E0005', start: 0, end: 3 } });
+test('a bad escape at end of file is E0005 at the backslash and the next byte', () => {
+  assert.deepEqual(at('"\\n'), { error: { code: 'E0005', start: 1, end: 3 } });
 });
 
 test('a backslash as the last byte of the file is E0005 at the backslash only', () => {

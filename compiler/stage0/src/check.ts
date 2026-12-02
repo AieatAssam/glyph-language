@@ -10,9 +10,11 @@
 import type { Buffer } from 'node:buffer';
 import { toJsonLine, type Diagnostic } from './diagnostic.ts';
 import { lex } from './lexer/index.ts';
-import { parse } from './parser/parse.ts';
+import { parse } from './parser/index.ts';
 
 // Returns the record line for the first lexical or syntax error in buf, or null when buf parses.
+// The syntax part uses the full RFC 0104 parser (parser/index.ts), so G6 and G9 give their positions.
+// compile.ts still reads the walking-skeleton parser (parser/parse.ts) for `run` and `build`.
 export function checkRecord(buf: Buffer): string | null {
   const lexed = lexRecord(buf);
   if (lexed !== null) return lexed;

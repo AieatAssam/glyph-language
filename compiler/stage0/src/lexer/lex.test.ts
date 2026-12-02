@@ -152,9 +152,9 @@ test('case 3: an empty file gives EOF at 0..0 only', () => {
   assert.deepEqual(src(''), { tokens: [{ kind: Kind.EOF, start: 0, end: 0 }], error: null });
 });
 
-test('case 4: E0005 at byte 10 is reported, not the tab at byte 30 that comes later', () => {
+test('case 4: the raw LF at 14 is text content, so the tab at 30 inside the literal is the error', () => {
   const text = 'let a = 12"abc\nlet c = 4      \tx\n';
-  assert.deepEqual(src(text), { tokens: [], error: { code: 'E0005', start: 10, end: 14 } });
+  assert.deepEqual(src(text), { tokens: [], error: { code: 'E0001', start: 30, end: 31 } });
 });
 
 test('case 5: a tab at byte 5 is reported, and the E0005 at byte 10 is not reached', () => {
