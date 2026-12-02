@@ -3,10 +3,8 @@
 // the statements of its body share one frame, since B4 declares the parameters as `let` at the start
 // of the body.
 //
-// ponytail: a call's callee is not resolved here, so an unknown function name is not reported, and a
-// function name used as a value gives ?. Ceiling: calls are checked in subtask 9 (arity, argument
-// types, and E0301 for a function used as a value). Upgrade path: subtask 9 resolves callees against
-// the function names this scope already holds.
+// A call's callee is resolved in calls.ts, against the function names; a function name used as a
+// value is not a binding, so it is E0301 here (F6).
 import type { Diagnostic } from '../diagnostic.ts';
 import { lexErrorRecord } from '../lexer/records.ts';
 import type { Ty } from './ops.ts';
@@ -63,12 +61,13 @@ export class Scope {
     frame.set(name.text, { ty, mutable });
   }
 
-  // Resolves a name used as a value (B3, T6). A name with no binding in scope, which covers Int and
-  // Bool and any name used before its declaration, is E0301 at the name. A function name gives ?.
+  // Resolves a name used as a value (B3, T6, F6). A name with no binding in scope is E0301 at the name.
+  // That covers Int and Bool, a name used before its declaration, and a function name, which is not a
+  // value.
   resolve(name: Named, out: Diagnostic[]): Ty {
     const b = this.lookup(name.text);
     if (b !== undefined) return b.ty;
-    if (!this.functions.has(name.text)) out.push(record('E0301', name.start, name.end));
+    out.push(record('E0301', name.start, name.end));
     return '?';
   }
 

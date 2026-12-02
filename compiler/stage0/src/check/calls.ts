@@ -1,0 +1,76 @@
+// Calls (RFC 0109 E6, T5; subtask 9). A call names a function, and the signature (parameter types and
+// result) comes from the declarations of the file. The rules are: the argument count and each
+// argument's type must match the parameters (E6, E0200); a call of a function with no result is a
+// statement only (T5, E0200 at the call); a callee that is not a function is unknown (E0301).
+// A function name used as a value is F6, and bindings.ts gives it.
+import type { Diagnostic } from '../diagnostic.ts';
+import { lexErrorRecord } from '../lexer/records.ts';
+import type { Decl } from '../parser/decl.ts';
+import type { Expr } from '../parser/expr.ts';
+import { paramType } from './bindings.ts';
+import type { Ty } from './ops.ts';
+
+// A function's signature: its parameter types, and its result type, or null when it has no result
+// clause (F1).
+export interface Sig {
+  params: Ty[];
+  result: Ty | null;
+}
+
+export type Sigs = ReadonlyMap<string, Sig>;
+
+export type CallExpr = Extract<Expr, { kind: 'call' }>;
+
+// The signatures of a file's functions. A name declared twice keeps its first signature; the second
+// declaration is E0300 in the program pass (F6).
+export function signatures(decls: readonly Decl[]): Sigs {
+  const out = new Map<string, Sig>();
+  for (const d of decls) {
+    if (out.has(d.name.text)) continue;
+    out.set(d.name.text, {
+      params: (d.params ?? []).map((p) => paramType(p.type.text)),
+      result: d.result === null ? null : paramType(d.result.text),
+    });
+  }
+  return out;
+}
+
+// The type of a call. value is true when the call is an expression, and false for a call statement,
+// whose result is dropped. Every argument is typed first, in order (E7), so an error inside an
+// argument is reported even when the call itself is wrong.
+export function callType(
+  e: CallExpr,
+  sigs: Sigs,
+  argType: (x: Expr) => Ty,
+  value: boolean,
+  out: Diagnostic[],
+): Ty {
+  const argTys = e.args.map(argType);
+  const callee = { start: e.start, end: e.start + e.callee.length };
+  const sig = sigs.get(e.callee);
+  if (sig === undefined) {
+    out.push(record('E0301', callee.start, callee.end));
+    return '?';
+  }
+  if (sig.params.length !== e.args.length) {
+    // A count error is at the callee name, and the arguments are not compared (E6, E8).
+    out.push(record('E0200', callee.start, callee.end));
+  } else {
+    e.args.forEach((arg, i) => {
+      const want = sig.params[i];
+      const got = argTys[i];
+      if (want !== '?' && got !== '?' && want !== got) out.push(record('E0200', arg.start, arg.end));
+    });
+  }
+  if (!value) return '?';
+  // T5: a function with no result has no value.
+  if (sig.result === null) {
+    out.push(record('E0200', e.start, e.end));
+    return '?';
+  }
+  return sig.result;
+}
+
+function record(code: string, start: number, end: number): Diagnostic {
+  return lexErrorRecord({ code, start, end });
+}
