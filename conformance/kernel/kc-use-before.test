@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-use-before
+rfc: 0109
+kind: compile-error
+--- source
+main io{put a let a=1}
+--- expect-errors
+{"code":"E0301","span":{"start":12,"end":13}}
