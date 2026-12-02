@@ -13,7 +13,7 @@ import type { Buffer } from 'node:buffer';
 import { toJsonLine, type Diagnostic, type Fix } from './diagnostic.ts';
 import { lex } from './lexer/index.ts';
 import type { LexError } from './lexer/source.ts';
-import { parse } from './parser/index.ts';
+import { parse } from './parser/parse.ts';
 
 // Returns the record line for the first lexical or syntax error in buf, or null when buf parses.
 export function checkRecord(buf: Buffer): string | null {

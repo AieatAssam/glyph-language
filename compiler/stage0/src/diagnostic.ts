@@ -1,16 +1,14 @@
-// Diagnostic record and JSON Lines writer (RFC 0004 sections 2 and 3).
+// Diagnostic record and JSON Lines writer (RFC 0112 D1 to D5; RFC 0004 sections 2 and 3 as amended).
 // The field order of the output is fixed here, whatever order the caller builds the object in.
+// A record carries code, span and an optional fix, and no other key (RFC 0112 D1).
 
-export type Severity = 'error' | 'warning';
-
+// Byte offsets into the one file named on the command line, end exclusive (RFC 0112 D3).
 export interface Span {
-  file: string;
   start: number;
   end: number;
-  line: number;
-  column: number;
 }
 
+// One edit that repairs the code (RFC 0112 D4). An empty replacement deletes the bytes.
 export interface Fix {
   span: Span;
   replacement: string;
@@ -18,30 +16,21 @@ export interface Fix {
 
 export interface Diagnostic {
   code: string;
-  severity: Severity;
-  message: string;
   span: Span;
   fix?: Fix;
 }
 
 function spanJson(span: Span): Span {
-  return {
-    file: span.file,
-    start: span.start,
-    end: span.end,
-    line: span.line,
-    column: span.column,
-  };
+  return { start: span.start, end: span.end };
 }
 
 // Returns one JSON object as text, with no line feed and no trailing comma.
 // The caller adds the line feed when it writes the record to standard error.
-// The `fix` key is written only when the record has a fix.
+// The `fix` key is written only when the record has a fix. Keys the caller adds beyond the
+// Diagnostic type are not copied, so they are never written.
 export function toJsonLine(record: Diagnostic): string {
   const out: Record<string, unknown> = {
     code: record.code,
-    severity: record.severity,
-    message: record.message,
     span: spanJson(record.span),
   };
   if (record.fix !== undefined) {
