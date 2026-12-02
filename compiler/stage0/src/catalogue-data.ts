@@ -14,6 +14,7 @@ export const CATALOGUE: readonly Entry[] = [
   { code: 'E0100', message: 'unexpected token', meaning: 'the grammar does not accept this token at this position' },
   { code: 'E0200', message: 'type mismatch', meaning: 'an expression or signature has a type the rules reject' },
   { code: 'E0300', message: 'duplicate or reserved name', meaning: 'a name is declared twice or is reserved' },
+  { code: 'E0301', message: 'unknown name, or type or function used as value', meaning: 'unknown name, or type or function used as value' },
   { code: 'E0302', message: 'no main function', meaning: 'the program has no main function' },
   { code: 'E0500', message: 'integer literal is above the Int range', meaning: 'an integer literal is larger than 9223372036854775807' },
 ];

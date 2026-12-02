@@ -15,7 +15,8 @@ const PRIMARY = new Set<number>([Kind.INT, Kind.TEXT, Kind.IDENT, Kind.KW_TRUE, 
 const stub: ExprParser = (tokens, at) => {
   const t = tokens[at];
   if (!PRIMARY.has(t.kind)) return { code: 'E0100', start: t.start, end: t.end };
-  return { span: { start: t.start, end: t.end }, next: at + 1 };
+  const expr = { kind: 'name' as const, text: t.text ?? '', start: t.start, end: t.end };
+  return { span: { start: t.start, end: t.end }, next: at + 1, expr };
 };
 
 const parseText = (text: string) => {
