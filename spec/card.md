@@ -4,9 +4,9 @@ Source: *.gl, compiler glyphc
 
 # Card: diagnostics
 
-Diagnostic: one JSON object per line on standard error.
+Diagnostic: one line on stderr, compact JSON: `{"code":"E0006","span":{"start":12,"end":15}}`. `code` is `E` + 4 digits. `span` is byte offsets into the file named on the command line, end exclusive. Optional `"fix":{"span":{"start":N,"end":N},"replacement":S}` when one edit repairs the code. No other key.
 
-Fields in order: `code` (E + 4 digits), `severity` (error), `message` (one lowercase sentence, no final full stop), `span` {file, start, end, line, column} (byte offsets, end exclusive, 1-based line and byte column), optional `fix` {span, replacement}.
+Meaning of a code: `glyphc explain E0006` prints its catalogue entry. Nothing else on stderr says what a code means.
 
 No errors: no diagnostic lines, exit 0. Trap: exit 1 and `trap: <kind>` on stderr, no code.
 
