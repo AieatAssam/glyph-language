@@ -44,6 +44,24 @@ test('a lexer error found by lex() gives the record with its byte offsets', () =
   });
 });
 
+test('007 in main io{put 007} gives the record line with the fix 7 at bytes 12 to 15 (RFC 0104 rule 8)', () => {
+  const { error } = lex(Buffer.from('main io{put 007}', 'utf8'));
+  assert.ok(error !== null);
+  assert.equal(
+    lexErrorLine(error),
+    '{"code":"E0006","span":{"start":12,"end":15},"fix":{"span":{"start":12,"end":15},"replacement":"7"}}',
+  );
+});
+
+test('00 in main io{put 00} gives the record line with the fix 0 at bytes 12 to 14 (RFC 0104 rule 8)', () => {
+  const { error } = lex(Buffer.from('main io{put 00}', 'utf8'));
+  assert.ok(error !== null);
+  assert.equal(
+    lexErrorLine(error),
+    '{"code":"E0006","span":{"start":12,"end":14},"fix":{"span":{"start":12,"end":14},"replacement":"0"}}',
+  );
+});
+
 test('each lexer code is in spec/errors.json exactly once', () => {
   for (const code of CODES) {
     assert.equal(catalogue.filter((e) => e.code === code).length, 1, code);

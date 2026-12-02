@@ -27,6 +27,10 @@ test('9223372036854775808 is still an integer literal; the lexer does no range c
   assert.deepEqual(at('9223372036854775808'), int('9223372036854775808'));
 });
 
+test('10 is an integer literal with no error (a zero after a non-zero digit is not a leading zero)', () => {
+  assert.deepEqual(at('10'), int('10'));
+});
+
 test('the digits are recorded as written', () => {
   const r = at('1200');
   assert.ok('token' in r);
