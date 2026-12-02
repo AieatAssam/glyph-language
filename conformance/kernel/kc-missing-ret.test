@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-missing-ret
+rfc: 0109
+kind: compile-error
+--- source
+f(n Int)Int{if n==0{ret 1}}main io{put f(0)}
+--- expect-errors
+{"code":"E0201","span":{"start":26,"end":27}}

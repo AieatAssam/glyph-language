@@ -19,10 +19,9 @@
 //   E0200  ret value of the wrong type, or a value from a function with no result (F4), at the value;
 //          a bare ret in a function with a result (F4), at ret
 //
-// ponytail: the return analysis (F3, E0201) and the effect rules (F2, E0400) are not checked here.
-// Ceiling: a result function whose body does not return is not reported, and a call of an io
-// function from a pure function is not reported. Upgrade path: subtask 10 (returns.ts) and subtask 11
-// (effects.ts) add their passes after this one.
+// ponytail: the return analysis (F3, E0201) is in returns.ts, and the effect rules (F2, E0400) are not
+// checked anywhere yet. Ceiling: a call of an io function from a pure function is not reported. Upgrade
+// path: subtask 11 (effects.ts) adds its pass after this one.
 import type { Diagnostic } from '../diagnostic.ts';
 import { lexErrorRecord } from '../lexer/records.ts';
 import type { Expr } from '../parser/expr.ts';
