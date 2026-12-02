@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import { lex } from './index.ts';
 import { lexText } from './text.ts';
 import { Kind } from './token.ts';
 
@@ -29,6 +30,22 @@ test('\\" decodes to a quote, and the quote does not end the literal', () => {
 
 test('\\\\ decodes to one backslash', () => {
   assert.deepEqual(at('"a\\\\b"'), str('a\\b', 0, 6));
+});
+
+test('"x" has the value x (RFC 0104 rule 9)', () => {
+  assert.deepEqual(at('"x"'), str('x', 0, 3));
+});
+
+test('\\" and \\\\ in one literal give a"b\\c (RFC 0104 rule 9)', () => {
+  assert.deepEqual(at('"a\\"b\\\\c"'), str('a"b\\c', 0, 9));
+});
+
+test('main io{put"\\n"} is E0005 at 12 to 14, the backslash and the n, through lex', () => {
+  assert.deepEqual(lex(Buffer.from('main io{put"\\n"}')).error, { code: 'E0005', start: 12, end: 14 });
+});
+
+test('main io{put"ab at end of file is E0005 at 11 to 14, from the quote to the end', () => {
+  assert.deepEqual(lex(Buffer.from('main io{put"ab')).error, { code: 'E0005', start: 11, end: 14 });
 });
 
 test('"a//b" is text, not a comment, and the // is kept in the value', () => {
