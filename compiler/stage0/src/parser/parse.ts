@@ -14,7 +14,13 @@
 // ponytail: NEWLINE tokens are skipped here. The lexer does not emit them yet (RFC 0014 subtask 8),
 // and once it does, skipping them is wrong for any program with statements on separate lines.
 // Upgrade path: the parser reads NEWLINE as a statement end when the grammar needs one.
+//
+// ponytail: a `let` or `var` at the start of the RFC 0104 body only gets the G3 check here: a
+// keyword in the name position is E0003 (nameErr from errors.ts). Ceiling: no binding statement is
+// parsed, so any other `let` or `var` stays E0100 at its first token. Upgrade path: the statement
+// parser (parser/stmt.ts) replaces mainDecl's body reading.
 import { Kind, type Token } from '../lexer/token.ts';
+import { nameErr } from './errors.ts';
 
 export interface Ident {
   text: string;
@@ -53,7 +59,7 @@ export interface Program {
 // A syntax error: the first token the grammar does not accept (RFC 0014 rule 13). Its span is that
 // token's span, or the end of the file when no token is left to read.
 export interface ParseError {
-  code: 'E0100';
+  code: 'E0100' | 'E0003';
   start: number;
   end: number;
 }
@@ -83,6 +89,11 @@ class Cursor {
     if (t !== undefined) return t;
     const last = this.tokens[this.tokens.length - 1];
     return last ?? { kind: Kind.EOF, start: 0, end: 0 };
+  }
+
+  // The token n places after the next one, or the token peek gives when the stream is shorter.
+  peekAt(n: number): Token {
+    return this.tokens[this.pos + n] ?? this.peek();
   }
 
   next(): Token {
@@ -145,11 +156,16 @@ function fnDecl(c: Cursor): FnDecl {
 }
 
 // NAME io { put INT } (RFC 0104). The body is one put, or empty. Same ponytail as fnDecl: no other
-// statement yet.
+// statement yet, except the G3 check on a `let` or `var` name (see the note at the top).
 function mainDecl(c: Cursor): FnDecl {
   const name = ident(c);
   c.expect(Kind.KW_IO);
   c.expect(Kind.LBRACE);
+  const first = c.peek();
+  if (first.kind === Kind.KW_LET || first.kind === Kind.KW_VAR) {
+    const bound = c.peekAt(1);
+    if (bound.kind !== Kind.IDENT) throw new Stop(nameErr(bound));
+  }
   const body = c.peek().kind === Kind.RBRACE ? null : putCall(c);
   const close = c.expect(Kind.RBRACE);
   return { name, body, start: name.start, end: close.end };
