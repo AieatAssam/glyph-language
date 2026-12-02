@@ -1,0 +1,11 @@
+--- meta
+id: lex/v6-ident-case
+rfc: 0104
+kind: run
+--- source
+main io{let A=1 let a=2 put A put a}
+--- expect-stdout
+1
+2
+--- expect-exit
+0
