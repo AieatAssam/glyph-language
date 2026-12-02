@@ -1,4 +1,4 @@
-// Tests for lex (RFC 0014 rules 1 to 16; RFC 0104 rules 3 and 4). Each case is one byte string; no
+// Tests for lex (RFC 0014 rules 1 to 16; RFC 0104 rules 3, 4 and 13). Each case is one byte string; no
 // file is read. Sources are in canonical layout (RFC 0104 rule 4) unless the case is about layout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -182,4 +182,21 @@ test('case 6: an invalid byte at 3 stops the scan, so the bad escape at 10 is no
 
 test('case 7: a tab inside a text literal is E0001 at the tab, not E0005', () => {
   assert.deepEqual(src('let a="x\ty"\n'), { tokens: [], error: { code: 'E0001', start: 8, end: 9 } });
+});
+
+// RFC 0104 rule 13 (subtask 6). The lexer reports the first lexical error, in byte order, and emits
+// no tokens. Offsets: m0 a1 i2 n3, gap 4 to 6 (two spaces), i6 o7, `{` 8, `;` 9.
+
+test('a bad gap at byte 4 and a bad character at byte 9 give one record at byte 4 and no tokens', () => {
+  assert.deepEqual(src('main  io{;}'), {
+    tokens: [],
+    error: { code: 'E0002', start: 4, end: 6, fix: { span: { start: 4, end: 6 }, replacement: ' ' } },
+  });
+});
+
+test('a file with no lexical error gives its token list ending in NEWLINE and EOF, with no record', () => {
+  const { tokens, error } = src('main io{put 1}');
+  assert.equal(error, null);
+  assert.equal(tokens.length, 8);
+  assert.deepEqual(tokens[7], { kind: Kind.EOF, start: 14, end: 14 });
 });
