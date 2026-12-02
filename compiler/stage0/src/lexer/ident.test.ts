@@ -45,13 +45,24 @@ test('io is the io keyword and has no text', () => {
 
 test('every one of the fifteen keywords lexes as its own kind', () => {
   const kinds = [
-    Kind.KW_FN, Kind.KW_LET, Kind.KW_VAR, Kind.KW_IF, Kind.KW_ELSE, Kind.KW_WHILE, Kind.KW_RETURN,
-    Kind.KW_TRUE, Kind.KW_FALSE, Kind.KW_AND, Kind.KW_OR, Kind.KW_NOT, Kind.KW_EXAMPLE, Kind.KW_IO,
-    Kind.KW_PUT,
+    Kind.KW_LET, Kind.KW_VAR, Kind.KW_IF, Kind.KW_ELSE, Kind.KW_WH, Kind.KW_RET,
+    Kind.KW_TRUE, Kind.KW_FALSE, Kind.KW_AND, Kind.KW_OR, Kind.KW_NOT, Kind.KW_EX, Kind.KW_IO,
+    Kind.KW_PUT, Kind.KW_FAIL,
   ];
+  assert.equal(KEYWORDS.length, 15);
   KEYWORDS.forEach((word, i) => {
     assert.deepEqual(at(word), { token: { kind: kinds[i], start: 0, end: word.length } }, word);
   });
+});
+
+test('fail is the fail keyword, not an identifier', () => {
+  assert.deepEqual(at('fail'), { token: { kind: Kind.KW_FAIL, start: 0, end: 4 } });
+});
+
+test('fn, while, return, example and print lex as identifiers (RFC 0104 rule 7)', () => {
+  for (const word of ['fn', 'while', 'return', 'example', 'print']) {
+    assert.deepEqual(at(word), ident(word), word);
+  }
 });
 
 test('a keyword followed by a space stops at the space', () => {

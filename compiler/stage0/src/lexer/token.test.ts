@@ -1,4 +1,4 @@
-// Tests for the token kinds and spelling tables (RFC 0014 rules 7, 10 and 12).
+// Tests for the token kinds and spelling tables (RFC 0014 rules 7, 10 and 12; RFC 0104 rule 7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,18 +10,16 @@ import {
   keywordKind,
 } from './token.ts';
 
-// The RFC 0014 keywords, plus put (RFC 0104 rule 7, used by RFC 0109 for `put x`). The other RFC
-// 0104 changes (removing fn, while, return, example) wait for the kernel; see the lexer subtask plan.
+// The fifteen keywords of RFC 0104 rule 7, in its order.
 const RFC_KEYWORDS = [
-  'fn', 'let', 'var', 'if', 'else', 'while', 'return',
-  'true', 'false', 'and', 'or', 'not', 'example', 'io', 'put',
+  'let', 'var', 'if', 'else', 'wh', 'ret', 'true', 'false', 'and', 'or', 'not', 'ex', 'io', 'put', 'fail',
 ];
 
 const RFC_PUNCTUATION = [
   '(', ')', '{', '}', ',', ':', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%',
 ];
 
-test('the keywords equal the RFC 0014 list, in order', () => {
+test('the keywords equal the RFC 0104 list, in order', () => {
   assert.deepEqual([...KEYWORDS], RFC_KEYWORDS);
   assert.deepEqual(Object.keys(KEYWORD_KIND), RFC_KEYWORDS);
 });
@@ -32,9 +30,19 @@ test('there are fifteen keyword kinds, one per keyword', () => {
   assert.equal(new Set(kinds).size, 15);
 });
 
-test('put lexes as its own keyword kind, not as an identifier', () => {
+test('put, fail, wh, ret and ex each have their own keyword kind, not an identifier', () => {
   assert.equal(keywordKind('put'), Kind.KW_PUT);
-  assert.equal(KEYWORD_KIND.put, Kind.KW_PUT);
+  assert.equal(keywordKind('fail'), Kind.KW_FAIL);
+  assert.equal(keywordKind('wh'), Kind.KW_WH);
+  assert.equal(keywordKind('ret'), Kind.KW_RET);
+  assert.equal(keywordKind('ex'), Kind.KW_EX);
+});
+
+test('fn, while, return, example and print are not keywords (RFC 0104 rule 7)', () => {
+  for (const word of ['fn', 'while', 'return', 'example', 'print']) {
+    assert.equal(keywordKind(word), null, word);
+    assert.equal(word in KEYWORD_KIND, false, word);
+  }
 });
 
 test('the punctuation spellings equal the eighteen RFC 0014 tokens, in order', () => {
@@ -80,7 +88,6 @@ test('keywordKind maps each lowercase keyword to its own kind', () => {
 });
 
 test('keywordKind is null for a non-keyword, a capitalised keyword and an inherited name', () => {
-  assert.equal(keywordKind('print'), null);
   assert.equal(keywordKind('main'), null);
   assert.equal(keywordKind('Fn'), null);
   assert.equal(keywordKind('IO'), null);
