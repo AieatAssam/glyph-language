@@ -32,7 +32,7 @@ test('the range is checked before unary minus: put-9223372036854775808 is one E0
 });
 
 test('a text literal as the whole argument of put passes (T3)', () => {
-  assert.deepEqual(errors('main io{put "a"}'), []);
+  assert.deepEqual(errors('main io{put"a"}'), []);
 });
 
 test('a text literal in a let is E0200 at the literal (T3)', () => {
@@ -44,8 +44,8 @@ test('a text literal in parentheses under put is E0200 at the literal (T3)', () 
 });
 
 test('a text literal in a return or an example is E0200 at the literal (T3)', () => {
-  assert.deepEqual(errors('f Int{ret "x"}main io{}'), [{ code: 'E0200', start: 10, end: 13 }]);
-  assert.deepEqual(errors('f Int{ret 1}ex 1=="a" main io{}'), [{ code: 'E0200', start: 18, end: 21 }]);
+  assert.deepEqual(errors('f Int{ret"x"}main io{}'), [{ code: 'E0200', start: 9, end: 12 }]);
+  assert.deepEqual(errors('f Int{ret 1}ex 1=="a"main io{}'), [{ code: 'E0200', start: 18, end: 21 }]);
 });
 
 test('put of a Bool is E0200 at the expression (P1)', () => {
