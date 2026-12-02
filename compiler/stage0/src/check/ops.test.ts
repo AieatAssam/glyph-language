@@ -58,8 +58,8 @@ test('E8: a failed operator is ?, so an enclosing operator reports nothing more'
   assert.deepEqual(errors('main io{if(1 and 2)==3{}}'), [{ code: 'E0200', start: 13, end: 16 }]);
 });
 
-test('E8: an operand of unknown type gives no error on its operator or on a condition built on it', () => {
-  assert.deepEqual(errors('main io{if zz+1{}}'), []);
+test('E8: an unknown name is E0301 at the name, and its operator and condition add no error', () => {
+  assert.deepEqual(errors('main io{if zz+1{}}'), [{ code: 'E0301', start: 11, end: 13 }]);
 });
 
 test('E9: the error of a nested operator is at that operator, not at the whole expression', () => {
