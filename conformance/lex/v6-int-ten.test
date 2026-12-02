@@ -1,0 +1,10 @@
+--- meta
+id: lex/v6-int-ten
+rfc: 0104
+kind: run
+--- source
+main io{put 10}
+--- expect-stdout
+10
+--- expect-exit
+0
