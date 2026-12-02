@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-void-value
+rfc: 0109
+kind: compile-error
+--- source
+f{}main io{let x=f()}
+--- expect-errors
+{"code":"E0200","span":{"start":17,"end":20}}
