@@ -49,6 +49,7 @@ def remote_sync(root, push: bool = True, retries: int = 3):
     """pull --rebase then push, with retries. A no-op in dry mode."""
     if gh.dry():
         return
+    stderr = ""
     for attempt in range(retries):
         git(root, "pull", "--rebase", "origin", base_branch())
         if not push:
@@ -57,8 +58,9 @@ def remote_sync(root, push: bool = True, retries: int = 3):
                              capture_output=True, text=True)
         if res.returncode == 0:
             return
+        stderr = res.stderr.strip()
         time.sleep(2 ** attempt)
-    raise RuntimeError("push to base failed after retries")
+    raise RuntimeError(f"push to base failed after retries: {stderr}")
 
 
 def branch_ref(root, branch: str):
