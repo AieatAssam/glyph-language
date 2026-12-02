@@ -27,7 +27,17 @@ export function lexInt(buf: Buffer, pos: number): IntResult {
   let end = pos + 1;
   while (end < buf.length && isDigit(buf[end])) end += 1;
   if (buf[pos] === 0x30 && end - pos > 1) {
-    return { error: { code: 'E0006', start: pos, end } };
+    // The repair (RFC 0112 D4) replaces the whole literal by its digits without leading zeros, and
+    // keeps one digit when none is left: `007` becomes `7`, `000` becomes `0`.
+    const digits = buf.toString('latin1', pos, end).replace(/^0+/, '');
+    return {
+      error: {
+        code: 'E0006',
+        start: pos,
+        end,
+        fix: { span: { start: pos, end }, replacement: digits === '' ? '0' : digits },
+      },
+    };
   }
   // Only ASCII digits were read, so latin1 decodes them exactly.
   return { token: { kind: Kind.INT, start: pos, end, text: buf.toString('latin1', pos, end) } };

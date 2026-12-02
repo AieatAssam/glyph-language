@@ -33,16 +33,36 @@ test('the digits are recorded as written', () => {
   assert.equal(r.token.text, '1200');
 });
 
-test('007 is E0006 over all three digits', () => {
-  assert.deepEqual(at('007'), { error: { code: 'E0006', start: 0, end: 3 } });
+// The E0006 error carries its repair (RFC 0112 D4): the whole literal, replaced by its digits with the
+// leading zeros removed.
+const zero = (start: number, end: number, replacement: string) => ({
+  code: 'E0006',
+  start,
+  end,
+  fix: { span: { start, end }, replacement },
 });
 
-test('00 is E0006 over both digits', () => {
-  assert.deepEqual(at('00'), { error: { code: 'E0006', start: 0, end: 2 } });
+test('007 is E0006 over all three digits, with the fix 7', () => {
+  assert.deepEqual(at('007'), { error: zero(0, 3, '7') });
 });
 
-test('a leading zero then more digits and a letter is E0006 over the digits only', () => {
-  assert.deepEqual(at('0012x'), { error: { code: 'E0006', start: 0, end: 4 } });
+test('00 is E0006 over both digits, with the fix 0', () => {
+  assert.deepEqual(at('00'), { error: zero(0, 2, '0') });
+});
+
+test('000 is E0006 over three digits, with the fix 0', () => {
+  assert.deepEqual(at('000'), { error: zero(0, 3, '0') });
+});
+
+test('a leading zero then more digits and a letter is E0006 over the digits, with the digits as fix', () => {
+  assert.deepEqual(at('0012x'), { error: zero(0, 4, '12') });
+});
+
+test('the E0006 error has no message: the words of a code are in the catalogue (RFC 0112 D1)', () => {
+  const r = at('007');
+  assert.ok('error' in r);
+  assert.equal('message' in r.error, false);
+  assert.equal('severity' in r.error, false);
 });
 
 test('a literal ends at the first character that is not a digit', () => {
@@ -53,8 +73,12 @@ test('a single 0 followed by a letter is the integer 0 and the letter is left fo
   assert.deepEqual(at('0x'), int('0'));
 });
 
+test('007 at bytes 12 to 15 of main io{put 007} gives the fix 7 over those bytes', () => {
+  assert.deepEqual(at('main io{put 007}', 12), { error: zero(12, 15, '7') });
+});
+
 test('a literal read at a later position gives offsets from the start of the file', () => {
-  assert.deepEqual(at('let 007', 4), { error: { code: 'E0006', start: 4, end: 7 } });
+  assert.deepEqual(at('let 007', 4), { error: zero(4, 7, '7') });
   assert.deepEqual(at('let 42', 4), int('42', 4));
 });
 

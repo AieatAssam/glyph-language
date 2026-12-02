@@ -5,9 +5,11 @@
 import { toJsonLine, type Diagnostic } from '../diagnostic.ts';
 import type { LexError } from './source.ts';
 
-// Returns the record for one lexical error.
+// Returns the record for one lexical error. The fix, when the error has one, is carried over.
 export function lexErrorRecord(error: LexError): Diagnostic {
-  return { code: error.code, span: { start: error.start, end: error.end } };
+  const record: Diagnostic = { code: error.code, span: { start: error.start, end: error.end } };
+  if (error.fix !== undefined) record.fix = error.fix;
+  return record;
 }
 
 // Returns the record for one lexical error as one JSON line, with no line feed.

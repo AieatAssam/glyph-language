@@ -37,7 +37,11 @@ test('a lexer error found by lex() gives the record with its byte offsets', () =
   const { tokens, error } = lex(bytes);
   assert.deepEqual(tokens, []);
   assert.ok(error !== null);
-  assert.deepEqual(lexErrorRecord(error), { code: 'E0006', span: { start: 28, end: 31 } });
+  assert.deepEqual(lexErrorRecord(error), {
+    code: 'E0006',
+    span: { start: 28, end: 31 },
+    fix: { span: { start: 28, end: 31 }, replacement: '7' },
+  });
 });
 
 test('each lexer code is in spec/errors.json exactly once', () => {
