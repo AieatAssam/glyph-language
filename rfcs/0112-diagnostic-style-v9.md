@@ -12,7 +12,6 @@ votes:
 Status: draft. Slug: diagnostic-style-v9. Class: language. Number assigned by the orchestrator.
 Depends on: RFC 0104 (accepted; the lexical codes E0001, E0002, E0005, E0006, the keyword code E0003, and rule 13, which stops at the first lexical error). RFC 0109 (accepted; trap line TR1, kept unchanged here).
 Amends: `spec/core/diagnostic.md` (Record, Order, Codes, Tests and Runtime traps); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
-Supersedes: RFC 0004 rules 1 and 2 (record format and fields). RFC 0004 rule 3 (order) is restated in D5; rules 4 to 7 stand.
 Adds: the command `glyphc explain`.
 
 ## Summary
@@ -73,11 +72,11 @@ Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their t
 - `spec/core/diagnostic.md`: 502 now; 509 under D8. Change +7. Cap 12,000 for the whole core spec.
 - Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current core's shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72 (a sample built to that shape). Saving 39.
 - Record without a fix, `E0003`: 17 under D1. In the current core's shape: 43. Saving 26.
-- The `glyphc explain E0006` line is 30 tokens. It is read by a model on demand and is not in any record stream.
+- `glyphc explain E0006` output: 30 tokens. Not in any record stream.
 
 ## Test plan
 
-Test ids are `diag/v9-<name>`. Each `.test` file has a `--- meta` block with `id`, `rfc` (set by the orchestrator) and `kind`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
+Files are `conformance/diag/v9-<name>.test`. Test ids are `diag/v9-<name>`. Each file has a `--- meta` block with `id: diag/v9-<name>`, `rfc: 0112` and `kind`, then `--- source` (the program, with no trailing LF). A `compile-error` test has `--- expect-errors`, one JSON record per line. A `run` test has `--- expect-stdout` and `--- expect-exit`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
 
 Compile-error tests (expected records, in JSON):
 
@@ -87,16 +86,16 @@ Compile-error tests (expected records, in JSON):
 
 Run test:
 
-- `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and LF; stderr empty; exit 0.
+- `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and LF; exit 0. Stderr must be empty, but the conformance runner does not check stderr for `run` tests; the implementing PR checks it by hand.
 
 Gate checks (not `.test` files; the implementing PR adds them):
 
 - `diag/v9-keys`: every record in the compile-error tests above has only the keys `code`, `span` and `fix`; `span` and `fix.span` have only `start` and `end`; no line has `severity`, `message`, `file`, `line` or `column`. This also checks that `fix` is absent when the expected record has none.
-- `diag/v9-catalogue`: every entry in `spec/errors.json` has the keys in D6, its `message` meets D6, and no code appears twice. The entries for `E0003` and `E0006` already exist in `spec/errors.json` and meet D6; this gate checks them.
+- `diag/v9-catalogue`: every entry in `spec/errors.json` has the keys in D6, its `message` meets D6, and no code appears twice. The entry for `E0003` is added by the implementing PR, as RFC 0104's table requires, and `E0006` already exists.
 - `diag/v9-explain`: run outside the repository, `glyphc explain E0006` writes `{"code":"E0006","message":"integer literal has a leading zero","meaning":"an integer literal starts with 0 and has more digits"}` and exits 0. `glyphc explain E0999` writes nothing to standard output and exits 1.
 
 ## Open questions
 
 1. **Owner ruling of 2026-11-20.** The ruling requires `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. A search of `governance/` did not find its text, so this RFC cannot check it against the ruling. The entry for `E0010` meets D6, and this RFC keeps `message` only in the catalogue, so the checker's target is the catalogue entry.
 2. **Multi-file builds.** There is no `file` key, so a build of several files would need one. Not decided here.
-3. **Runner.** `tools/check/conformance.py` compares only the keys an expectation gives, so it accepts extra keys. This RFC does not change the runner. Gate `diag/v9-keys` checks the exact key sets in a node test.
+3. **Runner.** `tools/check/conformance.py` compares `code`, and `span` and `fix` by subset, so extra keys pass. Gate `diag/v9-keys` enforces the exact key sets.
