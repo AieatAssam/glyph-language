@@ -2,7 +2,7 @@
 // failure comes back as a reason string. The CLI has no diagnostic records for these yet, so
 // callers decide what to print (see main.ts).
 import type { Buffer } from 'node:buffer';
-import { checkUnused, generate, generateMain } from './codegen.ts';
+import { generate, generateProgram } from './codegen.ts';
 import { lex } from './lexer/index.ts';
 import { parseLegacy } from './parser/parse.ts';
 import { parse } from './parser/index.ts';
@@ -36,11 +36,7 @@ export function compile(buf: Buffer): Compiled {
     if (decls.length === 0) return { reason: 'codegen: the walking skeleton needs a main declaration' };
     const mains = decls.filter((d) => d.name.text === 'main');
     if (mains.length > 1) return { reason: 'codegen: the walking skeleton takes one main declaration' };
-    // The declaration that is generated: main, or the first declaration when there is no main (then
-    // generateMain refuses it by name). Every other declaration must be empty and unused.
-    const main = mains[0] ?? decls[0];
-    for (const d of decls) if (d !== main) checkUnused(lexed.tokens, d);
-    return { wasm: generateMain(lexed.tokens, main) };
+    return { wasm: generateProgram(lexed.tokens, decls) };
   } catch (e) {
     // The lexer throws for a text literal, which subtask 6 has not lexed yet, and generate throws
     // for a shape it does not handle. Both come back as a reason, not a crash.

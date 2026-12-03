@@ -1,5 +1,5 @@
-// Tests for generateMain through compile(): the RFC 0104 declaration path (walking skeleton, stage 3).
-// Sources are in canonical layout (RFC 0104 rule 4) with no final LF.
+// Tests for generateProgram through compile(): the RFC 0104 declaration path (walking skeleton, stage 3,
+// extended for RFC 0105 forms). Sources are in canonical layout (RFC 0104 rule 4) with no final LF.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -90,8 +90,25 @@ test('an empty declaration other than main is accepted, since nothing calls it',
   assert.ok('wasm' in compile(Buffer.from('f{}main io{}', 'utf8')));
 });
 
-test('a declaration other than main with a body is refused: it is not generated yet', () => {
-  assert.match(reasonOf('f{put 1}main io{}'), /only an empty declaration other than main/);
+test('a declaration other than main with a body compiles to a function', () => {
+  assert.ok('wasm' in compile(Buffer.from('f{put 1}main io{}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('f(n Int)Int{ret n*2}main io{put f(3)-1}', 'utf8')));
+});
+
+test('an Int result must end with ret; a Bool parameter or result is refused', () => {
+  assert.match(reasonOf('f Int{}main io{}'), /must return a value|must end with ret/);
+  assert.match(reasonOf('f(b Bool)io{}main io{}'), /only Int parameters/);
+  assert.match(reasonOf('f Bool{ret 1}main io{}'), /only an Int result/);
+});
+
+test('two declarations with one name are refused; a call with the wrong arity is refused', () => {
+  assert.match(reasonOf('f{}f{}main io{}'), /two declarations named f/);
+  assert.match(reasonOf('f(n Int)io{}main io{f()}'), /takes 1 arguments, not 0/);
+});
+
+test('a while loop with a comparison and a var compiles; a while condition that is not a comparison is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{var i=0 wh i<2{put i i=i+1}}', 'utf8')));
+  assert.match(reasonOf('main io{wh 1{}}'), /not a comparison/);
 });
 
 test('two mains are refused', () => {

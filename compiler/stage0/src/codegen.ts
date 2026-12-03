@@ -1,20 +1,21 @@
-// Code generation for the walking-skeleton program (RFC 0014 subtask 6, stage 3): one function
-// `main` with the io effect. Its body is a list of statements: `let IDENT = INT` and `var IDENT = INT`,
-// `IDENT = INT` or `IDENT = IDENT` for a var, `put INT`, `put -INT`, `put IDENT` (a let or var name),
-// `put TEXT`, `if true|false` with blocks and an optional else, and a bare `ret` last, or an empty
-// body (RFC 0104 `{}`).
+// Code generation for the walking-skeleton programs (RFC 0014 subtask 6, stage 3, extended for the
+// kernel forms of RFC 0105). Each declaration of the program is one wasm function; main is the entry,
+// with the io effect. Generated: `let` and `var` of an INT literal, `put` of an INT, a negated INT, a
+// name, text, or a call, `IDENT = ARITH`, calls as statements, `if true|false` with blocks and an
+// optional else, `wh COMPARISON BLOCK`, `ret` as the last statement of a declaration, and declarations
+// with Int parameters and an Int result. Arithmetic is i64: + - * / % unary -, and comparisons.
 // The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports
 // memory, and exports `_start` as the function `main`.
 //
-// Two entry points. generateMain reads a declaration of the RFC 0104 parser (parser/index.ts): its
-// body is read from the body's tokens, which the parser has already checked.
+// Two entry points. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
+// each body is read from the body's tokens, which the parser has already checked.
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
-// ponytail: only these statements are generated. Ceiling: any other statement, callee, or function
-// name makes the generator throw, and a second `let` or `var` of a name is refused. Upgrade
-// path: the kernel's checker and code generator replace this file one production at a time, with a
-// conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
-// span), so generateMain reads them from the block's tokens.
+// ponytail: only these forms are generated. Ceiling: Int parameters and results only; `not`, `and`,
+// `or`, `true`/`false` as values, `put` of an arithmetic expression, a let or var inside a block
+// other than a declaration's own, and a second let or var of a name are refused. Division by zero
+// traps (the wasm trap), not a checked diagnostic. Upgrade path: the kernel's checker and code
+// generator replace this file one production at a time, with a conformance test for each.
 import { Buffer } from 'node:buffer';
 import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
@@ -29,9 +30,28 @@ const DATA_START = PRINT_RESERVED_END;
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
+// The wasm opcodes for the i64 operators, the i64 comparisons (which leave an i32), and i32.eqz.
+const ADD_OPS = new Map<number, number>([[Kind.PLUS, 0x7c], [Kind.MINUS, 0x7d]]);
+const MUL_OPS = new Map<number, number>([[Kind.STAR, 0x7e], [Kind.SLASH, 0x7f], [Kind.PERCENT, 0x81]]);
+const CMP_OPS = new Map<number, number>([
+  [Kind.EQ, 0x51], [Kind.NE, 0x52], [Kind.LT, 0x53], [Kind.GT, 0x55], [Kind.LE, 0x57], [Kind.GE, 0x59],
+]);
+const I64_SUB = 0x7d;
+const I32_EQZ = 0x45;
+
 interface Segment { offset: number; bytes: Uint8Array }
-// What main's body is, given the print runtime's function indices.
-interface Body { code: Op; locals: 'i64'[]; data: Segment[] }
+// A declaration's function: its index, its number of Int parameters, and whether it has an Int result.
+interface Fn { index: number; arity: number; result: boolean }
+// State shared by every function of the program: the functions by name, and the text data.
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number }
+// A local: its index, and whether it is a var (assignable) rather than a let or a parameter.
+interface Local { index: number; mutable: boolean }
+// One function's state: its locals, whether it is main, and whether its result is returned.
+interface Scope {
+  unit: Unit; locals: Map<string, Local>; next: number; isMain: boolean; result: boolean; returned: boolean;
+}
+
+const LAST = 'codegen: ret is generated only as the last statement of a declaration';
 
 // Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
 // outside the walking-skeleton shape.
@@ -40,25 +60,50 @@ export function generate(tree: Program): Uint8Array {
   if (fn.name.text !== 'main') {
     throw new Error(`codegen: the function must be main, not ${fn.name.text}`);
   }
-  if (fn.body === null) return moduleOf((): Body => ({ code: new Op(), locals: [], data: [] }));
+  if (fn.body === null) return wasiModule(() => new Op());
   if (fn.body.callee.text !== 'print') {
     throw new Error(`codegen: only print can be called, not ${fn.body.callee.text}`);
   }
   const value = intValue(fn.body.arg.text);
-  return moduleOf((p) => ({ code: new Op().i64Const(value).call(p.printInt), locals: [], data: [] }));
+  return wasiModule((p) => new Op().i64Const(value).call(p.printInt));
 }
 
-// Returns the bytes of a WASI command module for one declaration of the RFC 0104 parser, with the
-// tokens it was parsed from. Throws an Error for a declaration outside the walking-skeleton shape.
-export function generateMain(tokens: readonly Token[], decl: Decl): Uint8Array {
-  if (decl.name.text !== 'main') {
-    throw new Error(`codegen: the function must be main, not ${decl.name.text}`);
-  }
-  if (decl.params !== null || decl.result !== null) {
+// Returns the bytes of a WASI command module for the declarations of one program, with the tokens
+// they were parsed from. Throws an Error for a program outside the shape generated so far.
+export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]): Uint8Array {
+  const main = decls.find((d) => d.name.text === 'main');
+  if (main === undefined) throw new Error(`codegen: the function must be main, not ${decls[0]?.name.text ?? ''}`);
+  if (main.params !== null || main.result !== null) {
     throw new Error('codegen: main takes no parameters and has no result');
   }
-  if (decl.examples.length > 0) throw new Error('codegen: examples are not generated yet');
-  return moduleOf((p) => statements(innerTokens(tokens, decl), p));
+  const m = new ModuleBuilder();
+  const rt = addTrapRuntime(m);
+  const p = addPrintRuntime(m, rt);
+  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START };
+  // Every function is declared before any body is emitted, so a call may name a later declaration.
+  const pending: Array<{ decl: Decl; fn: Fn }> = [];
+  for (const decl of decls) {
+    const name = decl.name.text ?? '';
+    if (unit.fns.has(name)) throw new Error(`codegen: two declarations named ${name} are not generated yet`);
+    if (decl.examples.length > 0) throw new Error('codegen: examples are not generated yet');
+    if (decl.params?.some((prm) => prm.type.text !== 'Int')) {
+      throw new Error('codegen: only Int parameters are generated yet');
+    }
+    if (decl.result !== null && decl.result.text !== 'Int') throw new Error('codegen: only an Int result is generated yet');
+    const arity = decl.params?.length ?? 0;
+    const result = decl.result !== null;
+    const index = m.declareFunc(Array<'i64'>(arity).fill('i64'), result ? ['i64'] : []);
+    const fn: Fn = { index, arity, result };
+    unit.fns.set(name, fn);
+    pending.push({ decl, fn });
+  }
+  for (const { decl, fn } of pending) {
+    const body = bodyOf(tokens, decl, fn, p, unit);
+    m.defineFunc(fn.index, body.code, body.locals);
+  }
+  for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
+  m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
+  return m.toBytes();
 }
 
 // The tokens strictly inside a declaration's block: its statements. The body span runs from `{` to `}`.
@@ -69,32 +114,25 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
   );
 }
 
-// A declaration other than main is never called by the skeleton, so it is accepted only when it is
-// empty: no parameters, no result, no io mark, no examples and an empty block. Its body is not generated.
-export function checkUnused(tokens: readonly Token[], decl: Decl): void {
-  if (decl.params !== null || decl.result !== null || decl.io !== null || decl.examples.length > 0 ||
-      innerTokens(tokens, decl).length > 0) {
-    throw new Error(`codegen: only an empty declaration other than main is generated yet, not ${decl.name.text}`);
+// The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
+function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, p: PrintRuntime, unit: Unit): { code: Op; locals: 'i64'[] } {
+  const scope: Scope = {
+    unit, locals: new Map(), next: 0, isMain: decl.name.text === 'main', result: fn.result, returned: false,
+  };
+  for (const prm of decl.params ?? []) {
+    const name = prm.name.text ?? '';
+    if (scope.locals.has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
+    scope.locals.set(name, { index: scope.next++, mutable: false });
   }
-}
-
-// A local of main: its index, and whether it is a var (assignable) rather than a let.
-interface Local { index: number; mutable: boolean }
-// The locals and data of main's body, shared by the body's nested blocks.
-interface Scope { locals: Map<string, Local>; data: Segment[]; dataEnd: number }
-
-// Emits the statements of main's body in order. Each `put` prints, and each `let` sets a local.
-function statements(inner: readonly Token[], p: PrintRuntime): Body {
-  const scope: Scope = { locals: new Map(), data: [], dataEnd: DATA_START };
   const code = new Op();
-  emit(inner, p, scope, code, true);
-  return { code, locals: [...scope.locals.values()].map(() => 'i64' as const), data: scope.data };
+  emit(innerTokens(tokens, decl), p, scope, code, true);
+  if (fn.result && !scope.returned) throw new Error('codegen: a declaration with an Int result must end with ret');
+  return { code, locals: Array<'i64'>(scope.next - fn.arity).fill('i64') };
 }
 
-// Emits one block's statements into code. top is true for main's own block: a let is only generated
-// there, since the skeleton gives each name one local for the whole function.
+// Emits one block's statements into code. top is true for a declaration's own block: a let is only
+// generated there, and ret only ends it.
 function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, top: boolean): void {
-  const { locals, data } = scope;
   let i = 0;
   while (i < inner.length) {
     const t = inner[i];
@@ -106,11 +144,11 @@ function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, 
       }
       // A second let of a name is refused, not given a new local: the skeleton has no rule for
       // rebinding. Reusing the index would be a choice of meaning the RFCs do not make.
-      if (locals.has(name.text ?? '')) {
+      if (scope.locals.has(name.text ?? '')) {
         throw new Error('codegen: a second let of a name is not generated yet');
       }
-      const index = locals.size;
-      locals.set(name.text ?? '', { index, mutable: t.kind === Kind.KW_VAR });
+      const index = scope.next++;
+      scope.locals.set(name.text ?? '', { index, mutable: t.kind === Kind.KW_VAR });
       code.i64Const(intValue(value.text ?? '')).localSet(index);
       i += 4;
     } else if (t.kind === Kind.KW_PUT) {
@@ -122,50 +160,103 @@ function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, 
         // A negated literal: the literal is range-checked first, then negated.
         code.i64Const(-intValue(inner[i + 2].text ?? '')).call(p.printInt);
         width = 3;
-      } else if (arg?.kind === Kind.IDENT && locals.has(arg.text ?? '')) {
-        code.localGet(locals.get(arg.text ?? '')?.index ?? 0).call(p.printInt);
+      } else if (arg?.kind === Kind.IDENT && scope.locals.has(arg.text ?? '')) {
+        code.localGet(scope.locals.get(arg.text ?? '')?.index ?? 0).call(p.printInt);
+      } else if (arg?.kind === Kind.IDENT && inner[i + 2]?.kind === Kind.LPAREN) {
+        const end = arith(inner, i + 1, p, scope, code);
+        code.call(p.printInt);
+        width = end - i;
       } else if (arg?.kind === Kind.TEXT) {
         // The text's bytes are placed in memory, and print_text writes them with a LF after.
         const bytes = Buffer.from(arg.text ?? '', 'utf8');
-        if (scope.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
-        data.push({ offset: scope.dataEnd, bytes });
-        code.i32Const(scope.dataEnd).i32Const(bytes.length).call(p.printText);
-        scope.dataEnd += bytes.length;
+        const unit = scope.unit;
+        if (unit.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
+        unit.data.push({ offset: unit.dataEnd, bytes });
+        code.i32Const(unit.dataEnd).i32Const(bytes.length).call(p.printText);
+        unit.dataEnd += bytes.length;
       } else {
-        throw new Error('codegen: only `put INT`, `put IDENT` (a let name) and `put TEXT` are generated yet');
+        throw new Error('codegen: only `put INT`, `put IDENT` (a let name), `put CALL` and `put TEXT` are generated yet');
       }
       i += width;
     } else if (t.kind === Kind.KW_IF) {
       i = ifStatement(inner, i, p, scope, code);
+    } else if (t.kind === Kind.KW_WH) {
+      i = whileStatement(inner, i, p, scope, code);
     } else if (t.kind === Kind.KW_RET) {
-      // A bare ret as main's last statement ends main, which the module does anyway.
-      if (!top || i !== inner.length - 1) {
-        throw new Error('codegen: ret is generated only as the last statement of main, with no value');
+      // ret ends the declaration. In main a bare ret needs no code, since the module ends anyway.
+      const hasValue = i + 1 < inner.length;
+      if (!top || (scope.isMain && hasValue)) throw new Error(LAST);
+      if (hasValue) {
+        if (!scope.result) throw new Error('codegen: a declaration with no result cannot return a value');
+        if (arith(inner, i + 1, p, scope, code) !== inner.length) throw new Error(LAST);
+      } else if (scope.result) {
+        throw new Error('codegen: a declaration with an Int result must return a value');
       }
-      i += 1;
+      if (!scope.isMain) code.return_();
+      scope.returned = true;
+      i = inner.length;
     } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.ASSIGN) {
-      i = assignment(inner, i, scope, code);
+      i = assignment(inner, i, p, scope, code);
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
+      i = call(inner, i, p, scope, code);
+      if (scope.unit.fns.get(t.text ?? '')?.result) code.drop();
     } else {
       throw new Error('codegen: this statement is not generated yet');
     }
   }
 }
 
-// `IDENT = INT` or `IDENT = IDENT` for a var. Returns the index after the statement.
-function assignment(inner: readonly Token[], at: number, scope: Scope, code: Op): number {
+// `IDENT = ARITH` for a var. Returns the index after the statement.
+function assignment(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
   const target = scope.locals.get(inner[at].text ?? '');
   if (target === undefined) throw new Error('codegen: assignment to a name that no let or var binds');
   if (!target.mutable) throw new Error('codegen: only a var can be assigned');
-  const value = inner[at + 2];
-  if (value?.kind === Kind.INT) {
-    code.i64Const(intValue(value.text ?? ''));
-  } else if (value?.kind === Kind.IDENT && scope.locals.has(value.text ?? '')) {
-    code.localGet(scope.locals.get(value.text ?? '')?.index ?? 0);
-  } else {
-    throw new Error('codegen: only `IDENT = INT` and `IDENT = IDENT` are generated yet');
-  }
+  const end = arith(inner, at + 2, p, scope, code);
   code.localSet(target.index);
-  return at + 3;
+  return end;
+}
+
+// `IDENT ( [ARITH {, ARITH}] )`: the arguments, then the call. Returns the index after the `)`.
+function call(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const name = inner[at].text ?? '';
+  const fn = scope.unit.fns.get(name);
+  if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
+  let i = at + 2;
+  let argc = 0;
+  if (inner[i]?.kind !== Kind.RPAREN) {
+    for (;;) {
+      i = arith(inner, i, p, scope, code);
+      argc++;
+      if (inner[i]?.kind !== Kind.COMMA) break;
+      i++;
+    }
+  }
+  if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: a call needs its closing parenthesis');
+  if (argc !== fn.arity) throw new Error(`codegen: ${name} takes ${fn.arity} arguments, not ${argc}`);
+  code.call(fn.index);
+  return i + 1;
+}
+
+// `wh COMPARISON BLOCK`: a block around a loop that leaves when the comparison is false.
+function whileStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  code.block().loop();
+  const open = comparison(inner, at + 1, p, scope, code);
+  if (inner[open]?.kind !== Kind.LBRACE) throw new Error('codegen: a wh needs a block');
+  const close = closeOf(inner, open);
+  code.emit(I32_EQZ).brIf(1);
+  emit(inner.slice(open + 1, close), p, scope, code, false);
+  code.br(0).end().end();
+  return close + 1;
+}
+
+// `ARITH CMP ARITH`, which leaves an i32 truth value. Returns the index after it.
+function comparison(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const left = arith(inner, at, p, scope, code);
+  const op = CMP_OPS.get(inner[left]?.kind ?? -1);
+  if (op === undefined) throw new Error('codegen: a wh condition that is not a comparison is not generated yet');
+  const end = arith(inner, left + 1, p, scope, code);
+  code.emit(op);
+  return end;
 }
 
 // `if true BLOCK [else BLOCK]` or `if false ...`. The condition is a literal, so it is a constant
@@ -191,7 +282,63 @@ function ifStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope
   return next;
 }
 
-// The index of the `}` that closes the `{` at open. The tokens are main's block, whose braces balance.
+// An arithmetic expression: + and - over * / %, over unary -, over a primary. Leaves an i64 and
+// returns the index after it.
+function arith(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  let end = term(inner, at, p, scope, code);
+  for (;;) {
+    const op = ADD_OPS.get(inner[end]?.kind ?? -1);
+    if (op === undefined) return end;
+    end = term(inner, end + 1, p, scope, code);
+    code.emit(op);
+  }
+}
+
+function term(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  let end = unary(inner, at, p, scope, code);
+  for (;;) {
+    const op = MUL_OPS.get(inner[end]?.kind ?? -1);
+    if (op === undefined) return end;
+    end = unary(inner, end + 1, p, scope, code);
+    code.emit(op);
+  }
+}
+
+// Unary minus is 0 minus the operand, so the zero is pushed first.
+function unary(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  if (inner[at]?.kind !== Kind.MINUS) return primary(inner, at, p, scope, code);
+  code.i64Const(0);
+  const end = unary(inner, at + 1, p, scope, code);
+  code.emit(I64_SUB);
+  return end;
+}
+
+function primary(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const t = inner[at];
+  if (t?.kind === Kind.INT) {
+    code.i64Const(intValue(t.text ?? ''));
+    return at + 1;
+  }
+  if (t?.kind === Kind.LPAREN) {
+    const end = arith(inner, at + 1, p, scope, code);
+    if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: a parenthesis is not closed');
+    return end + 1;
+  }
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN) {
+    const fn = scope.unit.fns.get(t.text ?? '');
+    if (fn !== undefined && !fn.result) throw new Error('codegen: a declaration with no result is not a value');
+    return call(inner, at, p, scope, code);
+  }
+  if (t?.kind === Kind.IDENT) {
+    const local = scope.locals.get(t.text ?? '');
+    if (local === undefined) throw new Error('codegen: a name that no let, var or parameter binds is not generated yet');
+    code.localGet(local.index);
+    return at + 1;
+  }
+  throw new Error('codegen: this expression is not generated yet');
+}
+
+// The index of the `}` that closes the `{` at open. The tokens are a block, whose braces balance.
 function closeOf(inner: readonly Token[], open: number): number {
   let depth = 0;
   for (let j = open; j < inner.length; j++) {
@@ -209,14 +356,11 @@ function intValue(text: string): bigint {
   return value;
 }
 
-// The module for `main`. body is called once the runtime exists, so it can name the print functions.
-function moduleOf(body: (p: PrintRuntime) => Body): Uint8Array {
+// A WASI command module whose `_start` is the function code returns, with the print and trap runtime.
+function wasiModule(code: (p: PrintRuntime) => Op): Uint8Array {
   const m = new ModuleBuilder();
   const rt = addTrapRuntime(m);
   const p = addPrintRuntime(m, rt);
-  const { code, locals, data } = body(p);
-  for (const d of data) m.addData(d.offset, d.bytes);
-  const main = m.addFunc([], [], code, locals);
-  m.exportFunc('_start', main);
+  m.exportFunc('_start', m.addFunc([], [], code(p)));
   return m.toBytes();
 }
