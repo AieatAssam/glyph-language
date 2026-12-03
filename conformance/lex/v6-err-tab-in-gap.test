@@ -1,0 +1,9 @@
+--- meta
+id: lex/v6-err-tab-in-gap
+rfc: 0104
+kind: compile-error
+source-escapes: hex
+--- source
+main io{put\x091}
+--- expect-errors
+{"code":"E0001","span":{"start":11,"end":12}}
