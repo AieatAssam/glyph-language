@@ -1,0 +1,10 @@
+--- meta
+id: kernel/trap-overflow
+rfc: 0109
+kind: trap
+--- source
+main io{put 4611686018427387904*2}
+--- expect-exit
+1
+--- expect-stderr
+trap: overflow

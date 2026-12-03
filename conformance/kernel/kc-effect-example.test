@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-effect-example
+rfc: 0109
+kind: compile-error
+--- source
+say Int io{ret 1}ex say()==1 main io{put say()}
+--- expect-errors
+{"code":"E0400","span":{"start":20,"end":23}}

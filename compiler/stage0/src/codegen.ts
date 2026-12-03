@@ -1,7 +1,7 @@
 // Code generation for the walking-skeleton programs (RFC 0014 subtask 6, stage 3, extended for the
 // kernel forms of RFC 0105). Each declaration of the program is one wasm function; main is the entry,
-// with the io effect. Generated: `let` and `var` of an INT literal, `put` of an INT, a negated INT, a
-// name, text, or a call, `IDENT = ARITH`, calls as statements, `if true|false` with blocks and an
+// with the io effect. Generated: `let` and `var` of an ARITH value, `put` of an ARITH value or text,
+// `IDENT = ARITH`, calls as statements, `if true|false` with blocks and an
 // optional else, `wh COMPARISON BLOCK`, `ret` as the last statement of a declaration, and declarations
 // with Int parameters and an Int result. Arithmetic is i64: + - * / % unary -, and comparisons.
 // The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports
@@ -11,16 +11,17 @@
 // each body is read from the body's tokens, which the parser has already checked.
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
+// Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2).
 // ponytail: only these forms are generated. Ceiling: Int parameters and results only; `not`, `and`,
-// `or`, `true`/`false` as values, `put` of an arithmetic expression, a let or var inside a block
-// other than a declaration's own, and a second let or var of a name are refused. Division by zero
-// traps (the wasm trap), not a checked diagnostic. Upgrade path: the kernel's checker and code
+// `or`, `true`/`false` as values, a let or var inside a block other than a declaration's own, and a
+// second let or var of a name are refused. Upgrade path: the kernel's checker and code
 // generator replace this file one production at a time, with a conformance test for each.
 import { Buffer } from 'node:buffer';
 import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
 import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
+import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
 import { INT_MAX } from './kernel/types.ts';
 import type { Program } from './parser/parse.ts';
@@ -30,20 +31,20 @@ const DATA_START = PRINT_RESERVED_END;
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
-// The wasm opcodes for the i64 operators, the i64 comparisons (which leave an i32), and i32.eqz.
-const ADD_OPS = new Map<number, number>([[Kind.PLUS, 0x7c], [Kind.MINUS, 0x7d]]);
-const MUL_OPS = new Map<number, number>([[Kind.STAR, 0x7e], [Kind.SLASH, 0x7f], [Kind.PERCENT, 0x81]]);
+// The wasm opcodes for the i64 comparisons (which leave an i32) and i32.eqz. The arithmetic operators
+// are not opcodes: they call the checked functions of kernel/arith.ts, so overflow and division by
+// zero trap with their kinds (RFC 0109 E1, E2, TR1).
 const CMP_OPS = new Map<number, number>([
   [Kind.EQ, 0x51], [Kind.NE, 0x52], [Kind.LT, 0x53], [Kind.GT, 0x55], [Kind.LE, 0x57], [Kind.GE, 0x59],
 ]);
-const I64_SUB = 0x7d;
 const I32_EQZ = 0x45;
 
 interface Segment { offset: number; bytes: Uint8Array }
 // A declaration's function: its index, its number of Int parameters, and whether it has an Int result.
 interface Fn { index: number; arity: number; result: boolean }
-// State shared by every function of the program: the functions by name, and the text data.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number }
+// State shared by every function of the program: the functions by name, the text data, and the
+// checked arithmetic functions.
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; ar: ArithRuntime }
 // A local: its index, and whether it is a var (assignable) rather than a let or a parameter.
 interface Local { index: number; mutable: boolean }
 // One function's state: its locals, whether it is main, and whether its result is returned.
@@ -79,7 +80,8 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const m = new ModuleBuilder();
   const rt = addTrapRuntime(m);
   const p = addPrintRuntime(m, rt);
-  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START };
+  const ar = addArith(m, rt);
+  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START, ar };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
   for (const decl of decls) {
@@ -138,31 +140,28 @@ function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, 
     const t = inner[i];
     if (t.kind === Kind.KW_LET || t.kind === Kind.KW_VAR) {
       if (!top) throw new Error('codegen: a let or var inside an if block is not generated yet');
-      const [name, eq, value] = [inner[i + 1], inner[i + 2], inner[i + 3]];
-      if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN || value?.kind !== Kind.INT) {
-        throw new Error('codegen: only `let IDENT = INT` and `var IDENT = INT` are generated yet');
+      const [name, eq] = [inner[i + 1], inner[i + 2]];
+      if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN) {
+        throw new Error('codegen: only `let IDENT = ARITH` and `var IDENT = ARITH` are generated yet');
       }
       // A second let of a name is refused, not given a new local: the skeleton has no rule for
       // rebinding. Reusing the index would be a choice of meaning the RFCs do not make.
       if (scope.locals.has(name.text ?? '')) {
         throw new Error('codegen: a second let of a name is not generated yet');
       }
+      // The value is emitted before the name is bound, so it cannot see the new binding (B3).
+      const end = arith(inner, i + 3, p, scope, code);
       const index = scope.next++;
       scope.locals.set(name.text ?? '', { index, mutable: t.kind === Kind.KW_VAR });
-      code.i64Const(intValue(value.text ?? '')).localSet(index);
-      i += 4;
+      code.localSet(index);
+      i = end;
     } else if (t.kind === Kind.KW_PUT) {
       const arg = inner[i + 1];
       let width = 2;
-      if (arg?.kind === Kind.INT) {
-        code.i64Const(intValue(arg.text ?? '')).call(p.printInt);
-      } else if (arg?.kind === Kind.MINUS && inner[i + 2]?.kind === Kind.INT) {
-        // A negated literal: the literal is range-checked first, then negated.
-        code.i64Const(-intValue(inner[i + 2].text ?? '')).call(p.printInt);
-        width = 3;
-      } else if (arg?.kind === Kind.IDENT && scope.locals.has(arg.text ?? '')) {
-        code.localGet(scope.locals.get(arg.text ?? '')?.index ?? 0).call(p.printInt);
-      } else if (arg?.kind === Kind.IDENT && inner[i + 2]?.kind === Kind.LPAREN) {
+      if (arg?.kind === Kind.INT || arg?.kind === Kind.MINUS || arg?.kind === Kind.LPAREN ||
+        (arg?.kind === Kind.IDENT && (scope.locals.has(arg.text ?? '') || inner[i + 2]?.kind === Kind.LPAREN))) {
+        // An arithmetic expression: its operators and any trap are those of arith, and it ends where
+        // the next statement starts.
         const end = arith(inner, i + 1, p, scope, code);
         code.call(p.printInt);
         width = end - i;
@@ -282,34 +281,40 @@ function ifStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope
   return next;
 }
 
-// An arithmetic expression: + and - over * / %, over unary -, over a primary. Leaves an i64 and
-// returns the index after it.
+// An additive expression: + and - over multiplicative ones. Each operator calls the checked function
+// of kernel/arith.ts, which traps `overflow` when the exact result does not fit (RFC 0109 E1). Leaves
+// an i64 and returns the index after it.
 function arith(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const ar = scope.unit.ar;
   let end = term(inner, at, p, scope, code);
   for (;;) {
-    const op = ADD_OPS.get(inner[end]?.kind ?? -1);
-    if (op === undefined) return end;
+    const kind = inner[end]?.kind;
+    const fn = kind === Kind.PLUS ? ar.add : kind === Kind.MINUS ? ar.sub : undefined;
+    if (fn === undefined) return end;
     end = term(inner, end + 1, p, scope, code);
-    code.emit(op);
+    code.call(fn);
   }
 }
 
+// A multiplicative expression. * traps `overflow`; / and % trap `divide-by-zero`, and / traps
+// `overflow` on MIN / -1 (RFC 0109 E2). The functions of kernel/arith.ts make those checks.
 function term(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const ar = scope.unit.ar;
   let end = unary(inner, at, p, scope, code);
   for (;;) {
-    const op = MUL_OPS.get(inner[end]?.kind ?? -1);
-    if (op === undefined) return end;
+    const kind = inner[end]?.kind;
+    const fn = kind === Kind.STAR ? ar.mul : kind === Kind.SLASH ? ar.div : kind === Kind.PERCENT ? ar.rem : undefined;
+    if (fn === undefined) return end;
     end = unary(inner, end + 1, p, scope, code);
-    code.emit(op);
+    code.call(fn);
   }
 }
 
-// Unary minus is 0 minus the operand, so the zero is pushed first.
+// Unary minus calls the checked negation, which traps `overflow` on the minimum (RFC 0109 E1).
 function unary(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
   if (inner[at]?.kind !== Kind.MINUS) return primary(inner, at, p, scope, code);
-  code.i64Const(0);
   const end = unary(inner, at + 1, p, scope, code);
-  code.emit(I64_SUB);
+  code.call(scope.unit.ar.neg);
   return end;
 }
 

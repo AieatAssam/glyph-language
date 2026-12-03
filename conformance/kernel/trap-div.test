@@ -1,0 +1,10 @@
+--- meta
+id: kernel/trap-div
+rfc: 0109
+kind: trap
+--- source
+main io{put 1/0}
+--- expect-exit
+1
+--- expect-stderr
+trap: divide-by-zero

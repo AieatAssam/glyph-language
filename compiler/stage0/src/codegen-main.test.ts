@@ -62,7 +62,7 @@ test('a let inside an if block is refused: the skeleton gives one local per name
 
 test('let of an INT and put of the name compile; a let of a non-INT is refused', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{let a=1 put a}', 'utf8')));
-  assert.match(reasonOf('main io{let a=b}'), /only `let IDENT = INT`/);
+  assert.match(reasonOf('main io{let a=b}'), /a name that no let, var or parameter binds/);
 });
 
 test('a second let of a bound name is refused, not given an invalid local index', () => {
@@ -73,9 +73,9 @@ test('put of a name that no let binds is refused', () => {
   assert.match(reasonOf('main io{put a}'), /`put IDENT`/);
 });
 
-test('a var with an INT value compiles; a var with a non-INT value is refused', () => {
+test('a var with an INT value compiles; a var with an unbound name as its value is refused', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{var a=1}', 'utf8')));
-  assert.match(reasonOf('main io{var a=b}'), /only `let IDENT = INT` and `var IDENT = INT`/);
+  assert.match(reasonOf('main io{var a=b}'), /a name that no let, var or parameter binds/);
 });
 
 test('main with a parameter is refused', () => {

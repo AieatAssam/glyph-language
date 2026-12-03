@@ -9,6 +9,7 @@
 import type { Buffer } from 'node:buffer';
 import { toJsonLine, type Diagnostic } from './diagnostic.ts';
 import { checkEffects } from './check/effects.ts';
+import { checkExamples } from './check/examples.ts';
 import { checkProgram } from './check/program.ts';
 import { checkReturns } from './check/returns.ts';
 import { checkTypes } from './check/types.ts';
@@ -35,9 +36,14 @@ export function checkRecord(buf: Buffer): string | null {
     ...checkReturns(parsed.tree),
     ...checkEffects(parsed.tree.decls),
   ];
-  if (found.length === 0) return null;
-  found.sort((a, b) => a.span.start - b.span.start);
-  return toJsonLine(found[0]);
+  if (found.length > 0) {
+    found.sort((a, b) => a.span.start - b.span.start);
+    return toJsonLine(found[0]);
+  }
+  // C0: the examples are checked only when no other error is reported (EX2, subtask 12).
+  const examples = checkExamples(parsed.tree);
+  if (examples.length === 0) return null;
+  return toJsonLine(examples[0]);
 }
 
 // Returns the record line for the first lexical error in buf, or null when buf lexes.

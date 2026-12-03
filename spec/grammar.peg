@@ -60,7 +60,9 @@ kret      <- "ret" ( " "? kexpr )?
 kexpr     <- kcmp
 kcmp      <- kadd ( kcmp_op kadd )?
 kcmp_op   <- "==" / "!=" / "<=" / ">=" / "<" / ">"
-kadd      <- kunary ( kadd_op kunary )*
+kadd      <- kmul ( kadd_op kmul )*
 kadd_op   <- "+" / "-"
+kmul      <- kunary ( kmul_op kunary )*
+kmul_op   <- "*" / "/" / "%"
 kunary    <- "-" kunary / kprim
 kprim     <- kcall / int / "true" / "false" / ident
