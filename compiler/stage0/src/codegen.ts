@@ -55,7 +55,7 @@ export function generateMain(tokens: readonly Token[], decl: Decl): Uint8Array {
   if (decl.params !== null || decl.result !== null) {
     throw new Error('codegen: main takes no parameters and has no result');
   }
-  if (decl.ex.length > 0) throw new Error('codegen: examples are not generated yet');
+  if (decl.examples.length > 0) throw new Error('codegen: examples are not generated yet');
   // The body span runs from `{` to `}`; the tokens strictly inside it are the statements.
   const inner = tokens.filter(
     (t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF &&
