@@ -12,7 +12,7 @@ const kinds = (text: string) => src(text).tokens.map((t) => t.kind);
 
 const PROGRAM = 'main io{put 1}';
 
-test('the walking-skeleton program gives its token kinds in order, ending in NEWLINE and EOF', () => {
+test('the program gives its token kinds in order, ending in NEWLINE and EOF', () => {
   assert.deepEqual(kinds(PROGRAM), [
     Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PUT, Kind.INT, Kind.RBRACE,
     Kind.NEWLINE, Kind.EOF,
@@ -57,6 +57,13 @@ test('a file of spaces and LFs is one gap, E0002 over all of it; a CR in it is E
     error: { code: 'E0002', start: 0, end: 5, fix: { start: 0, end: 5, replacement: '' } },
   });
   assert.deepEqual(src('  \n\r\n '), { tokens: [], error: { code: 'E0001', start: 3, end: 4 } });
+});
+
+test('main io{put 1} lexes with put as its keyword kind, and no lexical error', () => {
+  assert.equal(src('main io{put 1}').error, null);
+  assert.deepEqual(kinds('main io{put 1}'), [
+    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PUT, Kind.INT, Kind.RBRACE, Kind.NEWLINE, Kind.EOF,
+  ]);
 });
 
 test('a file with no final line end still gets the final NEWLINE, and EOF is last', () => {

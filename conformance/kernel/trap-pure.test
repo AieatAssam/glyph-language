@@ -1,0 +1,10 @@
+--- meta
+id: kernel/trap-pure
+rfc: 0109
+kind: trap
+--- source
+f(n Int)Int{ret 4611686018427387904*n}main io{put f(2)}
+--- expect-exit
+1
+--- expect-stderr
+trap: overflow

@@ -8,6 +8,7 @@ export interface Span {
   end: number;
 }
 
+// One edit that repairs the code (RFC 0112 D4). An empty replacement deletes the bytes.
 export interface Fix {
   span: Span;
   replacement: string;
@@ -25,7 +26,8 @@ function spanJson(span: Span): Span {
 
 // Returns one JSON object as text, with no line feed, no spaces and no trailing comma.
 // The caller adds the line feed when it writes the record to standard error.
-// The `fix` key is written only when the record has a fix.
+// The `fix` key is written only when the record has a fix. Keys the caller adds beyond the
+// Diagnostic type are not copied, so they are never written.
 export function toJsonLine(record: Diagnostic): string {
   const out: Record<string, unknown> = {
     code: record.code,

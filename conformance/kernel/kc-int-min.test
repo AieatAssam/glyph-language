@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-int-min
+rfc: 0109
+kind: compile-error
+--- source
+main io{put-9223372036854775808}
+--- expect-errors
+{"code":"E0500","span":{"start":12,"end":31}}
