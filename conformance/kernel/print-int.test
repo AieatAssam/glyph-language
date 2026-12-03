@@ -1,0 +1,12 @@
+--- meta
+id: kernel/print-int
+rfc: 0109
+kind: run
+--- source
+main io{put 0 put-7 put 9223372036854775807}
+--- expect-stdout
+0
+-7
+9223372036854775807
+--- expect-exit
+0

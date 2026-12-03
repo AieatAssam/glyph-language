@@ -33,7 +33,7 @@ const INT_MAX = 9223372036854775807n;
 
 // What a walk of one function body needs: the output, the scope, the file's signatures, and the
 // result type of the function (null when it has no result clause, F4).
-interface Env {
+export interface Env {
   out: Diagnostic[];
   sc: Scope;
   sigs: Sigs;
@@ -146,7 +146,7 @@ function checkCond(e: Expr, env: Env): void {
 
 // The type of an expression, reporting its errors into env.out. A text literal reaching this point
 // is outside put (T3), so it is E0200 there.
-function typeOf(e: Expr, env: Env): Ty {
+export function typeOf(e: Expr, env: Env): Ty {
   switch (e.kind) {
     case 'int':
       // T1: the range is checked on the literal, before any unary minus.
