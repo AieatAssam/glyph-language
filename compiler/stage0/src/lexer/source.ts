@@ -7,12 +7,12 @@
 // the lead byte, so a byte that starts an ill-formed sequence is always the reported byte, even
 // when the sequence is cut short by the end of the file.
 
-// fix is the one edit that repairs the code (RFC 0112 D4), present only for E0006 (lexer/int.ts).
+// `fix` is present only for an error that has a machine-applicable fix (E0002, RFC 0104 rule 4).
 export type LexError = {
   code: string;
   start: number;
   end: number;
-  fix?: { span: { start: number; end: number }; replacement: string };
+  fix?: { start: number; end: number; replacement: string };
 };
 
 const LF = 0x0a;

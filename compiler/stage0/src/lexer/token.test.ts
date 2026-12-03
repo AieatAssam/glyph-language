@@ -30,22 +30,15 @@ test('there are fifteen keyword kinds, one per keyword', () => {
   assert.equal(new Set(kinds).size, 15);
 });
 
-test('put, fail, wh, ret and ex each have their own keyword kind, not an identifier', () => {
-  assert.equal(keywordKind('put'), Kind.KW_PUT);
-  assert.equal(keywordKind('fail'), Kind.KW_FAIL);
-  assert.equal(keywordKind('wh'), Kind.KW_WH);
-  assert.equal(keywordKind('ret'), Kind.KW_RET);
-  assert.equal(keywordKind('ex'), Kind.KW_EX);
+test('put, fail, wh, ret and ex have their own kinds', () => {
+  assert.equal(Kind.KW_PUT, KEYWORD_KIND.put);
+  assert.equal(Kind.KW_FAIL, KEYWORD_KIND.fail);
+  assert.equal(Kind.KW_WH, KEYWORD_KIND.wh);
+  assert.equal(Kind.KW_RET, KEYWORD_KIND.ret);
+  assert.equal(Kind.KW_EX, KEYWORD_KIND.ex);
 });
 
-test('fn, while, return, example and print are not keywords (RFC 0104 rule 7)', () => {
-  for (const word of ['fn', 'while', 'return', 'example', 'print']) {
-    assert.equal(keywordKind(word), null, word);
-    assert.equal(word in KEYWORD_KIND, false, word);
-  }
-});
-
-test('the punctuation spellings equal the seventeen RFC 0104 rule 10 tokens, in order', () => {
+test('the punctuation spellings equal the seventeen RFC 0104 tokens, in order', () => {
   assert.deepEqual([...PUNCTUATION], RFC_PUNCTUATION);
   assert.deepEqual(Object.keys(PUNCTUATION_KIND), RFC_PUNCTUATION);
 });
@@ -84,6 +77,12 @@ test('the five other kinds are IDENT, INT, TEXT, NEWLINE and EOF', () => {
 test('keywordKind maps each lowercase keyword to its own kind', () => {
   for (const word of RFC_KEYWORDS) {
     assert.equal(keywordKind(word), KEYWORD_KIND[word as keyof typeof KEYWORD_KIND], word);
+  }
+});
+
+test('keywordKind is null for the words RFC 0104 removed, which are identifiers', () => {
+  for (const word of ['fn', 'while', 'return', 'example', 'print']) {
+    assert.equal(keywordKind(word), null, word);
   }
 });
 

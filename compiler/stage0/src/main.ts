@@ -13,6 +13,7 @@
 // RFC adds its records after check.ts's step, and the records come out of cli.ts's check path too.
 import { Buffer } from 'node:buffer';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { checkRecord } from './check.ts';
 import { run as runCli } from './cli.ts';
 import { checkRecord } from './check.ts';
 import { compile } from './compile.ts';
@@ -21,6 +22,13 @@ import { run as runWasm } from '../../../toolkit/run.ts';
 
 async function main(argv: string[]): Promise<number> {
   const [sub, path] = argv;
+  if (sub === 'check' && argv.length === 2 && isSourceFile(path) && existsSync(path)) {
+    const line = checkRecord(Buffer.from(readFileSync(path)));
+    if (line !== null) {
+      process.stderr.write(`${line}\n`);
+      return 1;
+    }
+  }
   if (sub === 'run' && argv.length === 2 && isSourceFile(path) && existsSync(path)) {
     const compiled = compile(Buffer.from(readFileSync(path)));
     if ('wasm' in compiled) {

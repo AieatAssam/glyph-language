@@ -1,6 +1,6 @@
 // AST node types for the kernel (RFC 0109 Design; RFC 0104 grammar). Types and one const list
-// only: no logic, no import. Every node has a span: byte offsets, start inclusive, end exclusive.
-// Each node's `kind` is unique across the union, so a switch on `kind` covers it.
+// only: no logic and no import. Every node has a span: byte offsets, start inclusive, end
+// exclusive. Each node's `kind` is unique across the union, so a switch on `kind` covers it.
 // parser/decl.ts and parser/expr.ts keep their own shapes until a later subtask moves them here.
 
 export interface Span {
@@ -61,6 +61,7 @@ export interface AssignStmt extends Span {
   value: Expr;
 }
 
+// A call used as a statement (T5). The call is a CallExpr.
 export interface CallStmt extends Span {
   kind: 'call-stmt';
   call: CallExpr;
@@ -103,6 +104,7 @@ export interface BoolLit extends Span {
   value: boolean;
 }
 
+// The decoded bytes of a text literal (T3).
 export interface TextLit extends Span {
   kind: 'text';
   text: string;
@@ -136,14 +138,16 @@ export interface BinaryExpr extends Span {
 
 export type Expr = IntLit | BoolLit | TextLit | NameExpr | CallExpr | UnaryExpr | BinaryExpr;
 
-export type NodeKind = (Decl | Param | Ident | Example | Block | Stmt | Expr)['kind'];
+export type Node = Decl | Param | Ident | Example | Block | Stmt | Expr;
 
-// Every node kind, once each. ast.test.ts checks there is no repeat and the count is twenty.
+export type NodeKind = Node['kind'];
+
+// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty.
 export const NODE_KINDS = [
   'decl', 'param', 'ident', 'example', 'block',
   'let', 'var', 'assign', 'call-stmt', 'put', 'if', 'wh', 'ret',
   'int', 'bool', 'text', 'name', 'call', 'unary', 'binary',
 ] as const;
 
-// Fails to type-check if a kind in NodeKind is missing from NODE_KINDS (checked by tsc, not node).
+// Fails to type-check if a kind in NodeKind is missing from NODE_KINDS (run by tsc, not by node).
 export const allKindsListed: [Exclude<NodeKind, (typeof NODE_KINDS)[number]>] extends [never] ? true : false = true;

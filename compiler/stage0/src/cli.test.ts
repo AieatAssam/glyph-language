@@ -57,7 +57,7 @@ test('build without -o OUT, or with a bad flag or empty OUT, exits 2 with the us
   assert.deepEqual(call(['build', 'main.gl', '-x', 'out.wasm']), { code: 2, out: '', err: USAGE });
 });
 
-// The E0010 record names no file and carries no words (RFC 0112 D1); the span is the file start.
+// The E0010 record has no file key (RFC 0112 D1), so it is the same line for every path.
 const E0010_LINE = '{"code":"E0010","span":{"start":0,"end":0}}\n';
 
 test('a path that is not a source file gives the E0010 record and exits 1, for each subcommand', () => {
@@ -77,7 +77,7 @@ test('the source-file rule comes before the argument checks for check, run and b
   assert.deepEqual(call(['check', 'prog.txt', 'extra']), { code: 1, out: '', err: E0010_LINE });
 });
 
-test('a path with a directory part gives the same E0010 record', () => {
+test('a path with a directory part gives the same E0010 record, with no file key', () => {
   assert.deepEqual(call(['run', 'dir/prog.txt']), { code: 1, out: '', err: E0010_LINE });
 });
 

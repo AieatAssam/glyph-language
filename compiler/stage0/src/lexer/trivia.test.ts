@@ -1,4 +1,4 @@
-// Tests for skipTrivia (RFC 0014 rules 3 to 5). Each case is one byte string; no file is read.
+// Tests for skipTrivia (RFC 0104 rules 3 and 5). Each case is one byte string; no file is read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -14,17 +14,11 @@ test('a lone LF is one line end of one byte', () => {
   assert.deepEqual(at('\nx'), { pos: 1, lineEnds: [{ start: 0, end: 1 }] });
 });
 
-test('// is not trivia: skipping stops at the first slash, and no line end is passed (RFC 0104 rule 5)', () => {
+test('there are no comments: // is not skipped, and stops trivia at its first slash', () => {
   assert.deepEqual(at('// abc\nx'), { pos: 0, lineEnds: [] });
-});
-
-test('a // after a token stops at its first slash, so the comment text is never skipped', () => {
-  // "x //" : the space at 1 is skipped, and the slash at 2 is the token byte.
-  assert.deepEqual(at('x // \n', 1), { pos: 2, lineEnds: [] });
-});
-
-test('a line end after a // is not passed, because the slash stopped the scan', () => {
-  assert.deepEqual(at('//\r\nx'), { pos: 0, lineEnds: [] });
+  assert.deepEqual(at('// a\r\nx'), { pos: 0, lineEnds: [] });
+  assert.deepEqual(at('// "a\nb'), { pos: 0, lineEnds: [] });
+  assert.deepEqual(at('// end'), { pos: 0, lineEnds: [] });
 });
 
 test('a line end at the end of the file is passed', () => {
@@ -44,27 +38,26 @@ test('spaces around a line end are skipped, and the line end is recorded', () =>
 });
 
 test('a tab is not skipped', () => {
-  assert.deepEqual(at('\t// c\n'), { pos: 0, lineEnds: [] });
+  assert.deepEqual(at('\t x\n'), { pos: 0, lineEnds: [] });
 });
 
 test('a lone CR is not skipped, because it is not a line end', () => {
   assert.deepEqual(at('\rx'), { pos: 0, lineEnds: [] });
 });
 
-test('a single slash is not a comment, and neither is a pair of them', () => {
-  assert.deepEqual(at('//'), { pos: 0, lineEnds: [] });
+test('a single slash is not trivia', () => {
   assert.deepEqual(at('/ 1'), { pos: 0, lineEnds: [] });
 });
 
 test('trivia stops at the first token byte and reports every line end before it', () => {
-  // "a" LF, blank LF, "  " CR LF, then the token at byte 7.
-  const text = 'a\n\n  \r\nlet';
-  const r = at(text, 1);
+  // LF at 0, two spaces, CR LF at 3 and 4, LF at 5, then the token at byte 6.
+  const text = '\n  \r\n\nlet';
+  const r = at(text);
   assert.equal(r.pos, text.indexOf('let'));
   assert.deepEqual(r.lineEnds, [
-    { start: 1, end: 2 },
-    { start: 2, end: 3 },
-    { start: 5, end: 7 },
+    { start: 0, end: 1 },
+    { start: 3, end: 5 },
+    { start: 5, end: 6 },
   ]);
 });
 

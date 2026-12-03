@@ -6,9 +6,6 @@
 //
 // A keyword in expression position is not a primary, so it is E0100 at that keyword (G8). So is any
 // other token the grammar does not accept there: a binary operator, `)`, or end of file.
-//
-// A binary node keeps the span of its operator token (opStart, opEnd), so the checker can report an
-// operand error at the operator (RFC 0109 E9).
 import { Kind, type Token } from '../lexer/token.ts';
 import type { ParseError } from './decl.ts';
 
@@ -16,7 +13,7 @@ export type Expr =
   | { kind: 'int' | 'text' | 'bool' | 'name'; text: string; start: number; end: number }
   | { kind: 'call'; callee: string; args: Expr[]; start: number; end: number }
   | { kind: 'unary'; op: '-' | 'not'; operand: Expr; start: number; end: number }
-  | { kind: 'binary'; op: string; left: Expr; right: Expr; opStart: number; opEnd: number; start: number; end: number }
+  | { kind: 'binary'; op: string; left: Expr; right: Expr; start: number; end: number }
   | { kind: 'group'; inner: Expr; start: number; end: number };
 
 export type ExprResult = { span: { start: number; end: number }; next: number; expr: Expr } | ParseError;
@@ -36,11 +33,8 @@ function errAt(t: Token): ParseError {
   return { code: 'E0100', start: t.start, end: t.end };
 }
 
-// The binary node for operator token opTok between left and right.
-function binary(op: string, opTok: Token, left: Expr, right: Expr): Expr {
-  return {
-    kind: 'binary', op, left, right, opStart: opTok.start, opEnd: opTok.end, start: left.start, end: right.end,
-  };
+function binary(op: string, left: Expr, right: Expr): Expr {
+  return { kind: 'binary', op, left, right, start: left.start, end: right.end };
 }
 
 // Reads operand { op operand }, where op is one of the operators in ops. Each operator is
@@ -55,7 +49,7 @@ function leftAssoc(tokens: Toks, at: number, ops: ReadonlyMap<number, string>, o
     if (op === undefined) return { expr: left, next: i };
     const right = operand(tokens, i + 1);
     if ('code' in right) return right;
-    left = binary(op, tokens[i], left, right.expr);
+    left = binary(op, left, right.expr);
     i = right.next;
   }
 }
@@ -80,7 +74,7 @@ function cmpExpr(tokens: Toks, at: number): Step {
   if ('code' in right) return right;
   // G6: a second comparison operator is E0100 at that operator.
   if (CMP.has(tokens[right.next].kind)) return errAt(tokens[right.next]);
-  return { expr: binary(op, tokens[left.next], left.expr, right.expr), next: right.next };
+  return { expr: binary(op, left.expr, right.expr), next: right.next };
 }
 
 // add_expr = mul_expr { ( "+" | "-" ) mul_expr }

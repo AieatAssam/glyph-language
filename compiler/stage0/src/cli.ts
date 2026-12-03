@@ -51,7 +51,7 @@ export function run(argv: readonly string[], io: Io): number {
 }
 
 // The one record for a path that does not end in .gl (RFC 0011 section 5). The file is not read,
-// so the span is the start of the file. The record names no file and carries no words (RFC 0112 D1).
+// so the span is the start of the file. The words of E0010 are in spec/errors.json (RFC 0112 D7).
 function notSourceFile(): Diagnostic {
   return { code: 'E0010', span: { start: 0, end: 0 } };
 }

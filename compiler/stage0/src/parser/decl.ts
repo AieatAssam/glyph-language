@@ -7,13 +7,9 @@
 //
 // The marks come in that order (G10): result type, then io. Any other token where the block is
 // expected, such as `fail`, is E0100 at that token.
-//
-// The tree keeps the block's statements (stmts) and each example's expression (examples), so the
-// checker can read them (subtask 6). body and ex keep their spans for the parser's own tests.
 import { Kind, type Token } from '../lexer/token.ts';
-import type { Expr } from './expr.ts';
 import { errAt, type ParseError, nameErr } from './errors.ts';
-import { parseBlock, type Stmt } from './stmt.ts';
+import { parseBlock } from './stmt.ts';
 
 export type { ParseError, SyntaxCode } from './errors.ts';
 
@@ -40,15 +36,12 @@ export interface Decl extends Span {
   io: Span | null;
   body: Span;
   ex: Span[];
-  stmts: Stmt[];
-  examples: Expr[];
 }
 
-// expr is the tree of the expression; span is its extent, next the index after it.
-export type ExprStep = { span: Span; next: number; expr: Expr } | ParseError;
+export type ExprStep = { span: Span; next: number } | ParseError;
 
-// Reads the expression that starts at tokens[at]. Returns its tree, its span and the index of the
-// token after it, or an error.
+// Reads the expression that starts at tokens[at]. Returns its span and the index of the token
+// after it, or an error.
 export type ExprParser = (tokens: readonly Token[], at: number) => ExprStep;
 
 export type DeclStep = { decl: Decl; next: number } | ParseError;
@@ -96,12 +89,10 @@ export function parseDecl(tokens: readonly Token[], at: number, expr: ExprParser
   i = block.next;
 
   const ex: Span[] = [];
-  const examples: Expr[] = [];
   while (tokens[i].kind === Kind.KW_EX) {
     const clause = expr(tokens, i + 1);
     if ('code' in clause) return clause;
     ex.push({ start: tokens[i].start, end: clause.span.end });
-    examples.push(clause.expr);
     i = clause.next;
   }
 
@@ -112,8 +103,6 @@ export function parseDecl(tokens: readonly Token[], at: number, expr: ExprParser
     io,
     body: block.span,
     ex,
-    stmts: block.stmts,
-    examples,
     start: nameTok.start,
     end: tokens[i - 1].end,
   };

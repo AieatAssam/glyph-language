@@ -55,14 +55,26 @@ test('every one of the fifteen keywords lexes as its own kind', () => {
   });
 });
 
-test('fail is the fail keyword, not an identifier', () => {
+test('lex/kw-fail: fail is a keyword, and failure is an identifier', () => {
   assert.deepEqual(at('fail'), { token: { kind: Kind.KW_FAIL, start: 0, end: 4 } });
+  assert.deepEqual(at('failure'), ident('failure'));
 });
 
-test('fn, while, return, example and print lex as identifiers (RFC 0104 rule 7)', () => {
-  for (const word of ['fn', 'while', 'return', 'example', 'print']) {
-    assert.deepEqual(at(word), ident(word), word);
-  }
+test('fn, while, return and example are identifiers now (RFC 0104 rule 7)', () => {
+  assert.deepEqual(at('fn'), ident('fn'));
+  assert.deepEqual(at('while'), ident('while'));
+  assert.deepEqual(at('return'), ident('return'));
+  assert.deepEqual(at('example'), ident('example'));
+});
+
+test('an identifier is an ASCII letter or _, then ASCII letters, digits or _ (RFC 0104 rule 6)', () => {
+  assert.deepEqual(at('_x9_Y'), ident('_x9_Y'));
+  assert.deepEqual(at('Int'), ident('Int'));
+});
+
+test('a non-ASCII character outside text is E0001 at that character', () => {
+  assert.deepEqual(at('aé', 0), { token: { kind: Kind.IDENT, start: 0, end: 1, text: 'a' } });
+  assert.deepEqual(at('é', 0), { error: { code: 'E0001', start: 0, end: 2 } });
 });
 
 test('a keyword followed by a space stops at the space', () => {

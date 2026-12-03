@@ -47,5 +47,5 @@ export function checkGap(buf: Buffer, start: number, end: number): LexError | nu
   const canonical = before && after ? ' ' : '';
   // The gap is canonical when it has the canonical length and, for a space, holds that space.
   if (end - start === canonical.length && (canonical === '' || buf[start] === SPACE)) return null;
-  return { code: 'E0002', start, end, fix: { span: { start, end }, replacement: canonical } };
+  return { code: 'E0002', start, end, fix: { start, end, replacement: canonical } };
 }

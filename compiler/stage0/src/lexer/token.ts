@@ -2,24 +2,25 @@
 // Erasable TypeScript only (Node 24 type stripping), so the kinds are a const object, not an enum.
 // Kind values are plain numbers, each used once; token.test.ts checks that they stay unique.
 
-// The fifteen keywords of RFC 0104 rule 7, all lowercase. fn, while, return, example and print are
-// not keywords: they lex as IDENT (RFC 0104 rule 7).
+// The fifteen keywords, in RFC 0104 rule 7 order. Keywords are lowercase only.
 export const KEYWORDS = [
   'let', 'var', 'if', 'else', 'wh', 'ret', 'true', 'false', 'and', 'or', 'not', 'ex', 'io', 'put', 'fail',
 ] as const;
 
 export type Keyword = (typeof KEYWORDS)[number];
 
-// The seventeen punctuation and operator tokens of RFC 0104 rule 10, in its order.
+// The seventeen punctuation and operator tokens, in RFC 0104 rule 10 order. There is no `:` or `;`.
 export const PUNCTUATION = [
   '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%',
 ] as const;
 
 export type Punctuation = (typeof PUNCTUATION)[number];
 
-// Every token kind (rule 12). Each keyword and each punctuation token has its own kind.
-// IDENT, INT, TEXT, NEWLINE and EOF are the other five.
+// Every token kind (RFC 0104 rule 12). Each keyword and each punctuation token has its own kind.
+// IDENT, INT, TEXT, NEWLINE and EOF are the other five. Values are unique: the values freed by the
+// removed keywords (fn, while, return, example) are reused, and KW_FAIL takes the next free value.
 export const Kind = {
+  KW_PUT: 0,
   KW_LET: 1,
   KW_VAR: 2,
   KW_IF: 3,
@@ -33,8 +34,7 @@ export const Kind = {
   KW_NOT: 11,
   KW_EX: 12,
   KW_IO: 13,
-  KW_FAIL: 0,
-  KW_PUT: 37,
+  KW_FAIL: 37,
   LPAREN: 14,
   RPAREN: 15,
   LBRACE: 16,

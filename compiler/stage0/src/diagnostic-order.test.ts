@@ -1,11 +1,10 @@
-// Tests for the ordering helpers in diagnostic.ts (RFC 0112 D5; RFC 0004 section 3).
+// Tests for the ordering helpers in diagnostic.ts (RFC 0004 section 3, RFC 0112 D5).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { firstLexicalOnly, isLexical, sortRecords, type Diagnostic } from './diagnostic.ts';
 
-// end defaults to start + 1; a test that needs to tell two equal records apart gives its own end.
-function rec(code: string, start: number, end = start + 1): Diagnostic {
-  return { code, span: { start, end } };
+function rec(code: string, start: number): Diagnostic {
+  return { code, span: { start, end: start + 1 } };
 }
 
 const keys = (records: Diagnostic[]): string[] =>
@@ -23,10 +22,11 @@ test('equal starts are ordered by code, whichever order they arrive in', () => {
 });
 
 test('equal start and equal code keep their input order', () => {
-  const out = sortRecords([rec('E0100', 4, 5), rec('E0100', 4, 6)]);
-  assert.deepEqual(out.map((r) => r.span.end), [5, 6]);
-  const reversed = sortRecords([rec('E0100', 4, 6), rec('E0100', 4, 5)]);
-  assert.deepEqual(reversed.map((r) => r.span.end), [6, 5]);
+  const first = rec('E0100', 4);
+  const second = rec('E0100', 4);
+  const out = sortRecords([first, second]);
+  assert.equal(out[0], first);
+  assert.equal(out[1], second);
 });
 
 test('sorting twice gives the same result', () => {
@@ -45,9 +45,10 @@ test('isLexical covers E0001 to E0099 only', () => {
 });
 
 test('firstLexicalOnly keeps a lexical error and drops the syntax error after it', () => {
-  const out = firstLexicalOnly([rec('E0003', 10), rec('E0100', 20)]);
+  const lexical = rec('E0003', 10);
+  const out = firstLexicalOnly([lexical, rec('E0100', 20)]);
   assert.deepEqual(keys(out), ['E0003@10']);
-  assert.equal(out[0].code, 'E0003');
+  assert.equal(out[0], lexical);
 });
 
 test('firstLexicalOnly keeps only the first of two lexical errors', () => {

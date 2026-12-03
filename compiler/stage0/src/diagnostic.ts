@@ -1,8 +1,8 @@
-// Diagnostic record and JSON Lines writer (RFC 0112 D1 to D5; RFC 0004 sections 2 and 3 as amended).
-// The field order of the output is fixed here, whatever order the caller builds the object in.
-// A record carries code, span and an optional fix, and no other key (RFC 0112 D1).
+// Diagnostic record and JSON Lines writer (RFC 0112 D1 to D5).
+// A record has the keys code, span and, when one edit repairs the code, fix. Nothing else is
+// written. The key order of the output is fixed here, whatever order the caller builds the object in.
 
-// Byte offsets into the one file named on the command line, end exclusive (RFC 0112 D3).
+// Byte offsets into the one file on the command line. end is exclusive.
 export interface Span {
   start: number;
   end: number;
@@ -24,7 +24,7 @@ function spanJson(span: Span): Span {
   return { start: span.start, end: span.end };
 }
 
-// Returns one JSON object as text, with no line feed and no trailing comma.
+// Returns one JSON object as text, with no line feed, no spaces and no trailing comma.
 // The caller adds the line feed when it writes the record to standard error.
 // The `fix` key is written only when the record has a fix. Keys the caller adds beyond the
 // Diagnostic type are not copied, so they are never written.

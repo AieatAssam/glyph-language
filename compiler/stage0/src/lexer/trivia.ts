@@ -1,5 +1,5 @@
-// Trivia: spaces and line ends (RFC 0104 rules 3 to 5). There are no comments (RFC 0104 rule 5), so
-// `//` is two `/` tokens and this file never skips a slash.
+// Trivia: spaces and line ends (RFC 0104 rules 3 and 5). There are no comments: `//` is two `/`
+// tokens, so this file never skips a slash.
 // The caller passes a byte position and gets back the position of the next token byte, plus the
 // line-end spans it passed. Subtask 8 uses the line-end spans to emit NEWLINE. A tab is not
 // trivia (rule 2, already rejected by checkBytes), so skipTrivia stops at it, and so it stops at

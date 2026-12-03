@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { NODE_KINDS, type Decl, type WhStmt } from './ast.ts';
+import { NODE_KINDS, type Decl, type Stmt } from './ast.ts';
 
 const SRC = 'sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}';
 
@@ -43,7 +43,7 @@ const sq: Decl = {
   }],
 };
 
-const mainWh: WhStmt = {
+const mainWh: Stmt = {
   kind: 'wh', start: 49, end: 72,
   cond: {
     kind: 'binary', op: '<=', start: 52, end: 56,

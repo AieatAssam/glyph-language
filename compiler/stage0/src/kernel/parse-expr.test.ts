@@ -1,5 +1,6 @@
 // Tests for the expression parser (RFC 0020, precedence list, G6, T1, E6). Each case lexes a source
 // text, parses one expression from its first token, and checks the tree shape or the error.
+// Sources are in canonical layout (RFC 0104 rule 4): no space around an operator or a comma.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
