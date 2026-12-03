@@ -5,7 +5,7 @@
 // ponytail: only function names and `main` are checked here. Ceiling: no binding, type or effect
 // rule. Upgrade path: subtasks 6 to 12 add their passes after this one.
 import type { Diagnostic } from '../diagnostic.ts';
-import { lexErrorRecord } from '../lexer/records.ts';
+import { checkError } from './record.ts';
 import type { Decl, Program } from '../parser/index.ts';
 
 // Names no function may take (RFC 0109 B5).
@@ -21,16 +21,16 @@ export function checkProgram(tree: Program, eof: number): Diagnostic | null {
     const { text, start, end } = decl.name;
     // A second declaration of a name, or a reserved name, is E0300 at the name (F6, B5).
     if (seen.has(text) || RESERVED.has(text)) {
-      found.push(lexErrorRecord({ code: 'E0300', start, end }));
+      found.push(checkError({ code: 'E0300', start, end }));
     }
     seen.add(text);
     if (text === 'main' && main === null) main = decl;
   }
   if (main === null) {
-    found.push(lexErrorRecord({ code: 'E0302', start: eof, end: eof }));
+    found.push(checkError({ code: 'E0302', start: eof, end: eof }));
   } else if (main.result !== null || (main.params !== null && main.params.length > 0)) {
     // main takes no parameters and has no result (M1).
-    found.push(lexErrorRecord({ code: 'E0200', start: main.name.start, end: main.name.end }));
+    found.push(checkError({ code: 'E0200', start: main.name.start, end: main.name.end }));
   }
   if (found.length === 0) return null;
   // Errors are reported in byte order, so the earliest one is the one returned.

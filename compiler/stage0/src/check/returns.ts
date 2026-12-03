@@ -4,17 +4,17 @@
 // the body span). A bare `ret` is always the last item of its block (parser/stmt.ts), so it counts as a
 // return here whether or not it has a value; its value is checked by calls.ts (F4).
 import type { Diagnostic } from '../diagnostic.ts';
-import { lexErrorRecord } from '../lexer/records.ts';
+import type { Stmt } from '../parser/ast.ts';
 import type { Program } from '../parser/index.ts';
-import type { Stmt } from '../parser/stmt.ts';
+import { checkError } from './record.ts';
 
 // Whether a block, given as its statements, returns (F3).
 export function returns(stmts: readonly Stmt[]): boolean {
   const last = stmts[stmts.length - 1];
   if (last === undefined) return false;
   if (last.kind === 'ret') return true;
-  if (last.kind === 'if' && last.otherwise !== null) {
-    return returns(last.then) && returns(last.otherwise);
+  if (last.kind === 'if' && last.elseBlock !== null) {
+    return returns(last.thenBlock.stmts) && returns(last.elseBlock.stmts);
   }
   return false;
 }
@@ -24,9 +24,9 @@ export function returns(stmts: readonly Stmt[]): boolean {
 export function checkReturns(tree: Program): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const decl of tree.decls) {
-    if (decl.result === null || returns(decl.stmts)) continue;
+    if (decl.result === null || returns(decl.body.stmts)) continue;
     // decl.body ends just after the closing }, so the brace is the byte before its end.
-    out.push(lexErrorRecord({ code: 'E0201', start: decl.body.end - 1, end: decl.body.end }));
+    out.push(checkError({ code: 'E0201', start: decl.body.end - 1, end: decl.body.end }));
   }
   return out;
 }

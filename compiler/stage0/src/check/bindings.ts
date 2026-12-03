@@ -6,7 +6,7 @@
 // A call's callee is resolved in calls.ts, against the function names; a function name used as a
 // value is not a binding, so it is E0301 here (F6).
 import type { Diagnostic } from '../diagnostic.ts';
-import { lexErrorRecord } from '../lexer/records.ts';
+import { checkError } from './record.ts';
 import type { Ty } from './ops.ts';
 
 // Names no binding or parameter may take (B5).
@@ -100,5 +100,5 @@ export class Scope {
 }
 
 function record(code: string, start: number, end: number): Diagnostic {
-  return lexErrorRecord({ code, start, end });
+  return checkError({ code, start, end });
 }

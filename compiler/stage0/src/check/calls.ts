@@ -4,9 +4,8 @@
 // statement only (T5, E0200 at the call); a callee that is not a function is unknown (E0301).
 // A function name used as a value is F6, and bindings.ts gives it.
 import type { Diagnostic } from '../diagnostic.ts';
-import { lexErrorRecord } from '../lexer/records.ts';
-import type { Decl } from '../parser/decl.ts';
-import type { Expr } from '../parser/expr.ts';
+import { checkError } from './record.ts';
+import type { Decl, Expr } from '../parser/ast.ts';
 import { paramType } from './bindings.ts';
 import type { Ty } from './ops.ts';
 
@@ -46,7 +45,7 @@ export function callType(
   out: Diagnostic[],
 ): Ty {
   const argTys = e.args.map(argType);
-  const callee = { start: e.start, end: e.start + e.callee.length };
+  const callee = { start: e.callee.start, end: e.callee.end };
   const sig = sigs.get(e.callee);
   if (sig === undefined) {
     out.push(record('E0301', callee.start, callee.end));
@@ -72,5 +71,5 @@ export function callType(
 }
 
 function record(code: string, start: number, end: number): Diagnostic {
-  return lexErrorRecord({ code, start, end });
+  return checkError({ code, start, end });
 }

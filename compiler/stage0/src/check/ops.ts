@@ -9,7 +9,7 @@
 // no type yet, and a text literal is ? (T3), so a text operand never reaches here. Upgrade path: the
 // Text RFC adds a case here, and RFC 0109 E3 says Text has no equality.
 import type { Diagnostic } from '../diagnostic.ts';
-import { lexErrorRecord } from '../lexer/records.ts';
+import { checkError } from './record.ts';
 
 // A type: Int, Bool, or ? for an unknown type after an error or for a name or call not yet typed.
 export type Ty = 'Int' | 'Bool' | '?';
@@ -38,7 +38,7 @@ export function binaryOp(op: string, l: Ty, r: Ty, opStart: number, opEnd: numbe
   else if (LOGIC.has(op)) ok = l === 'Bool' && r === 'Bool';
   else ok = l === r; // == and != on two Int, or two Bool
   if (ok) return { ty: resultOf(op), diag: null };
-  return { ty: '?', diag: lexErrorRecord({ code: 'E0200', start: opStart, end: opEnd }) };
+  return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }
 
 // E3: unary operator op on operand type t. `-` takes Int and `not` takes Bool. The error is at the
@@ -47,11 +47,11 @@ export function unaryOp(op: '-' | 'not', t: Ty, opStart: number, opEnd: number):
   if (t === '?') return { ty: '?', diag: null };
   const want: Ty = op === '-' ? 'Int' : 'Bool';
   if (t === want) return { ty: want, diag: null };
-  return { ty: '?', diag: lexErrorRecord({ code: 'E0200', start: opStart, end: opEnd }) };
+  return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }
 
 // E5: the condition of if or wh is Bool. An error is at the condition, start to end.
 export function conditionOp(t: Ty, start: number, end: number): Diagnostic | null {
   if (t === 'Bool' || t === '?') return null;
-  return lexErrorRecord({ code: 'E0200', start, end });
+  return checkError({ code: 'E0200', start, end });
 }

@@ -19,17 +19,14 @@
 //   E0200  ret value of the wrong type, or a value from a function with no result (F4), at the value;
 //          a bare ret in a function with a result (F4), at ret
 //
-// ponytail: the return analysis (F3, E0201) is in returns.ts, and the effect rules (F2, E0400) are not
-// checked anywhere yet. Ceiling: a call of an io function from a pure function is not reported. Upgrade
-// path: subtask 11 (effects.ts) adds its pass after this one.
+// The return analysis (F3, E0201) is in returns.ts, and the effect rules (F2, E0400) are in effects.ts.
 import type { Diagnostic } from '../diagnostic.ts';
-import { lexErrorRecord } from '../lexer/records.ts';
-import type { Expr } from '../parser/expr.ts';
+import type { Expr, Stmt } from '../parser/ast.ts';
 import type { Program } from '../parser/index.ts';
-import type { Stmt } from '../parser/stmt.ts';
 import { paramType, Scope } from './bindings.ts';
 import { callType, type Sigs, signatures } from './calls.ts';
 import { binaryOp, conditionOp, type Ty, unaryOp } from './ops.ts';
+import { checkError } from './record.ts';
 
 // The largest Int (RFC 0109 T1).
 const INT_MAX = 9223372036854775807n;
@@ -58,12 +55,12 @@ export function checkTypes(tree: Program): Diagnostic[] {
     // The parameters and the body share one frame (B4).
     sc.push();
     for (const p of decl.params ?? []) sc.declare(p.name, paramType(p.type.text), false, out);
-    walkStmts(decl.stmts, env);
+    walkStmts(decl.body.stmts, env);
     sc.pop();
     // An example sees no parameter or binding (EX2).
     for (const example of decl.examples) {
       sc.push();
-      typeOf(example, env);
+      typeOf(example.expr, env);
       sc.pop();
     }
   }
@@ -83,32 +80,31 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
       }
       case 'assign': {
         const ty = typeOf(s.value, env);
-        sc.assign(s.name, ty, s.value, out);
+        sc.assign(s.target, ty, s.value, out);
         break;
       }
       case 'put':
         putArg(s.value, env);
         break;
-      case 'call':
+      case 'call-stmt':
         // A call statement drops the result, so a function with no result is allowed here (T5).
-        if (s.call.kind === 'call') callType(s.call, env.sigs, (x) => typeOf(x, env), false, out);
-        else typeOf(s.call, env);
+        callType(s.call, env.sigs, (x) => typeOf(x, env), false, out);
         break;
       case 'if':
         checkCond(s.cond, env);
         sc.push();
-        walkStmts(s.then, env);
+        walkStmts(s.thenBlock.stmts, env);
         sc.pop();
-        if (s.otherwise !== null) {
+        if (s.elseBlock !== null) {
           sc.push();
-          walkStmts(s.otherwise, env);
+          walkStmts(s.elseBlock.stmts, env);
           sc.pop();
         }
         break;
       case 'wh':
         checkCond(s.cond, env);
         sc.push();
-        walkStmts(s.body, env);
+        walkStmts(s.body.stmts, env);
         sc.pop();
         break;
       case 'ret':
@@ -170,8 +166,6 @@ function typeOf(e: Expr, env: Env): Ty {
     case 'call':
       // A call in an expression has a value, so a function with no result is E0200 (T5).
       return callType(e, env.sigs, (x) => typeOf(x, env), true, env.out);
-    case 'group':
-      return typeOf(e.inner, env);
     case 'unary': {
       const r = unaryOp(e.op, typeOf(e.operand, env), e.start, e.start + e.op.length);
       if (r.diag !== null) env.out.push(r.diag);
@@ -180,7 +174,11 @@ function typeOf(e: Expr, env: Env): Ty {
     case 'binary': {
       const left = typeOf(e.left, env);
       const right = typeOf(e.right, env);
-      const r = binaryOp(e.op, left, right, e.opStart, e.opEnd);
+      // ponytail: the operator starts one byte after the left operand for a word operator (and, or),
+      // which canonical layout gives one space (RFC 0104 rule 4), and at the left operand's end otherwise.
+      // Ceiling: a word operator after `)` is off by one. Upgrade path: the parser keeps the operator span.
+      const opStart = e.left.end + (e.op === 'and' || e.op === 'or' ? 1 : 0);
+      const r = binaryOp(e.op, left, right, opStart, opStart + e.op.length);
       if (r.diag !== null) env.out.push(r.diag);
       return r.ty;
     }
@@ -188,5 +186,5 @@ function typeOf(e: Expr, env: Env): Ty {
 }
 
 function record(code: string, start: number, end: number): Diagnostic {
-  return lexErrorRecord({ code, start, end });
+  return checkError({ code, start, end });
 }

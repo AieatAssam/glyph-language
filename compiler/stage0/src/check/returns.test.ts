@@ -54,5 +54,6 @@ test('F3: a function with no result clause is never checked here', () => {
 });
 
 test('F3: a ret that is not the last item is a parse error, so it is not seen here', () => {
-  assert.deepEqual(errors('f(n Int)Int{ret 1 put 2}main io{}'), []);
+  const { tokens } = lex(Buffer.from('f(n Int)Int{ret 1 put 2}main io{}', 'utf8'));
+  assert.ok('error' in parse(tokens));
 });
