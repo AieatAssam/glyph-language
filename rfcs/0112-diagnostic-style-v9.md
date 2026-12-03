@@ -11,7 +11,7 @@ votes:
 
 Status: draft. Slug: diagnostic-style-v9. Class: language. Number assigned by the orchestrator.
 Depends on: RFC 0104 (accepted; the lexical codes E0001, E0002, E0005, E0006, the keyword code E0003, and rule 13, which stops at the first lexical error). RFC 0109 (accepted; trap line TR1, kept unchanged here).
-Amends: `spec/core/diagnostic.md` (Record, Order, Codes, Tests and Runtime traps); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
+Amends: `spec/core/diagnostic.md` (Record, Codes, Tests); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
 Adds: the command `glyphc explain`.
 
 ## Summary
@@ -22,13 +22,13 @@ This RFC does not change the trap line. The card's trap line is copied unchanged
 
 ## Motivation
 
-A model that repairs code reads the code, the span and the source bytes. The current record also writes `severity`, `message`, `file`, `line` and `column`. `severity` is always `error`. `line` and `column` follow from `span.start` and the bytes. `message` repeats the catalogue entry for the code. None of these is needed for the repair, and each costs tokens on every record. Counts are in Cost.
+A model that repairs code reads the code, the span and the source bytes. The current record also writes `severity`, `message`, `file`, `line` and `column`. None is needed for the repair, and each costs tokens on every record. Counts are in Cost.
 
 ## Design
 
 Normative. "Must" and "is" bind implementers.
 
-D1. A record is one line on standard error, in compact JSON with no spaces. Its keys are `code`, `span` and `fix`, in that order. `fix` is optional. No other key is written: `severity`, `message`, `file`, `line` and `column` are never written. Every record is an error.
+D1. A record is one line on standard error, in compact JSON with no spaces. Its keys are `code`, `span` and `fix`, in that order. `fix` is optional. No other key is written. Every record is an error. A program with no errors writes no record and exits with status 0.
 
 D2. `code` is `E` and four digits, as `spec/errors.json` spells it. No code is added, changed or retired here.
 
@@ -42,7 +42,9 @@ D6. Each entry in `spec/errors.json` is an object with the keys `code`, `message
 
 D7. `glyphc explain CODE` writes to standard output one line of compact JSON with the keys `code`, `message` and `meaning`, then `retired` if the entry has it, and exits with status 0. For a code with no entry it writes nothing to standard output and exits with status 1. It reads the catalogue built into the binary, so it works outside the repository.
 
-D8. `spec/core/diagnostic.md` is rewritten to D1 to D7. Its Runtime traps section is unchanged. `spec/card.md` gets the section in K1 in place of its `# Card: diagnostics` section.
+D8. `spec/core/diagnostic.md` changes in these sections only. Record is replaced by D1 to D4. In Codes, "a message template" becomes "a message". Tests is replaced by T1. Order, the lexical and syntax codes table and Runtime traps are unchanged. `spec/card.md` gets the section in K1 in place of its `# Card: diagnostics` section.
+
+T1. The Tests section of `spec/core/diagnostic.md` reads: "A compile-error test gives its expected records as JSON, one per line of `expect-errors`. The runner matches `code`, and `span` and `fix` where the expected record gives them, and ignores `message`. The node test `diag/v9-keys` checks exact key sets."
 
 K1. The diagnostics card section, in full:
 
@@ -60,25 +62,25 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 ## Alternatives
 
-- **Keep `message` in records.** Rejected. A repair needs the code, the span and the bytes. The catalogue gives each code its words once.
-- **Keep `file`, `line` and `column`.** Rejected. `file` is the one file on the command line. Line and column follow from `span.start` and the bytes.
-- **Keep `severity`.** Rejected. Every record is an error, so the key carries one value and tells a reader nothing.
+- **Keep `message`.** Rejected: the catalogue gives each code its words once.
+- **Keep `file`, `line` and `column`.** Rejected: `file` is the one file on the command line, and line and column follow from `span` and the bytes.
+- **Keep `severity`.** Rejected: every record is an error.
 
 ## Cost
 
 Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their trailing newline. Records are counted without one.
 
-- `spec/card.md`: 190 now; 223 under K1. Change +33. Cap 2,000.
-- `spec/core/diagnostic.md`: 502 now; 509 under D8. Change +7. Cap 12,000 for the whole core spec.
-- Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current core's shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72 (a sample built to that shape). Saving 39.
-- Record without a fix, `E0003`: 17 under D1. In the current core's shape: 43. Saving 26.
-- The `glyphc explain E0006` line is 30 tokens. It is read by a model on demand and is not in any record stream.
+- `spec/card.md`: 613 now (whole file). Its diagnostics section is 178 now and 211 under K1. Change +33. Cap 2,000 for the card.
+- `spec/core/diagnostic.md`: 886 now; 893 when rewritten as D8 says (counted on that text). Change +7. Cap 12,000 for the core spec.
+- Record with a fix (`E0006`, bytes 12 to 15): 33 under D1. In the current shape (`severity`, the catalogue `message`, and `file`, `line` and `column` in `span` and `fix.span`), 72 on a sample record. Saving 39.
+- Record without a fix (`E0003`, bytes 12 to 15): 17 under D1. In the current shape, 43. Saving 26.
+- The `glyphc explain E0006` line is 30 tokens. It is read on demand and is in no record stream.
 
 ## Test plan
 
-Test ids are `diag/v9-<name>`. Each `.test` file has a `--- meta` block with `id`, `rfc` (set by the orchestrator) and `kind`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
+Test ids are `diag/v9-<name>`. Each file is `conformance/diag/v9-<name>.test`, with a `--- meta` block of three lines: `id: diag/v9-<name>`, `rfc: 0112` and `kind: <kind>`. The `rfc` line is required and gives this RFC's number. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
 
-Compile-error tests (expected records, in JSON):
+Compile-error tests (expected records, in JSON, one per line of `expect-errors`):
 
 - `diag/v9-fix-present`: program `main io{put 007}`. Expected `{"code":"E0006","span":{"start":12,"end":15},"fix":{"span":{"start":12,"end":15},"replacement":"7"}}`.
 - `diag/v9-no-fix`: program `main io{let let=1}`. Expected `{"code":"E0003","span":{"start":12,"end":15}}`.
@@ -86,7 +88,7 @@ Compile-error tests (expected records, in JSON):
 
 Run test:
 
-- `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and LF; stderr empty; exit 0.
+- `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and one LF; stderr empty; exit 0.
 
 Gate checks (not `.test` files; the implementing PR adds them):
 
@@ -96,6 +98,6 @@ Gate checks (not `.test` files; the implementing PR adds them):
 
 ## Open questions
 
-1. **Owner ruling of 2026-11-20.** The ruling requires `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. A search of `governance/` did not find its text, so this RFC cannot check it against the ruling. The entry for `E0010` meets D6, and this RFC keeps `message` only in the catalogue, so the checker's target is the catalogue entry.
+1. **Owner ruling of 2026-11-20.** The ruling is cited as requiring `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. Its text is not in `governance/`. The `E0010` entry carries that wording and meets D6.
 2. **Multi-file builds.** There is no `file` key, so a build of several files would need one. Not decided here.
-3. **Runner.** D8 says the runner compares `code`, `span` and `fix` exactly. Gate `diag/v9-keys` checks it.
+3. **Runner.** `tools/check/conformance.py` matches expected keys as a subset, so it does not enforce exact key sets; `diag/v9-keys` does. Whether the runner changes is not decided here.
