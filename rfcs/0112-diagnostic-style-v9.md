@@ -9,7 +9,7 @@ votes:
 ---
 # RFC draft: Diagnostic style
 
-Status: draft. Slug: diagnostic-style-v9. Class: language. Number assigned by the orchestrator.
+Slug: diagnostic-style-v9. Class: language.
 Depends on: RFC 0104 (accepted; the lexical codes E0001, E0002, E0005, E0006, the keyword code E0003, and rule 13, which stops at the first lexical error). RFC 0109 (accepted; trap line TR1, kept unchanged here).
 Amends: `spec/core/diagnostic.md` (Record, Order, Codes, Tests and Runtime traps); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
 Adds: the command `glyphc explain`.
@@ -72,11 +72,11 @@ Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their t
 - `spec/core/diagnostic.md`: 502 now; 509 under D8. Change +7. Cap 12,000 for the whole core spec.
 - Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current core's shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72 (a sample built to that shape). Saving 39.
 - Record without a fix, `E0003`: 17 under D1. In the current core's shape: 43. Saving 26.
-- `glyphc explain E0006` output: 30 tokens. Not in any record stream.
+- The `glyphc explain E0006` line is 30 tokens. It is read by a model on demand and is not in any record stream.
 
 ## Test plan
 
-Files are `conformance/diag/v9-<name>.test`. Test ids are `diag/v9-<name>`. Each file has a `--- meta` block with `id: diag/v9-<name>`, `rfc: 0112` and `kind`, then `--- source` (the program, with no trailing LF). A `compile-error` test has `--- expect-errors`, one JSON record per line. A `run` test has `--- expect-stdout` and `--- expect-exit`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
+Test ids are `diag/v9-<name>`. Each test is the file `conformance/diag/v9-<name>.test`. Its `--- meta` block has `id: diag/v9-<name>`, `rfc: 0112` and `kind`. The implementer writes `rfc`; the publisher refuses a test without it. Then `--- source` holds the program, with no LF after its last character. A compile-error test has `--- expect-errors`, one JSON record per line. A run test has `--- expect-stdout`, the stdout with its final LF removed, and `--- expect-exit`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
 
 Compile-error tests (expected records, in JSON):
 
@@ -86,7 +86,7 @@ Compile-error tests (expected records, in JSON):
 
 Run test:
 
-- `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and LF; exit 0. Stderr must be empty, but the conformance runner does not check stderr for `run` tests; the implementing PR checks it by hand.
+- `diag/v9-clean`: program `main io{put 7}`. `--- expect-stdout` is `7`; `--- expect-exit` is `0`. Stderr is empty.
 
 Gate checks (not `.test` files; the implementing PR adds them):
 
@@ -96,6 +96,6 @@ Gate checks (not `.test` files; the implementing PR adds them):
 
 ## Open questions
 
-1. **Owner ruling of 2026-11-20.** The ruling requires `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. A search of `governance/` did not find its text, so this RFC cannot check it against the ruling. The entry for `E0010` meets D6, and this RFC keeps `message` only in the catalogue, so the checker's target is the catalogue entry.
+1. **Owner ruling of 2026-11-20.** The ruling is said to require `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. Its text is not in `governance/`, so this RFC cannot check it. The `E0010` entry meets D6 and is the checker's target.
 2. **Multi-file builds.** There is no `file` key, so a build of several files would need one. Not decided here.
-3. **Runner.** `tools/check/conformance.py` compares `code`, and `span` and `fix` by subset, so extra keys pass. Gate `diag/v9-keys` enforces the exact key sets.
+3. **Runner.** `tools/check/conformance.py` compares `span` and `fix` by subset, so extra keys in a record still pass. The gate `diag/v9-keys` is the only check of D1's key set.
