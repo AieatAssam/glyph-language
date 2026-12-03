@@ -1,0 +1,10 @@
+--- meta
+id: lex/v6-ident-mixed
+rfc: 0104
+kind: run
+--- source
+main io{let Ab9_z=5 put Ab9_z}
+--- expect-stdout
+5
+--- expect-exit
+0
