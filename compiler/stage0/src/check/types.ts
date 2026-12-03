@@ -160,6 +160,9 @@ function typeOf(e: Expr, env: Env): Ty {
     case 'text':
       env.out.push(record('E0200', e.start, e.end));
       return '?';
+    case 'group':
+      // Parentheses have no type of their own (T3: a text literal in parentheses is still outside put).
+      return typeOf(e.inner, env);
     case 'name':
       // B3 and T6: a name is typed by its binding, or is E0301 when none is in scope.
       return env.sc.resolve(e, env.out);

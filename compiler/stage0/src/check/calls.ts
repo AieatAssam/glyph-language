@@ -46,7 +46,7 @@ export function callType(
 ): Ty {
   const argTys = e.args.map(argType);
   const callee = { start: e.callee.start, end: e.callee.end };
-  const sig = sigs.get(e.callee);
+  const sig = sigs.get(e.callee.text);
   if (sig === undefined) {
     out.push(record('E0301', callee.start, callee.end));
     return '?';

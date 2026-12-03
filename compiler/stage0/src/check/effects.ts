@@ -69,6 +69,9 @@ function walkExpr(e: Expr, io: ReadonlySet<string>, out: Diagnostic[]): void {
     case 'unary':
       walkExpr(e.operand, io, out);
       break;
+    case 'group':
+      walkExpr(e.inner, io, out);
+      break;
     case 'binary':
       walkExpr(e.left, io, out);
       walkExpr(e.right, io, out);
