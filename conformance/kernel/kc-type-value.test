@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-type-value
+rfc: 0109
+kind: compile-error
+--- source
+main io{put Int}
+--- expect-errors
+{"code":"E0301","span":{"start":12,"end":15}}

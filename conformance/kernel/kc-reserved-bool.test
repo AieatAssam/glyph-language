@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-reserved-bool
+rfc: 0109
+kind: compile-error
+--- source
+main io{let Bool=1}
+--- expect-errors
+{"code":"E0300","span":{"start":12,"end":16}}

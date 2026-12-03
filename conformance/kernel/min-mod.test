@@ -1,0 +1,10 @@
+--- meta
+id: kernel/min-mod
+rfc: 0109
+kind: run
+--- source
+main io{let m=-9223372036854775807-1 put m%-1}
+--- expect-stdout
+0
+--- expect-exit
+0

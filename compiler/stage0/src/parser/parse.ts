@@ -13,6 +13,7 @@
 // ponytail: NEWLINE tokens are skipped here. The lexer ends a file with one, and LF is not a token
 // (RFC 0104 rule 3), so the grammar never sees it. Upgrade path: none needed.
 import { Kind, type Token } from '../lexer/token.ts';
+import { nameErr } from './errors.ts';
 
 export interface Ident {
   text: string;
@@ -26,7 +27,8 @@ export interface IntLit {
   end: number;
 }
 
-// NAME ( INT ). Its span runs from the callee to the closing parenthesis.
+// NAME ( INT ), or put INT (callee `put`, span from `put` to the integer). Its span runs from the
+// callee to the closing parenthesis or the integer.
 export interface Call {
   callee: Ident;
   arg: IntLit;
@@ -49,7 +51,7 @@ export interface Program {
 // A syntax error: the first token the grammar does not accept (RFC 0014 rule 13). Its span is that
 // token's span, or the end of the file when no token is left to read.
 export interface ParseError {
-  code: 'E0100';
+  code: 'E0100' | 'E0003';
   start: number;
   end: number;
 }
@@ -79,6 +81,11 @@ class Cursor {
     if (t !== undefined) return t;
     const last = this.tokens[this.tokens.length - 1];
     return last ?? { kind: Kind.EOF, start: 0, end: 0 };
+  }
+
+  // The token n places after the next one, or the token peek gives when the stream is shorter.
+  peekAt(n: number): Token {
+    return this.tokens[this.pos + n] ?? this.peek();
   }
 
   next(): Token {
@@ -112,6 +119,18 @@ function put(c: Cursor): Call {
   };
 }
 
+// put INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
+function putCall(c: Cursor): Call {
+  const kw = c.expect(Kind.KW_PUT);
+  const argTok = c.expect(Kind.INT);
+  return {
+    callee: { text: 'put', start: kw.start, end: kw.end },
+    arg: { text: argTok.text ?? '', start: argTok.start, end: argTok.end },
+    start: kw.start,
+    end: argTok.end,
+  };
+}
+
 function fnDecl(c: Cursor): FnDecl {
   const name = ident(c);
   c.expect(Kind.KW_IO);
@@ -123,11 +142,27 @@ function fnDecl(c: Cursor): FnDecl {
   return { name, body, start: name.start, end: close.end };
 }
 
+// NAME io { put INT } (RFC 0104). The body is one put, or empty. Same ponytail as fnDecl: no other
+// statement yet, except the G3 check on a `let` or `var` name (see the note at the top).
+function mainDecl(c: Cursor): FnDecl {
+  const name = ident(c);
+  c.expect(Kind.KW_IO);
+  c.expect(Kind.LBRACE);
+  const first = c.peek();
+  if (first.kind === Kind.KW_LET || first.kind === Kind.KW_VAR) {
+    const bound = c.peekAt(1);
+    if (bound.kind !== Kind.IDENT) throw new Stop(nameErr(bound));
+  }
+  const body = c.peek().kind === Kind.RBRACE ? null : putCall(c);
+  const close = c.expect(Kind.RBRACE);
+  return { name, body, start: name.start, end: close.end };
+}
+
 // Parses a token list from lex(). Nothing may follow the function but EOF.
 export function parse(tokens: readonly Token[]): ParseResult {
   const c = new Cursor(tokens);
   try {
-    const fn = fnDecl(c);
+    const fn = c.peek().kind === Kind.KW_FN ? fnDecl(c) : mainDecl(c);
     const extra = c.peek();
     if (extra.kind !== Kind.EOF) {
       return { error: { code: 'E0100', start: extra.start, end: extra.end } };
