@@ -2,22 +2,42 @@
 // lexical or syntax error gets one JSON Lines record, for the first error, and check exits 1
 // (main.ts).
 //
-// ponytail: only lexical and syntax errors get a record. Ceiling: a source that parses gets no record
-// here, so main.ts falls through to cli.ts and its "no front end yet". Upgrade path: the checker
-// RFC adds its records after this step, one error kind at a time.
+// ponytail: lexical, syntax, program-pass (check/program.ts) errors, and the types, return and effect
+// passes (check/types.ts, returns.ts, effects.ts) get a record. Ceiling: the record is the first error
+// only, and the passes run on the whole tree, so a later pass's error earlier in the file wins by
+// position. Upgrade path: RFC 0109 fixes the order of passes; then this file follows it.
 import type { Buffer } from 'node:buffer';
 import { toJsonLine, type Diagnostic } from './diagnostic.ts';
+import { checkEffects } from './check/effects.ts';
+import { checkProgram } from './check/program.ts';
+import { checkReturns } from './check/returns.ts';
+import { checkTypes } from './check/types.ts';
 import { lex } from './lexer/index.ts';
 import { parse } from './parser/index.ts';
 
-// Returns the record line for the first lexical or syntax error in buf, or null when buf parses.
+// Returns the record line for the first lexical, syntax or checker error in buf, or null when buf
+// passes. The program pass (RFC 0109 F6, B5, M1) runs first, on the parser's declarations after a
+// clean parse (C0). The types, return and effect passes run after it, and the earliest of their
+// errors by position is the one returned.
 export function checkRecord(buf: Buffer): string | null {
   const lexed = lexRecord(buf);
   if (lexed !== null) return lexed;
   const { tokens } = lex(buf);
   const parsed = parse(tokens);
-  if (!('error' in parsed)) return null;
-  return toJsonLine({ code: parsed.error.code, span: { start: parsed.error.start, end: parsed.error.end } });
+  if (!('tree' in parsed)) {
+    return toJsonLine({ code: parsed.error.code, span: { start: parsed.error.start, end: parsed.error.end } });
+  }
+  const eof = tokens[tokens.length - 1].start;
+  const program = checkProgram(parsed.tree, eof);
+  if (program !== null) return toJsonLine(program);
+  const found: Diagnostic[] = [
+    ...checkTypes(parsed.tree),
+    ...checkReturns(parsed.tree),
+    ...checkEffects(parsed.tree.decls),
+  ];
+  if (found.length === 0) return null;
+  found.sort((a, b) => a.span.start - b.span.start);
+  return toJsonLine(found[0]);
 }
 
 // Returns the record line for the first lexical error in buf, or null when buf lexes.

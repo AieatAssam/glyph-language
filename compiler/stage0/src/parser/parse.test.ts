@@ -20,7 +20,7 @@ test('the walking-skeleton program parses to one function whose body is one put 
       fn: {
         name: { text: 'main', start: 0, end: 4 },
         body: {
-          callee: { text: 'print', start: 8, end: 11 },
+          callee: { text: 'put', start: 8, end: 11 },
           arg: { text: '1', start: 12, end: 13 },
           start: 8,
           end: 13,

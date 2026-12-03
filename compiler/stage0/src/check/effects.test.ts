@@ -1,0 +1,80 @@
+// Tests for effects (RFC 0109 F2; subtask 11). The trees are built by hand from parser/ast.ts, so the
+// test does not depend on the parser's output shape. The conformance rows (kc-effect, kc-effect-call)
+// are the files under conformance/kernel/.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Block, Decl, Expr, Ident, Stmt } from '../parser/ast.ts';
+import { checkEffects } from './effects.ts';
+
+const id = (text: string, start: number): Ident => ({ kind: 'ident', text, start, end: start + text.length });
+const int = (text: string, start: number): Expr => ({ kind: 'int', text, start, end: start + text.length });
+const bool = (start: number): Expr => ({ kind: 'bool', value: true, start, end: start + 4 });
+const block = (stmts: Stmt[], start: number, end: number): Block => ({ kind: 'block', stmts, start, end });
+const call = (callee: Ident, start: number, end: number): Expr => ({ kind: 'call', callee, args: [], start, end });
+
+// A declaration with a block body. io is the span of the mark, or null when there is no mark.
+function decl(name: Ident, io: boolean, body: Block): Decl {
+  return {
+    kind: 'decl',
+    name,
+    params: null,
+    result: null,
+    io: io ? { start: name.end + 1, end: name.end + 3 } : null,
+    body,
+    examples: [],
+    start: name.start,
+    end: body.end,
+  };
+}
+
+// The codes and spans of checkEffects for a list of declarations, in order.
+function errors(decls: Decl[]): { code: string; start: number; end: number }[] {
+  return checkEffects(decls).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
+}
+
+test('kc-effect: put in a function without io is E0400 at the put keyword (F2)', () => {
+  // f{put 1}: put at bytes 2 to 5.
+  const f = decl(id('f', 0), false, block([{ kind: 'put', value: int('1', 6), start: 2, end: 7 }], 1, 8));
+  assert.deepEqual(errors([f]), [{ code: 'E0400', start: 2, end: 5 }]);
+});
+
+test('kc-effect-call: a call to an io function from a function without io is E0400 at the callee (F2)', () => {
+  // g io{}f{g()}: the call g() has its callee g at bytes 8 to 9.
+  const g = decl(id('g', 0), true, block([], 4, 6));
+  const f = decl(id('f', 6), false, block([{ kind: 'call-stmt', call: call(id('g', 8), 8, 11), start: 8, end: 11 }], 7, 12));
+  assert.deepEqual(errors([g, f]), [{ code: 'E0400', start: 8, end: 9 }]);
+});
+
+test('F2: a function with io may put and call io functions', () => {
+  const g = decl(id('g', 0), true, block([], 4, 6));
+  const main = decl(id('main', 6), true, block([
+    { kind: 'put', value: int('1', 17), start: 13, end: 18 },
+    { kind: 'call-stmt', call: call(id('g', 19), 19, 22), start: 19, end: 22 },
+  ], 11, 23));
+  assert.deepEqual(errors([g, main]), []);
+});
+
+test('F2: a call to a function without io from a function without io is fine', () => {
+  const f = decl(id('f', 0), false, block([], 1, 3));
+  const h = decl(id('h', 4), false, block([{ kind: 'call-stmt', call: call(id('f', 6), 6, 9), start: 6, end: 9 }], 5, 10));
+  assert.deepEqual(errors([f, h]), []);
+});
+
+test('F2: put inside an if in a function without io is still E0400, at the put', () => {
+  // f{if true{put 1}}: put at bytes 10 to 13.
+  const thenBlock = block([{ kind: 'put', value: int('1', 14), start: 10, end: 15 }], 9, 16);
+  const f = decl(id('f', 0), false, block([{ kind: 'if', cond: bool(5), thenBlock, elseBlock: null, start: 2, end: 16 }], 1, 17));
+  assert.deepEqual(errors([f]), [{ code: 'E0400', start: 10, end: 13 }]);
+});
+
+test('F2: put of a call to an io function is two E0400 records, in source order', () => {
+  // g io{}f{put g()}: put at bytes 8 to 11, callee g at bytes 12 to 13.
+  const g = decl(id('g', 0), true, block([], 4, 6));
+  const f = decl(id('f', 6), false, block([
+    { kind: 'put', value: call(id('g', 12), 12, 15), start: 8, end: 15 },
+  ], 7, 16));
+  assert.deepEqual(errors([g, f]), [
+    { code: 'E0400', start: 8, end: 11 },
+    { code: 'E0400', start: 12, end: 13 },
+  ]);
+});

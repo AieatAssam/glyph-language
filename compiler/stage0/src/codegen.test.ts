@@ -31,6 +31,12 @@ test('main io{put 1} prints 1 and a newline, with status 0 and no stderr', async
   assert.equal(r.exitCode, 0);
 });
 
+test('main io{put 1} (RFC 0104 form) prints 1 and a newline, with status 0', async () => {
+  const r = await run(wasmOf('main io{put 1}'));
+  assert.equal(r.stdout, '1\n');
+  assert.equal(r.exitCode, 0);
+});
+
 test('the largest Int prints in full, and 0 prints as 0', async () => {
   assert.equal((await run(wasmOf('main io{put 9223372036854775807}'))).stdout, '9223372036854775807\n');
   assert.equal((await run(wasmOf('main io{put 0}'))).stdout, '0\n');

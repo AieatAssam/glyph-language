@@ -19,13 +19,14 @@ function parsed(text: string) {
 function sexp(e: Expr): string {
   switch (e.kind) {
     case 'int':
-    case 'bool':
     case 'name':
       return e.text;
+    case 'bool':
+      return e.value ? 'true' : 'false';
     case 'text':
       return `"${e.text}"`;
     case 'call':
-      return `${e.callee}(${e.args.map(sexp).join(', ')})`;
+      return `${e.callee.text}(${e.args.map(sexp).join(', ')})`;
     case 'unary':
       return `(${e.op} ${sexp(e.operand)})`;
     case 'binary':

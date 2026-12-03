@@ -1,7 +1,7 @@
 // AST node types for the kernel (RFC 0109 Design; RFC 0104 grammar). Types and one const list
 // only: no logic and no import. Every node has a span: byte offsets, start inclusive, end
 // exclusive. Each node's `kind` is unique across the union, so a switch on `kind` covers it.
-// parser/decl.ts and parser/expr.ts keep their own shapes until a later subtask moves them here.
+// The parser (parser/decl.ts, expr.ts, stmt.ts) builds these trees, so the checker passes read the same shapes.
 
 export interface Span {
   start: number;
@@ -136,17 +136,23 @@ export interface BinaryExpr extends Span {
   right: Expr;
 }
 
-export type Expr = IntLit | BoolLit | TextLit | NameExpr | CallExpr | UnaryExpr | BinaryExpr;
+// `( expr )`. The span is the parentheses', so an error on the group points at them (RFC 0104 grouping).
+export interface GroupExpr extends Span {
+  kind: 'group';
+  inner: Expr;
+}
+
+export type Expr = IntLit | BoolLit | TextLit | NameExpr | CallExpr | UnaryExpr | BinaryExpr | GroupExpr;
 
 export type Node = Decl | Param | Ident | Example | Block | Stmt | Expr;
 
 export type NodeKind = Node['kind'];
 
-// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty.
+// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty-one.
 export const NODE_KINDS = [
   'decl', 'param', 'ident', 'example', 'block',
   'let', 'var', 'assign', 'call-stmt', 'put', 'if', 'wh', 'ret',
-  'int', 'bool', 'text', 'name', 'call', 'unary', 'binary',
+  'int', 'bool', 'text', 'name', 'call', 'unary', 'binary', 'group',
 ] as const;
 
 // Fails to type-check if a kind in NodeKind is missing from NODE_KINDS (run by tsc, not by node).

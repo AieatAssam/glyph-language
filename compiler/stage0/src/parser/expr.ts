@@ -1,45 +1,48 @@
 // Expressions (RFC 0104 grammar: expr, and_expr, cmp_expr, add_expr, mul_expr, unary, primary;
-// G6, G8). parseExpr reads one expression that starts at tokens[at] and gives its tree, its span
-// and the index of the token after it. Each grammar level is one function, so the precedence is
+// G6, G8). parseExpr reads one expression that starts at tokens[at] and gives its tree (ast.ts), its
+// span and the index of the token after it. Each grammar level is one function, so the precedence is
 // the grammar's: `or` binds loosest, then `and`, then one comparison, then + and -, then * / %, then
 // unary operators and primaries.
 //
 // A keyword in expression position is not a primary, so it is E0100 at that keyword (G8). So is any
 // other token the grammar does not accept there: a binary operator, `)`, or end of file.
 import { Kind, type Token } from '../lexer/token.ts';
+import type { BinaryOp, Expr, Ident } from './ast.ts';
 import type { ParseError } from './decl.ts';
 
-export type Expr =
-  | { kind: 'int' | 'text' | 'bool' | 'name'; text: string; start: number; end: number }
-  | { kind: 'call'; callee: string; args: Expr[]; start: number; end: number }
-  | { kind: 'unary'; op: '-' | 'not'; operand: Expr; start: number; end: number }
-  | { kind: 'binary'; op: string; left: Expr; right: Expr; start: number; end: number }
-  | { kind: 'group'; inner: Expr; start: number; end: number };
+export type { Expr } from './ast.ts';
 
 export type ExprResult = { span: { start: number; end: number }; next: number; expr: Expr } | ParseError;
 
 type Toks = readonly Token[];
 type Step = { expr: Expr; next: number } | ParseError;
 
-const OR: ReadonlyMap<number, string> = new Map([[Kind.KW_OR, 'or']]);
-const AND: ReadonlyMap<number, string> = new Map([[Kind.KW_AND, 'and']]);
-const CMP: ReadonlyMap<number, string> = new Map([
+const OR: ReadonlyMap<number, BinaryOp> = new Map([[Kind.KW_OR, 'or' as BinaryOp]]);
+const AND: ReadonlyMap<number, BinaryOp> = new Map([[Kind.KW_AND, 'and' as BinaryOp]]);
+const CMP: ReadonlyMap<number, BinaryOp> = new Map<number, BinaryOp>([
   [Kind.EQ, '=='], [Kind.NE, '!='], [Kind.LT, '<'], [Kind.LE, '<='], [Kind.GT, '>'], [Kind.GE, '>='],
 ]);
-const ADD: ReadonlyMap<number, string> = new Map([[Kind.PLUS, '+'], [Kind.MINUS, '-']]);
-const MUL: ReadonlyMap<number, string> = new Map([[Kind.STAR, '*'], [Kind.SLASH, '/'], [Kind.PERCENT, '%']]);
+const ADD: ReadonlyMap<number, BinaryOp> = new Map<number, BinaryOp>([[Kind.PLUS, '+'], [Kind.MINUS, '-']]);
+const MUL: ReadonlyMap<number, BinaryOp> = new Map<number, BinaryOp>([
+  [Kind.STAR, '*'], [Kind.SLASH, '/'], [Kind.PERCENT, '%'],
+]);
 
 function errAt(t: Token): ParseError {
   return { code: 'E0100', start: t.start, end: t.end };
 }
 
-function binary(op: string, left: Expr, right: Expr): Expr {
+function binary(op: BinaryOp, left: Expr, right: Expr): Expr {
   return { kind: 'binary', op, left, right, start: left.start, end: right.end };
 }
 
 // Reads operand { op operand }, where op is one of the operators in ops. Each operator is
 // left-associative.
-function leftAssoc(tokens: Toks, at: number, ops: ReadonlyMap<number, string>, operand: (t: Toks, a: number) => Step): Step {
+function leftAssoc(
+  tokens: Toks,
+  at: number,
+  ops: ReadonlyMap<number, BinaryOp>,
+  operand: (t: Toks, a: number) => Step,
+): Step {
   const first = operand(tokens, at);
   if ('code' in first) return first;
   let left = first.expr;
@@ -103,13 +106,12 @@ function primary(tokens: Toks, at: number): Step {
   const t = tokens[at];
   switch (t.kind) {
     case Kind.INT:
-    case Kind.TEXT: {
-      const kind = t.kind === Kind.INT ? 'int' : 'text';
-      return { expr: { kind, text: t.text ?? '', start: t.start, end: t.end }, next: at + 1 };
-    }
+      return { expr: { kind: 'int', text: t.text ?? '', start: t.start, end: t.end }, next: at + 1 };
+    case Kind.TEXT:
+      return { expr: { kind: 'text', text: t.text ?? '', start: t.start, end: t.end }, next: at + 1 };
     case Kind.KW_TRUE:
     case Kind.KW_FALSE:
-      return { expr: { kind: 'bool', text: t.kind === Kind.KW_TRUE ? 'true' : 'false', start: t.start, end: t.end }, next: at + 1 };
+      return { expr: { kind: 'bool', value: t.kind === Kind.KW_TRUE, start: t.start, end: t.end }, next: at + 1 };
     case Kind.IDENT:
       return identOrCall(tokens, at);
     case Kind.LPAREN:
@@ -123,8 +125,9 @@ function primary(tokens: Toks, at: number): Step {
 // IDENT, or IDENT "(" [ args ] ")". args = expr { "," expr }.
 function identOrCall(tokens: Toks, at: number): Step {
   const name = tokens[at];
+  const ident: Ident = { kind: 'ident', text: name.text ?? '', start: name.start, end: name.end };
   if (tokens[at + 1].kind !== Kind.LPAREN) {
-    return { expr: { kind: 'name', text: name.text ?? '', start: name.start, end: name.end }, next: at + 1 };
+    return { expr: { kind: 'name', text: ident.text, start: name.start, end: name.end }, next: at + 1 };
   }
   const args: Expr[] = [];
   let i = at + 2;
@@ -139,7 +142,7 @@ function identOrCall(tokens: Toks, at: number): Step {
     }
   }
   if (tokens[i].kind !== Kind.RPAREN) return errAt(tokens[i]);
-  const expr: Expr = { kind: 'call', callee: name.text ?? '', args, start: name.start, end: tokens[i].end };
+  const expr: Expr = { kind: 'call', callee: ident, args, start: name.start, end: tokens[i].end };
   return { expr, next: i + 1 };
 }
 

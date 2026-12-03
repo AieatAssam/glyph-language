@@ -1,8 +1,9 @@
 // Lexer entry point (RFC 0014 rules 1 to 16). lex(buf) turns a source file into tokens.
 //
-// The whole-file byte check runs first (subtask 1). The scan then loops over skipTrivia, which
-// passes the line ends, and over one scanner per token kind. Line ends and tokens go to the NEWLINE
-// stage (subtask 8), which decides where NEWLINE and EOF go.
+// The whole-file byte check runs first (subtask 1). The scan then loops over the gaps and over one
+// scanner per token kind. Each gap is checked by gap.ts (RFC 0104 rules 2 to 4): a line feed or any
+// other non-canonical layout is an error there, so no line end ever reaches the NEWLINE stage. The
+// NEWLINE stage only makes the final NEWLINE and EOF.
 //
 // Error choice. The byte check and the scanners run separately, and the scan stops at the first
 // byte error, so no scanner step starts past it. When both report an error, the scanner error wins
