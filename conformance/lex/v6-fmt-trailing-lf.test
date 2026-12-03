@@ -1,0 +1,9 @@
+--- meta
+id: lex/v6-fmt-trailing-lf
+rfc: 0104
+kind: compile-error
+source-escapes: hex
+--- source
+main io{}\x0A
+--- expect-errors
+{"code":"E0002","span":{"start":9,"end":10},"fix":{"span":{"start":9,"end":10},"replacement":""}}

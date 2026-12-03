@@ -2,7 +2,8 @@
 
 Container format: a header line `--- NAME` starts each section. `meta` holds `key: value` lines
 (id, kind). Section bodies are the lines between headers joined with newlines; the source is
-written to main.gl with one trailing newline.
+written to main.gl as is, with no newline added after its last line (RFC 0104 rule 4 makes a
+trailing LF an error; a test that wants one ends its source with `\\x0A` under `source-escapes: hex`).
 
 Kinds and pass conditions:
   run            compiles, runs under the execution caps, stdout and exit match expect-stdout, expect-exit
@@ -93,6 +94,27 @@ def parse_test(text):
         if need not in sections:
             raise ValueError("%s test lacks --- %s" % (kind, need))
     return {"meta": meta, "kind": kind, "sections": sections}
+
+
+def read_test(path):
+    """Parse a .test file read as bytes: text mode would turn CR LF into LF and lose the CR."""
+    return parse_test(Path(path).read_bytes().decode("utf-8"))
+
+
+_ESC = re.compile(rb"\\(x[0-9A-Fa-f]{2}|\\)")
+
+
+def source_bytes(test) -> bytes:
+    """The bytes written to main.gl: the source section, with no LF added at the end.
+
+    With `source-escapes: hex` in the meta block, `\\xHH` in the source stands for the byte HH and
+    `\\\\` for one backslash, so a test can hold a CR (`\\x0D`), a tab, a BOM or invalid UTF-8
+    that an agent cannot type into a file. Without the key the source is taken as written.
+    """
+    raw = test["sections"]["source"].encode("utf-8")
+    if test["meta"].get("source-escapes") == "hex":
+        raw = _ESC.sub(lambda m: b"\\" if m.group(1) == b"\\" else bytes([int(m.group(1)[1:], 16)]), raw)
+    return raw
 
 
 def discover(repo):
@@ -200,17 +222,17 @@ def run_one(repo, path, work, caps, host):
            "src": None, "stdin": "", "wasm_stdout": None, "wasm_exit": None,
            "wasm_trap": None}
     try:
-        test = parse_test(path.read_bytes().decode("utf-8"))  # keep CR bytes: no universal newlines
+        test = read_test(path)
     except (ValueError, OSError) as e:
         rec["detail"] = "malformed: %s" % e
         return rec
     kind, sec = test["kind"], test["sections"]
     rec["id"], rec["kind"] = test["meta"]["id"], kind
-    body = sec["source"]
-    rec["source"] = body + "\n"
+    raw = source_bytes(test)
+    rec["source"] = raw.decode("utf-8", errors="replace")
     work.mkdir(parents=True, exist_ok=True)
     src = work / "main.gl"
-    src.write_bytes(rec["source"].encode("utf-8"))
+    src.write_bytes(raw)
     wasm, wasm2 = work / "out.wasm", work / "out2.wasm"
 
     try:
@@ -276,7 +298,7 @@ def run_one(repo, path, work, caps, host):
             if not fixable:
                 rec["detail"] = "no error with a fix"
                 return rec
-            fixed = apply_fix(rec["source"].encode("utf-8"), fixable[0]["fix"])
+            fixed = apply_fix(raw, fixable[0]["fix"])
             fixed_path = work / "fixed.gl"
             fixed_path.write_bytes(fixed)
             rc2, _, _ = _glyphc(repo, ["check", str(fixed_path)], work)

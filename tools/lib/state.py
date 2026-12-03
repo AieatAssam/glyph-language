@@ -69,6 +69,13 @@ def apply_event(st: dict, ev: dict) -> dict:
             "status": "open", "head_sha": data.get("head_sha"), "reviews": [],
             "subtask_failures": {}, "subtask": data.get("subtask"),
         }
+    elif t == "rfc_revised" and rk is not None:
+        # A designer's revision is new text: refusals counted against the old text must not keep the subtask
+        # escalated forever (run 46239434082: 0011:6, 0104:13, 0109:4 and 0112:3 sat at the limit, so the planner
+        # assigned no implementer and nothing could publish to clear them).
+        for key in [k for k in st.get("noops", {}) if k.startswith(f"{rk}:")]:
+            st["noops"].pop(key, None)
+            st.get("noop_pr", {}).pop(key, None)
     elif t == "pr_updated" and pr is not None:
         if data.get("head_sha"):
             pr["head_sha"] = data["head_sha"]
@@ -88,9 +95,12 @@ def apply_event(st: dict, ev: dict) -> dict:
     elif t == "pr_closed" and pr is not None:
         pr["status"] = "closed"
     elif t == "subtask_noop" and rk is not None and data.get("subtask") is not None and (
-            not data.get("refused") or any("changed lines" in str(r) for r in data["refused"])):
+            not data.get("refused") or any("changed lines" in str(r) or "no files to change" in str(r)
+                                           for r in data["refused"])):
         # A refusal for some other reason (bad path, malformed output) did not count: it may be a fluke. A refusal
         # for size does count: the subtask is too big as written, and only escalation makes the planner split it.
+        # "no files to change" counts too: the same subtask came back empty six times in run 46451705217 and the
+        # planner kept handing it out.
         key = f"{rk}:{int(data['subtask'])}"
         st.setdefault("noops", {})[key] = st.get("noops", {}).get(key, 0) + 1
         if data.get("pr"):

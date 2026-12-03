@@ -45,6 +45,7 @@ TOY = {"slug": "toy-print", "title": "Toy print", "class": "language"}
 # title or slug matches its pattern. Keyword matching is a deliberate shortcut.
 CHECKLIST = (
     ("integers-booleans-bytes", r"\b(kernel|integer|bool|byte)"),
+    ("input", r"\b(input|stdin)"),  # every benchmark task reads standard input; nothing else is usable without it
     ("text", r"\b(text|string)"),
     ("arrays-buffers", r"\b(array|buffer)"),
     ("records-variants", r"\b(record|variant|union|match)"),
@@ -202,6 +203,20 @@ def user_sections(text: str) -> str:
 def rfc_block(repo, num: str, rfc: dict) -> str:
     return (f"### RFC {num}: {rfc.get('title')} (slug {rfc.get('slug')}, class {rfc.get('class')}, "
             f"status {rfc.get('status')})\n\n{rfc_text(repo, num, rfc)}\n")
+
+
+def owner_briefs(repo) -> list[dict]:
+    """governance/BRIEFS.yml: RFCs the owner asks for by name. Evidence and a question, never a design."""
+    text = repo.read("governance/BRIEFS.yml")
+    if not text:
+        return []
+    doc = yaml.safe_load(text) or {}
+    return [b for b in (doc.get("briefs") or []) if isinstance(b, dict) and b.get("slug") and b.get("title")]
+
+
+def unbuilt(rfcs: dict) -> list[str]:
+    """Accepted RFCs with no implementation merged yet."""
+    return [n for n in by_num(rfcs) if rfcs[n]["status"] in ("accepted", "implementing")]
 
 
 def findings_text(repo) -> str:
@@ -369,6 +384,43 @@ def plan_design(ctx) -> list[Asg]:
     elif TOY["slug"] not in slugs and designers and can(designers[0]) and free(designers[0]):
         open_rfc(designers[0], TOY, "Milestone M1 dry run: write the smallest RFC that a scripted toy language can implement.")
 
+    # Owner briefs: an RFC the owner asks for by name, with the evidence. Exempt from the backlog
+    # pause below, because a brief usually amends an accepted RFC before it is built, which is the
+    # cheap moment. A brief is dropped after brief_max_attempts rejections: the vote stands.
+    if live and not founding_pending:
+        max_live = int(rules.get("brief_max_open", 2))
+        max_tries = int(rules.get("brief_max_attempts", 3))
+        briefs = owner_briefs(repo)
+        fams = {b["slug"] for b in briefs}
+        live_briefs = sum(1 for r in rfcs.values() if _base(r["slug"]) in fams and r["status"] in ("discussion", "voting"))
+        for k, b in enumerate(briefs):
+            if live_briefs >= max_live:
+                break
+            tries = [n for n in by_num(rfcs) if _base(rfcs[n]["slug"]) == b["slug"]]
+            if any(rfcs[n]["status"] not in DEAD for n in tries):
+                continue  # open, accepted or built
+            rejected = [n for n in tries if rfcs[n]["status"] == "rejected"]
+            if len(rejected) >= max_tries or any(rfcs[n]["status"] in ("withdrawn", "superseded") for n in tries):
+                continue
+            spec = {"slug": b["slug"] if not tries else f"{b['slug']}-v{len(tries) + 1}",
+                    "title": b["title"], "class": b.get("class", "language")}
+            why = ("Owner brief. The owner supplies evidence and a question; the design and the vote are the "
+                   "team's. Make this one decision and nothing else.\n\n" + str(b.get("brief", "")).strip())
+            if b.get("amends"):
+                why += "\n\nAmends: " + ", ".join(f"RFC {a}" for a in b["amends"]) + ". Name them in the RFC."
+            if rejected:
+                last = rfcs[rejected[-1]]
+                objections = "\n".join(f"- {a} ({v['vote']}): {v.get('rationale', '')}"
+                                       for a, v in sorted(last.get("votes", {}).items()) if v["vote"] != "approve")
+                why += (f"\n\nAttempt {len(tries) + 1} of {max_tries}. RFC {rejected[-1]} was rejected. Keep what "
+                        f"voters accepted and fix every objection:\n{objections or '- (none recorded)'}")
+            for j in range(len(designers)):
+                d = designers[(k + j) % len(designers)]
+                if can(d) and d not in out:
+                    open_rfc(d, spec, why)
+                    live_briefs += 1
+                    break
+
     for d, items in opened.items():
         body = "\n\n---\n\n".join(
             f"Open a new RFC: title `{s['title']}`, slug `{s['slug']}`, class `{s['class']}`.\n"
@@ -379,7 +431,11 @@ def plan_design(ctx) -> list[Asg]:
     any_open = any(rfcs[n]["status"] in ("discussion", "voting") for n in rfcs) or bool(opened)
     # Nothing new until the founding RFCs are accepted and a compiler is on main to try ideas against
     # (spec/grammar.peg arrives with the first implementation merge).
-    if live and not any_open and not founding_pending and repo.read("spec/grammar.peg") is not None:
+    # Nor while accepted RFCs wait to be built: 98 RFCs were decided in the first week against a
+    # compiler that ran one program, and most were rejected for leaning on text that did not exist.
+    backlog_full = len(unbuilt(rfcs)) >= int(rules.get("max_unbuilt_rfcs", 4))
+    if (live and not any_open and not founding_pending and not backlog_full
+            and repo.read("spec/grammar.peg") is not None):
         for i, d in enumerate(designers):
             if free(d) and can(d):
                 out[d] = Asg(d, "design", "propose", (
@@ -452,6 +508,26 @@ def gate_failures(events, pr: dict) -> list[str]:
     rules = {k: v for k, v in ((check or {}).get("data", {}).get("rules") or {}).items() if str(k).isdigit()}
     return [f"- rule {k}: {v.get('detail') or 'failed'}" for k, v in sorted(rules.items(), key=lambda kv: int(kv[0]))
             if isinstance(v, dict) and not v.get("ok") and k != "14"]
+
+
+def retired_notes(repo, branch, rfcs, failing) -> list[str]:
+    """Rule-5 failures whose test names a superseded RFC: retired, so the PR itself deletes or rewrites them.
+
+    Implementers read RFC and plan text saying "the owner retires it" and stalled for runs;
+    governance/RULES.md rule 8 says the successor's PR does it, and the gate allows that.
+    """
+    ids = re.findall(r"FAIL ([^:;\s]+):", "\n".join(ln for ln in failing if ln.startswith("- rule 5:")))
+    out = []
+    for t in ids:
+        m = re.search(r"^rfc:\s*(\S+)", (repo.read_ref(branch, f"conformance/{t}.test") if branch else None)
+                      or repo.read(f"conformance/{t}.test") or "", re.M)
+        if m and (rfcs.get(m.group(1)) or {}).get("status") == "superseded":
+            out.append(f"- `conformance/{t}.test` (rfc {m.group(1)}, superseded) is retired under governance/RULES.md "
+                       "rule 8: delete or rewrite it in this PR; the gate allows it. This is not an owner task.")
+    if ids:
+        out.append("- The gate runs main's `tools/`, not your checkout's copy: the runner writes each test's source "
+                   "as is, with no LF added. A test this PR added is not on main yet: fix it to match the RFC.")
+    return out
 
 
 def last_refusal(events, pr) -> str:
@@ -542,8 +618,13 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
     if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
-        items = [blocked[turn_of(ctx) % len(blocked)]]
-    # Early merge: the shared founding PR fails only on conformance (rules 3 and 5). On odd turns its
+        # a BLOCKED line that already made no change `limit` times is escalated to its designer, not re-run
+        live = [b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
+                and (b["rfc"], b["subtask"]) not in escalated]
+        if live:
+            items = [live[turn_of(ctx) % len(live)]]
+    # Early merge: the shared founding PR fails only on the walking skeleton's rules (3, 5, 10, 11: the
+    # bundle, conformance, grammar and examples the early brief creates). On odd turns its
     # slot goes to a fix item that makes the gate pass, so the PR can merge before its plan is done.
     turn = turn_of(ctx)
     founding_pr = _founding_impl_pr(prs, rfcs)
@@ -554,7 +635,7 @@ def plan_implement(ctx) -> list[Asg]:
                       and str((e.get("subject") or {}).get("pr")) == str(founding_pr))
         stuck = blocked >= limit
         mine = [i for i in items if i.get("pr") == int(founding_pr) and not i.get("fix")]
-        if mine and failed and failed <= {"3", "5", "10"}:  # 10: no spec/grammar.peg yet
+        if mine and failed and failed <= {"3", "5", "10", "11"}:  # 10: no spec/grammar.peg yet; 11: no examples/ yet
             ref = mine[0]
             items.append(dict(rfc=ref["rfc"], kind="subtask", r=ref["r"], plan=ref["plan"], subtask=ref["subtask"],
                               text="merge early", pr=int(founding_pr), fix=True, early=True))
@@ -604,14 +685,16 @@ def plan_implement(ctx) -> list[Asg]:
             else:
                 how = f"No PR yet: open one with `open_pr` (rfc `{n}`, subtask `{item['subtask']}`)."
             failing = gate_failures(ctx.events, prs.get(str(item["pr"]), {})) if item["pr"] else []
+            failing += retired_notes(repo, pr_branch, rfcs, failing)
             if item.get("early"):
                 task = (f"PR {item['pr']} cannot merge until one program works end to end. So that it can merge early, build a walking skeleton "
-                        "for the single program `fn main() io { print(1) }` before any other plan line. Do exactly one "
-                        "stage this session: the first one in this list that the PR diff below does not have yet.\n"
+                        "for the single program `main io{put 1}` (RFC 0104's canonical form: no `fn`, no `print`) before any other plan line. Do exactly one "
+                        "stage this session: the first one in this list that the PR diff below does not have yet. "
+                        "If the diff already has all four, skip to item 5 and add the missing tests or examples that the failing rules below name.\n"
                         "1. Lexer entry point: one function that turns that program's source into tokens, using the "
                         "lexer pieces already in the PR.\n"
                         "2. Parser for exactly that program's shape, producing a small tree.\n"
-                        "3. Code generation with the toolkit's `ModuleBuilder` and the print runtime in the PR, wired "
+                        "3. Code generation with the toolkit's `ModuleBuilder` and the put runtime in the PR, wired "
                         "into `compiler/stage0/src/main.ts` so `bin/glyphc run` prints `1`.\n"
                         "4. `spec/grammar.peg` with only the productions that program uses, one `conformance/` `.test` "
                         "of kind `run` for it (its `--- meta` block needs `id`, `rfc` and `kind`; `id` is the path "
