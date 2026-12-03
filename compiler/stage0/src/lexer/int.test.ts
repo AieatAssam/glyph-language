@@ -11,6 +11,14 @@ const int = (text: string, start = 0) => ({
   token: { kind: Kind.INT, start, end: start + Buffer.byteLength(text), text },
 });
 
+// The E0006 error for a literal with leading zeros, with its fix (RFC 0112 D4).
+const zero = (start: number, end: number, replacement: string) => ({
+  code: 'E0006',
+  start,
+  end,
+  fix: { start, end, replacement },
+});
+
 test('0 is an integer literal with no error', () => {
   assert.deepEqual(at('0'), int('0'));
 });
@@ -25,6 +33,10 @@ test('9223372036854775807 is an integer literal; the range is the checker\'s job
 
 test('9223372036854775808 is still an integer literal; the lexer does no range check', () => {
   assert.deepEqual(at('9223372036854775808'), int('9223372036854775808'));
+});
+
+test('10 is an integer literal with no error (a zero after a non-zero digit is not a leading zero)', () => {
+  assert.deepEqual(at('10'), int('10'));
 });
 
 test('the digits are recorded as written', () => {
@@ -90,6 +102,10 @@ test('a literal ends at the first character that is not a digit', () => {
 
 test('a single 0 followed by a letter is the integer 0 and the letter is left for the next token', () => {
   assert.deepEqual(at('0x'), int('0'));
+});
+
+test('007 at bytes 12 to 15 of main io{put 007} gives the fix 7 over those bytes', () => {
+  assert.deepEqual(at('main io{put 007}', 12), { error: zero(12, 15, '7') });
 });
 
 test('a literal read at a later position gives offsets from the start of the file', () => {

@@ -19,12 +19,13 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
   assert.deepEqual(parseText('main io{}'), {
     tree: {
       decls: [{
-        name: { text: 'main', start: 0, end: 4 },
+        kind: 'decl',
+        name: { kind: 'ident', text: 'main', start: 0, end: 4 },
         params: null,
         result: null,
         io: { start: 5, end: 7 },
-        body: { start: 7, end: 9 },
-        ex: [],
+        body: { kind: 'block', stmts: [], start: 7, end: 9 },
+        examples: [],
         start: 0,
         end: 9,
       }],
@@ -33,7 +34,12 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
 });
 
 test('a block whose only item is a bare ret parses (G2: ret is last)', () => {
-  assert.deepEqual(parseText('g io{ret}').tree?.decls[0].body, { start: 4, end: 9 });
+  assert.deepEqual(parseText('g io{ret}').tree?.decls[0].body, {
+    kind: 'block',
+    stmts: [{ kind: 'ret', value: null, start: 5, end: 8 }],
+    start: 4,
+    end: 9,
+  });
 });
 
 test('f(n Int)Int{} parses the parameter and the result type, with no mark', () => {
@@ -41,17 +47,19 @@ test('f(n Int)Int{} parses the parameter and the result type, with no mark', () 
   assert.deepEqual(parseText('f(n Int)Int{}'), {
     tree: {
       decls: [{
-        name: { text: 'f', start: 0, end: 1 },
+        kind: 'decl',
+        name: { kind: 'ident', text: 'f', start: 0, end: 1 },
         params: [{
-          name: { text: 'n', start: 2, end: 3 },
-          type: { text: 'Int', start: 4, end: 7 },
+          kind: 'param',
+          name: { kind: 'ident', text: 'n', start: 2, end: 3 },
+          type: { kind: 'ident', text: 'Int', start: 4, end: 7 },
           start: 2,
           end: 7,
         }],
-        result: { text: 'Int', start: 8, end: 11 },
+        result: { kind: 'ident', text: 'Int', start: 8, end: 11 },
         io: null,
-        body: { start: 11, end: 13 },
-        ex: [],
+        body: { kind: 'block', stmts: [], start: 11, end: 13 },
+        examples: [],
         start: 0,
         end: 13,
       }],
@@ -63,19 +71,22 @@ test('f(n Int)Int{ret n+1} parses, and its block holds the ret value', () => {
   // The body runs from the { at 11 to the } at 19, which ends the text (length 20).
   const r = parseText('f(n Int)Int{ret n+1}');
   assert.ok('tree' in r);
-  assert.deepEqual(r.tree.decls[0].body, { start: 11, end: 20 });
+  const body = r.tree.decls[0].body;
+  assert.deepEqual([body.start, body.end, body.stmts.length], [11, 20, 1]);
+  assert.equal(body.stmts[0].kind, 'ret');
 });
 
 test('a declaration with no parameters and no parentheses parses (RFC 0109 F1): f{}', () => {
   assert.deepEqual(parseText('f{}'), {
     tree: {
       decls: [{
-        name: { text: 'f', start: 0, end: 1 },
+        kind: 'decl',
+        name: { kind: 'ident', text: 'f', start: 0, end: 1 },
         params: null,
         result: null,
         io: null,
-        body: { start: 1, end: 3 },
-        ex: [],
+        body: { kind: 'block', stmts: [], start: 1, end: 3 },
+        examples: [],
         start: 0,
         end: 3,
       }],

@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-dup-param
+rfc: 0109
+kind: compile-error
+--- source
+f(a Int)Int{let a=1 ret a}main io{put f(1)}
+--- expect-errors
+{"code":"E0300","span":{"start":16,"end":17}}

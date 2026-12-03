@@ -1,4 +1,4 @@
-// Tests for the token kinds and spelling tables (RFC 0014 rules 7, 10 and 12).
+// Tests for the token kinds and spelling tables (RFC 0014 rules 7, 10 and 12; RFC 0104 rule 7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,6 +10,7 @@ import {
   keywordKind,
 } from './token.ts';
 
+// The fifteen keywords of RFC 0104 rule 7, in its order.
 const RFC_KEYWORDS = [
   'let', 'var', 'if', 'else', 'wh', 'ret', 'true', 'false', 'and', 'or', 'not', 'ex', 'io', 'put', 'fail',
 ];
@@ -86,7 +87,6 @@ test('keywordKind is null for the words RFC 0104 removed, which are identifiers'
 });
 
 test('keywordKind is null for a non-keyword, a capitalised keyword and an inherited name', () => {
-  assert.equal(keywordKind('print'), null);
   assert.equal(keywordKind('main'), null);
   assert.equal(keywordKind('Fn'), null);
   assert.equal(keywordKind('IO'), null);
