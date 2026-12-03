@@ -14,7 +14,6 @@ import type { Buffer } from 'node:buffer';
 import { lexInt } from './int.ts';
 import { checkGap, scanGap } from './gap.ts';
 import { lexWord } from './ident.ts';
-import { checkGap, scanGap } from './gap.ts';
 import { NewlineStage } from './newline.ts';
 import { lexPunct } from './punct.ts';
 import { checkBytes, type LexError } from './source.ts';

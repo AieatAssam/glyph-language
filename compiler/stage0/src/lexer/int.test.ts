@@ -11,6 +11,14 @@ const int = (text: string, start = 0) => ({
   token: { kind: Kind.INT, start, end: start + Buffer.byteLength(text), text },
 });
 
+// The E0006 error for a literal with leading zeros, with its fix (RFC 0112 D4).
+const zero = (start: number, end: number, replacement: string) => ({
+  code: 'E0006',
+  start,
+  end,
+  fix: { start, end, replacement },
+});
+
 test('0 is an integer literal with no error', () => {
   assert.deepEqual(at('0'), int('0'));
 });

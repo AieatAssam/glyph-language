@@ -15,7 +15,6 @@ import { Buffer } from 'node:buffer';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { checkRecord } from './check.ts';
 import { run as runCli } from './cli.ts';
-import { checkRecord } from './check.ts';
 import { compile } from './compile.ts';
 import { isSourceFile } from './source-file.ts';
 import { run as runWasm } from '../../../toolkit/run.ts';
