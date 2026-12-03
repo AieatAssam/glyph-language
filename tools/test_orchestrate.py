@@ -272,6 +272,14 @@ class Caps(unittest.TestCase):
         out = [a for a in run("implement", state=st, repo=repo) if a.kind == "subtask"]
         self.assertEqual([(a.header.get("rfc"), a.header.get("pr")) for a in out], [("0014", 30)])
 
+    def test_blocked_line_with_repeated_noops_is_not_reassigned(self):
+        st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="diagnostic-style", status="implementing")},
+              "prs": {"30": {"number": 30, "rfc": "0004", "status": "open", "subtask": 1, "branch": "agent/impl-0004"}},
+              "noops": {"0004:2": 3}}
+        repo = FakeRepo(files={"rfcs/0004.plan.md": "- [x] 1. a\n- [ ] 2. BLOCKED on a lexer.\n"})
+        out = [a for a in run("implement", state=st, repo=repo) if a.kind == "subtask"]
+        self.assertEqual(out, [])
+
     def test_rfcs_sharing_a_pr_take_turns_by_cycle(self):
         st = {"rfcs": {"0011": rfc("0011", DESIGNERS[0], slug="name-v2", status="implementing"),
                        "0014": rfc("0014", DESIGNERS[1], slug="lexical-syntax-v3", status="implementing")},
@@ -690,16 +698,31 @@ class SharedPrAndBriefs(unittest.TestCase):
         odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
         a = self.subtasks(st, [check] + odd)[0]
         self.assertIn("merge early", a.body)
+        self.assertIn("main io{put 1}", a.body)  # the canonical RFC 0104 program, not the superseded fn/print one
         self.assertIn("rule 3: missing", a.body)
         self.assertNotIn("Implement subtask 2", a.body)
         even = self.subtasks(st, [check] + odd * 2)[0]
         self.assertIn("Implement subtask 2", even.body)
         self.assertNotIn("merge early", even.body)
 
-    def test_early_merge_covers_a_missing_grammar(self):
-        st, check = self.state({"3", "5", "10"})
+    def test_early_brief_names_a_failing_test_of_a_superseded_rfc_as_retired(self):
+        st, check = self.state({"5"})
+        st["rfcs"]["0020"] = rfc("0020", DESIGNERS[0], status="superseded")
+        check["data"]["rules"]["5"]["detail"] = "1/2 tests passed; FAIL kernel/print-one: compile failed"
+        repo = FakeRepo(refs={"agent/impl-0004": {"rfcs/0004.plan.md": self.PLAN,
+                                                  "conformance/kernel/print-one.test": "--- meta\nrfc: 0020\n"}})
         odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
-        self.assertIn("spec/grammar.peg", self.subtasks(st, [check] + odd)[0].body)
+        body = self.subtasks(st, [check] + odd, repo)[0].body
+        self.assertIn("merge early", body)
+        self.assertIn("`conformance/kernel/print-one.test` (rfc 0020, superseded) is retired", body)
+
+    def test_early_merge_covers_a_missing_grammar(self):
+        st, check = self.state({"3", "5", "10", "11"})
+        odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
+        body = self.subtasks(st, [check] + odd)[0].body
+        self.assertIn("spec/grammar.peg", body)
+        self.assertIn("merge early", body)
+        self.assertIn("already has all four", body)  # a finished skeleton must not leave the session idle
 
     def test_early_merge_needs_a_failure_only_in_rules_3_and_5(self):
         st, check = self.state({"3", "2"})

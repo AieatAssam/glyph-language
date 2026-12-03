@@ -510,6 +510,26 @@ def gate_failures(events, pr: dict) -> list[str]:
             if isinstance(v, dict) and not v.get("ok") and k != "14"]
 
 
+def retired_notes(repo, branch, rfcs, failing) -> list[str]:
+    """Rule-5 failures whose test names a superseded RFC: retired, so the PR itself deletes or rewrites them.
+
+    Implementers read RFC and plan text saying "the owner retires it" and stalled for runs;
+    governance/RULES.md rule 8 says the successor's PR does it, and the gate allows that.
+    """
+    ids = re.findall(r"FAIL ([^:;\s]+):", "\n".join(ln for ln in failing if ln.startswith("- rule 5:")))
+    out = []
+    for t in ids:
+        m = re.search(r"^rfc:\s*(\S+)", (repo.read_ref(branch, f"conformance/{t}.test") if branch else None)
+                      or repo.read(f"conformance/{t}.test") or "", re.M)
+        if m and (rfcs.get(m.group(1)) or {}).get("status") == "superseded":
+            out.append(f"- `conformance/{t}.test` (rfc {m.group(1)}, superseded) is retired under governance/RULES.md "
+                       "rule 8: delete or rewrite it in this PR; the gate allows it. This is not an owner task.")
+    if ids:
+        out.append("- The gate runs main's `tools/`, not your checkout's copy: the runner writes each test's source "
+                   "as is, with no LF added. A test this PR added is not on main yet: fix it to match the RFC.")
+    return out
+
+
 def last_refusal(events, pr) -> str:
     """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise."""
     for ev in reversed(events):
@@ -598,8 +618,13 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
     if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
-        items = [blocked[turn_of(ctx) % len(blocked)]]
-    # Early merge: the shared founding PR fails only on conformance (rules 3 and 5). On odd turns its
+        # a BLOCKED line that already made no change `limit` times is escalated to its designer, not re-run
+        live = [b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
+                and (b["rfc"], b["subtask"]) not in escalated]
+        if live:
+            items = [live[turn_of(ctx) % len(live)]]
+    # Early merge: the shared founding PR fails only on the walking skeleton's rules (3, 5, 10, 11: the
+    # bundle, conformance, grammar and examples the early brief creates). On odd turns its
     # slot goes to a fix item that makes the gate pass, so the PR can merge before its plan is done.
     turn = turn_of(ctx)
     founding_pr = _founding_impl_pr(prs, rfcs)
@@ -610,7 +635,7 @@ def plan_implement(ctx) -> list[Asg]:
                       and str((e.get("subject") or {}).get("pr")) == str(founding_pr))
         stuck = blocked >= limit
         mine = [i for i in items if i.get("pr") == int(founding_pr) and not i.get("fix")]
-        if mine and failed and failed <= {"3", "5", "10"}:  # 10: no spec/grammar.peg yet
+        if mine and failed and failed <= {"3", "5", "10", "11"}:  # 10: no spec/grammar.peg yet; 11: no examples/ yet
             ref = mine[0]
             items.append(dict(rfc=ref["rfc"], kind="subtask", r=ref["r"], plan=ref["plan"], subtask=ref["subtask"],
                               text="merge early", pr=int(founding_pr), fix=True, early=True))
@@ -660,14 +685,16 @@ def plan_implement(ctx) -> list[Asg]:
             else:
                 how = f"No PR yet: open one with `open_pr` (rfc `{n}`, subtask `{item['subtask']}`)."
             failing = gate_failures(ctx.events, prs.get(str(item["pr"]), {})) if item["pr"] else []
+            failing += retired_notes(repo, pr_branch, rfcs, failing)
             if item.get("early"):
                 task = (f"PR {item['pr']} cannot merge until one program works end to end. So that it can merge early, build a walking skeleton "
-                        "for the single program `fn main() io { print(1) }` before any other plan line. Do exactly one "
-                        "stage this session: the first one in this list that the PR diff below does not have yet.\n"
+                        "for the single program `main io{put 1}` (RFC 0104's canonical form: no `fn`, no `print`) before any other plan line. Do exactly one "
+                        "stage this session: the first one in this list that the PR diff below does not have yet. "
+                        "If the diff already has all four, skip to item 5 and add the missing tests or examples that the failing rules below name.\n"
                         "1. Lexer entry point: one function that turns that program's source into tokens, using the "
                         "lexer pieces already in the PR.\n"
                         "2. Parser for exactly that program's shape, producing a small tree.\n"
-                        "3. Code generation with the toolkit's `ModuleBuilder` and the print runtime in the PR, wired "
+                        "3. Code generation with the toolkit's `ModuleBuilder` and the put runtime in the PR, wired "
                         "into `compiler/stage0/src/main.ts` so `bin/glyphc run` prints `1`.\n"
                         "4. `spec/grammar.peg` with only the productions that program uses, one `conformance/` `.test` "
                         "of kind `run` for it (its `--- meta` block needs `id`, `rfc` and `kind`; `id` is the path "

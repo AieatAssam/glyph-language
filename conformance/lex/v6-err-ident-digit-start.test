@@ -1,0 +1,8 @@
+--- meta
+id: lex/v6-err-ident-digit-start
+rfc: 0104
+kind: compile-error
+--- source
+main io{let 1a=1}
+--- expect-errors
+{"code":"E0002","span":{"start":13,"end":13},"fix":{"span":{"start":13,"end":13},"replacement":" "}}

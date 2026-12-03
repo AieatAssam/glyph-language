@@ -511,6 +511,60 @@ class RealGitTests(unittest.TestCase):
         self.assertEqual(self.git(self.bare, "show", f"{tip}:stdlib/b.glyph"), "b")
         self.git(self.bare, "merge-base", "--is-ancestor", "refs/heads/main", tip)
 
+    def test_update_merges_base_from_a_shallow_checkout(self):
+        pub = P.Publisher(root=self.root, base="main", dry=True, repo="local/dryrun", git_real=True)
+        pub._commit("agent/s", "main", [("stdlib/a.glyph", b"a\n")], "open", "impl-1")
+        (self.root / "new.txt").write_text("from main\n", encoding="utf-8")
+        self.git(self.root, "add", "new.txt")
+        self.git(self.root, "commit", "-q", "-m", "main moves on")
+        self.git(self.root, "push", "-q", "origin", "HEAD:main")
+        shallow = self.tmp / "shallow"  # like the publish job's actions/checkout (fetch-depth 1)
+        subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.bare}", str(shallow)], check=True)
+        pub = P.Publisher(root=shallow, base="main", dry=True, repo="local/dryrun", git_real=True)
+        pub._commit("agent/s", "agent/s", [("stdlib/b.glyph", b"b\n")], "update", "impl-1")
+        tip = "refs/heads/agent/s"
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:new.txt"), "from main")
+        self.git(self.bare, "merge-base", "--is-ancestor", "refs/heads/main", tip)
+
+    def test_update_keeps_branch_plan_copy_on_plan_add_add_conflict(self):
+        pub = P.Publisher(root=self.root, base="main", dry=True, repo="local/dryrun", git_real=True)
+        pub._commit("agent/y", "main", [("rfcs/0109.plan.md", b"branch ticks\n")], "open", "impl-1")
+        (self.root / "rfcs" / "0109.plan.md").parent.mkdir(exist_ok=True)
+        (self.root / "rfcs" / "0109.plan.md").write_text("main copy\n", encoding="utf-8")
+        (self.root / "new.txt").write_text("from main\n", encoding="utf-8")
+        self.git(self.root, "add", "rfcs/0109.plan.md", "new.txt")
+        self.git(self.root, "commit", "-q", "-m", "plan merged to main")
+        self.git(self.root, "push", "-q", "origin", "HEAD:main")
+        pub._commit("agent/y", "agent/y", [("stdlib/c.glyph", b"c\n")], "update", "impl-1")
+        tip = "refs/heads/agent/y"
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:rfcs/0109.plan.md"), "branch ticks")
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:stdlib/c.glyph"), "c")
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:new.txt"), "from main")
+
+    def test_update_merges_base_into_branch_with_code_conflicts(self):
+        pub = P.Publisher(root=self.root, base="main", dry=True, repo="local/dryrun", git_real=True)
+        (self.root / "stdlib").mkdir(exist_ok=True)
+        (self.root / "stdlib" / "d.glyph").write_text("old\n", encoding="utf-8")
+        (self.root / "stdlib" / "e.glyph").write_text("e\n", encoding="utf-8")
+        self.git(self.root, "add", "stdlib")
+        self.git(self.root, "commit", "-q", "-m", "seed")
+        self.git(self.root, "push", "-q", "origin", "HEAD:main")
+        pub._commit("agent/z", "main", [("stdlib/d.glyph", b"branch\n"), ("stdlib/e.glyph", b"e2\n"),
+                                        ("stdlib/k.glyph", b"kept\n")], "open", "impl-1")
+        (self.root / "stdlib" / "d.glyph").write_text("main\n", encoding="utf-8")
+        self.git(self.root, "rm", "-q", "stdlib/e.glyph")
+        (self.root / "new.txt").write_text("from main\n", encoding="utf-8")
+        self.git(self.root, "add", "stdlib", "new.txt")
+        self.git(self.root, "commit", "-q", "-m", "main moves on")
+        self.git(self.root, "push", "-q", "origin", "HEAD:main")
+        pub._commit("agent/z", "agent/z", [("stdlib/f.glyph", b"f\n")], "update", "impl-1")
+        tip = "refs/heads/agent/z"
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:new.txt"), "from main")
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:stdlib/d.glyph"), "main")
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:stdlib/k.glyph"), "kept")
+        self.assertEqual(self.git(self.bare, "ls-tree", tip, "stdlib/e.glyph"), "")
+        self.git(self.bare, "merge-base", "--is-ancestor", "refs/heads/main", tip)
+
     def test_live_mode_reads_branch_only_on_origin(self):
         pub = P.Publisher(root=self.root, base="main", dry=True, repo="local/dryrun", git_real=True)
         pub._commit("agent/x", "main", [("stdlib/a.glyph", b"a\n")], "open", "impl-1")

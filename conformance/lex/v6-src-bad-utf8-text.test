@@ -1,0 +1,9 @@
+--- meta
+id: lex/v6-src-bad-utf8-text
+rfc: 0104
+kind: compile-error
+source-escapes: hex
+--- source
+main io{put"\xFF"}
+--- expect-errors
+{"code":"E0001","span":{"start":12,"end":13}}
