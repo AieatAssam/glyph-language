@@ -28,7 +28,36 @@ test('put of an integer above the Int range is refused with the Int range reason
 });
 
 test('a statement the skeleton does not generate is refused by name', () => {
-  assert.match(reasonOf('main io{if true{}}'), /not generated yet/);
+  assert.match(reasonOf('main io{wh true{}}'), /not generated yet/);
+});
+
+test('if true and if false with blocks and an else compile', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{if true{put 1}else{put 2}}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{if false{put 1}put 2}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{if true{if false{}}}', 'utf8')));
+});
+
+test('an if whose condition is not a literal is refused', () => {
+  assert.match(reasonOf('main io{if 1{put 1}}'), /only `if true` and `if false`/);
+});
+
+test('var and assignment to a var compile; assignment to a let is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{let a=1 var b=2 b=a put b}', 'utf8')));
+  assert.match(reasonOf('main io{let a=1 a=2}'), /only a var can be assigned/);
+});
+
+test('put of a negated integer literal compiles; a bare ret as the last statement of main compiles', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{put-7}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{put 1 ret}', 'utf8')));
+});
+
+test('ret that is not the last statement of main, or has a value, is refused', () => {
+  assert.match(reasonOf('main io{ret put 1}'), /E0100 at byte 12/);
+  assert.match(reasonOf('main io{put 1 ret 2}'), /ret is generated only as the last statement/);
+});
+
+test('a let inside an if block is refused: the skeleton gives one local per name, in main only', () => {
+  assert.match(reasonOf('main io{if true{let a=1}}'), /inside an if block is not generated yet/);
 });
 
 test('let of an INT and put of the name compile; a let of a non-INT is refused', () => {
@@ -44,8 +73,9 @@ test('put of a name that no let binds is refused', () => {
   assert.match(reasonOf('main io{put a}'), /`put IDENT`/);
 });
 
-test('var is refused, since the skeleton has no assignment', () => {
-  assert.match(reasonOf('main io{var a=1}'), /not generated yet/);
+test('a var with an INT value compiles; a var with a non-INT value is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{var a=1}', 'utf8')));
+  assert.match(reasonOf('main io{var a=b}'), /only `let IDENT = INT` and `var IDENT = INT`/);
 });
 
 test('main with a parameter is refused', () => {
@@ -56,8 +86,16 @@ test('main with a result is refused', () => {
   assert.match(reasonOf('main Int io{}'), /takes no parameters and has no result/);
 });
 
-test('a second declaration is refused by the skeleton', () => {
-  assert.match(reasonOf('f{}main io{}'), /exactly one declaration/);
+test('an empty declaration other than main is accepted, since nothing calls it', () => {
+  assert.ok('wasm' in compile(Buffer.from('f{}main io{}', 'utf8')));
+});
+
+test('a declaration other than main with a body is refused: it is not generated yet', () => {
+  assert.match(reasonOf('f{put 1}main io{}'), /only an empty declaration other than main/);
+});
+
+test('two mains are refused', () => {
+  assert.match(reasonOf('main io{}main io{}'), /one main declaration/);
 });
 
 test('a declaration that is not main is refused', () => {

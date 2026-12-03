@@ -1,6 +1,8 @@
 // Code generation for the walking-skeleton program (RFC 0014 subtask 6, stage 3): one function
-// `main` with the io effect. Its body is a list of statements: `let IDENT = INT`, `put INT`,
-// `put IDENT` (a let name) and `put TEXT`, or an empty body (RFC 0104 `{}`).
+// `main` with the io effect. Its body is a list of statements: `let IDENT = INT` and `var IDENT = INT`,
+// `IDENT = INT` or `IDENT = IDENT` for a var, `put INT`, `put -INT`, `put IDENT` (a let or var name),
+// `put TEXT`, `if true|false` with blocks and an optional else, and a bare `ret` last, or an empty
+// body (RFC 0104 `{}`).
 // The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports
 // memory, and exports `_start` as the function `main`.
 //
@@ -9,7 +11,7 @@
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
 // ponytail: only these statements are generated. Ceiling: any other statement, callee, or function
-// name makes the generator throw, `var` is refused, and a second `let` of a name is refused. Upgrade
+// name makes the generator throw, and a second `let` or `var` of a name is refused. Upgrade
 // path: the kernel's checker and code generator replace this file one production at a time, with a
 // conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so generateMain reads them from the block's tokens.
@@ -56,27 +58,51 @@ export function generateMain(tokens: readonly Token[], decl: Decl): Uint8Array {
     throw new Error('codegen: main takes no parameters and has no result');
   }
   if (decl.examples.length > 0) throw new Error('codegen: examples are not generated yet');
-  // The body span runs from `{` to `}`; the tokens strictly inside it are the statements.
-  const inner = tokens.filter(
+  return moduleOf((p) => statements(innerTokens(tokens, decl), p));
+}
+
+// The tokens strictly inside a declaration's block: its statements. The body span runs from `{` to `}`.
+function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
+  return tokens.filter(
     (t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF &&
       t.start > decl.body.start && t.end < decl.body.end,
   );
-  return moduleOf((p) => statements(inner, p));
 }
 
-// Emits the statements in order. Each `put` prints, and each `let` sets a local.
+// A declaration other than main is never called by the skeleton, so it is accepted only when it is
+// empty: no parameters, no result, no io mark, no examples and an empty block. Its body is not generated.
+export function checkUnused(tokens: readonly Token[], decl: Decl): void {
+  if (decl.params !== null || decl.result !== null || decl.io !== null || decl.examples.length > 0 ||
+      innerTokens(tokens, decl).length > 0) {
+    throw new Error(`codegen: only an empty declaration other than main is generated yet, not ${decl.name.text}`);
+  }
+}
+
+// A local of main: its index, and whether it is a var (assignable) rather than a let.
+interface Local { index: number; mutable: boolean }
+// The locals and data of main's body, shared by the body's nested blocks.
+interface Scope { locals: Map<string, Local>; data: Segment[]; dataEnd: number }
+
+// Emits the statements of main's body in order. Each `put` prints, and each `let` sets a local.
 function statements(inner: readonly Token[], p: PrintRuntime): Body {
+  const scope: Scope = { locals: new Map(), data: [], dataEnd: DATA_START };
   const code = new Op();
-  const locals = new Map<string, number>();
-  const data: Segment[] = [];
-  let dataEnd = DATA_START;
+  emit(inner, p, scope, code, true);
+  return { code, locals: [...scope.locals.values()].map(() => 'i64' as const), data: scope.data };
+}
+
+// Emits one block's statements into code. top is true for main's own block: a let is only generated
+// there, since the skeleton gives each name one local for the whole function.
+function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, top: boolean): void {
+  const { locals, data } = scope;
   let i = 0;
   while (i < inner.length) {
     const t = inner[i];
-    if (t.kind === Kind.KW_LET) {
+    if (t.kind === Kind.KW_LET || t.kind === Kind.KW_VAR) {
+      if (!top) throw new Error('codegen: a let or var inside an if block is not generated yet');
       const [name, eq, value] = [inner[i + 1], inner[i + 2], inner[i + 3]];
       if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN || value?.kind !== Kind.INT) {
-        throw new Error('codegen: only `let IDENT = INT` is generated yet');
+        throw new Error('codegen: only `let IDENT = INT` and `var IDENT = INT` are generated yet');
       }
       // A second let of a name is refused, not given a new local: the skeleton has no rule for
       // rebinding. Reusing the index would be a choice of meaning the RFCs do not make.
@@ -84,31 +110,95 @@ function statements(inner: readonly Token[], p: PrintRuntime): Body {
         throw new Error('codegen: a second let of a name is not generated yet');
       }
       const index = locals.size;
-      locals.set(name.text ?? '', index);
+      locals.set(name.text ?? '', { index, mutable: t.kind === Kind.KW_VAR });
       code.i64Const(intValue(value.text ?? '')).localSet(index);
       i += 4;
     } else if (t.kind === Kind.KW_PUT) {
       const arg = inner[i + 1];
+      let width = 2;
       if (arg?.kind === Kind.INT) {
         code.i64Const(intValue(arg.text ?? '')).call(p.printInt);
+      } else if (arg?.kind === Kind.MINUS && inner[i + 2]?.kind === Kind.INT) {
+        // A negated literal: the literal is range-checked first, then negated.
+        code.i64Const(-intValue(inner[i + 2].text ?? '')).call(p.printInt);
+        width = 3;
       } else if (arg?.kind === Kind.IDENT && locals.has(arg.text ?? '')) {
-        code.localGet(locals.get(arg.text ?? '') ?? 0).call(p.printInt);
+        code.localGet(locals.get(arg.text ?? '')?.index ?? 0).call(p.printInt);
       } else if (arg?.kind === Kind.TEXT) {
         // The text's bytes are placed in memory, and print_text writes them with a LF after.
         const bytes = Buffer.from(arg.text ?? '', 'utf8');
-        if (dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
-        data.push({ offset: dataEnd, bytes });
-        code.i32Const(dataEnd).i32Const(bytes.length).call(p.printText);
-        dataEnd += bytes.length;
+        if (scope.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
+        data.push({ offset: scope.dataEnd, bytes });
+        code.i32Const(scope.dataEnd).i32Const(bytes.length).call(p.printText);
+        scope.dataEnd += bytes.length;
       } else {
         throw new Error('codegen: only `put INT`, `put IDENT` (a let name) and `put TEXT` are generated yet');
       }
-      i += 2;
+      i += width;
+    } else if (t.kind === Kind.KW_IF) {
+      i = ifStatement(inner, i, p, scope, code);
+    } else if (t.kind === Kind.KW_RET) {
+      // A bare ret as main's last statement ends main, which the module does anyway.
+      if (!top || i !== inner.length - 1) {
+        throw new Error('codegen: ret is generated only as the last statement of main, with no value');
+      }
+      i += 1;
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.ASSIGN) {
+      i = assignment(inner, i, scope, code);
     } else {
       throw new Error('codegen: this statement is not generated yet');
     }
   }
-  return { code, locals: [...locals.values()].map(() => 'i64' as const), data };
+}
+
+// `IDENT = INT` or `IDENT = IDENT` for a var. Returns the index after the statement.
+function assignment(inner: readonly Token[], at: number, scope: Scope, code: Op): number {
+  const target = scope.locals.get(inner[at].text ?? '');
+  if (target === undefined) throw new Error('codegen: assignment to a name that no let or var binds');
+  if (!target.mutable) throw new Error('codegen: only a var can be assigned');
+  const value = inner[at + 2];
+  if (value?.kind === Kind.INT) {
+    code.i64Const(intValue(value.text ?? ''));
+  } else if (value?.kind === Kind.IDENT && scope.locals.has(value.text ?? '')) {
+    code.localGet(scope.locals.get(value.text ?? '')?.index ?? 0);
+  } else {
+    throw new Error('codegen: only `IDENT = INT` and `IDENT = IDENT` are generated yet');
+  }
+  code.localSet(target.index);
+  return at + 3;
+}
+
+// `if true BLOCK [else BLOCK]` or `if false ...`. The condition is a literal, so it is a constant
+// and the blocks are emitted with the wasm if and else. Returns the index after the statement.
+function ifStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const cond = inner[at + 1];
+  if (cond?.kind !== Kind.KW_TRUE && cond?.kind !== Kind.KW_FALSE) {
+    throw new Error('codegen: only `if true` and `if false` are generated yet');
+  }
+  if (inner[at + 2]?.kind !== Kind.LBRACE) throw new Error('codegen: an if needs a block');
+  const thenClose = closeOf(inner, at + 2);
+  code.i32Const(cond.kind === Kind.KW_TRUE ? 1 : 0).if_();
+  emit(inner.slice(at + 3, thenClose), p, scope, code, false);
+  let next = thenClose + 1;
+  if (inner[next]?.kind === Kind.KW_ELSE) {
+    if (inner[next + 1]?.kind !== Kind.LBRACE) throw new Error('codegen: `else if` is not generated yet');
+    const elseClose = closeOf(inner, next + 1);
+    code.else_();
+    emit(inner.slice(next + 2, elseClose), p, scope, code, false);
+    next = elseClose + 1;
+  }
+  code.end();
+  return next;
+}
+
+// The index of the `}` that closes the `{` at open. The tokens are main's block, whose braces balance.
+function closeOf(inner: readonly Token[], open: number): number {
+  let depth = 0;
+  for (let j = open; j < inner.length; j++) {
+    if (inner[j].kind === Kind.LBRACE) depth++;
+    else if (inner[j].kind === Kind.RBRACE && --depth === 0) return j;
+  }
+  throw new Error('codegen: a block is not closed');
 }
 
 // The lexer keeps the digits as written. A value above INT_MAX is the checker's E0500, which does
