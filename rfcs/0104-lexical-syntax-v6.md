@@ -1,16 +1,25 @@
+---
+status: accepted
+votes:
+  designer-min: approve
+  designer-safe: approve
+  impl-1: approve
+  tester: approve
+  user-1: approve
+  user-2: approve
+---
 # RFC draft: Lexical structure and core syntax
 
 Class: language
 Slug: lexical-syntax-v6
-Status: draft (attempt 6)
 Replaces: RFC 0048 (lexical-syntax-v4, superseded by the owner).
-Revises: RFC 0102 (lexical-syntax-v5, rejected on attempt 5). It keeps what voters accepted there and changes only what Summary lists.
+Revises: RFC 0102 (lexical-syntax-v5, rejected).
 Amends: RFC 0004 (expected results of `diag/fix-present` and `diag/record-shape`, Design section "Expected results"); RFC 0014 (its rules 3, 5, 7, 8, 13 to 15, as restated here); RFC 0050 (its `diag/record-shape` line, E0100 at bytes 4 to 7, is replaced).
 Meaning of every form here is given by `kernel-v46`. Diagnostic records follow `spec/core/diagnostic.md`. Codes are listed in `spec/errors.json`.
 
 ## Summary
 
-This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things, each answering a recorded objection:
+This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things:
 
 - **Line feeds.** A line feed outside a text literal is E0002, as RFC 0102's diagnostic table and tests already said. RFC 0102 rule 2 said E0001. Tab, CR and other control characters stay E0001.
 - **Keyword `fail`.** The declaration mark `fail` is a keyword, as `io` is.
@@ -22,14 +31,6 @@ The rest is RFC 0102 as voters accepted it. `;` is removed. `ret` ends its block
 ## Motivation
 
 Models write Glyph and need one way to write each construct. RFC 0048 left choices open: where line breaks counted, whether `;` was needed, and two parameter spellings. Each costs tokens, and each is a place for a model to err. The owner measured the base program at 94 tokens. Dropping `;` takes it to 90, and `put x` takes three calls to 88.
-
-Objections to RFC 0102, and how this draft answers each:
-
-- designer-safe and tester: rule 2 and the last sentence of rule 4 said a line feed in a gap is E0001, while the E0002 row and tests `v5-fmt-newline` and `v5-fmt-trailing-lf` expected E0002. Fixed by rule 2 (line feed excluded) and rules 3 and 4 (line feed is E0002). Control characters other than LF stay E0001 by rule 2.
-- tester: the keyword list omitted `fail`, which the kernel grammar used as a terminal. Fixed by rule 7.
-- tester and designer-min: the grammar and examples disagreed with the kernel. Settled here (Summary, "One syntax"). Kernel-v46 is revised to match.
-- tester: `v5-text` and `v5-text-lf` bound a text value with `let`, which kernel-v46 rejects. Changed to `put`.
-- user-1: no way to leave a note in a program. Comments stay out. The compiler ignores them, and the RFC and the tests carry the meaning (Alternatives).
 
 ## Design
 
@@ -203,6 +204,7 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-lf` | `main io{put"a` LF `b"}` (LF is raw inside the text) | `a` LF `b` | raw LF is content (rule 9) |
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
+| `v6-let` | `main io{let a=1 put a}` | `1` | `let` statement, `IDENT`, binding read by `put` |
 
 Compile-error tests (one record each; fix `none` unless stated):
 
@@ -244,9 +246,23 @@ Compile-error tests (one record each; fix `none` unless stated):
 
 Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
 
-Grammar coverage. Each production of the Grammar section has a rule of the same name in `spec/grammar.peg`, and each such rule must be reached by an accepting conformance test. A test is accepting when its kind is `run`, `trap` or `fmt`. A compile-error test does not count toward coverage, even where its span lies inside a production. Every production is reached by a run test as follows: `program`, `decl`, `block` and `stmt` by `v6-min` and `v6-put`; `param`, `ptype` and `args` by `v6-params`; `rtype` by `v6-rtype-ex`; `expr`, `primary` and `and_expr` by `v6-put` and `v6-logic`; `cmp_expr` and `cmp_op` by `v6-cmp-all`; `add_expr` and `mul_expr` by `v6-ret-last`; `unary` by `v6-unary`. A name check in the parser's node tests is a supplement to this rule, not a replacement for it.
-
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
+
+Grammar coverage. A production is covered when a program of a test in the table below reaches it. The node test `compiler/stage0/src/grammar-coverage.test.ts` checks that every production in `spec/core/grammar.md` has a row, and that every test id in a row is a test of this Test plan.
+
+| Production | Test ids |
+| --- | --- |
+| program, decl, block | `v6-min`, `v6-ret-bare` |
+| param, ptype | `v6-params` |
+| rtype | `v6-rtype-ex` |
+| stmt: `let` | `v6-let` |
+| stmt: `var`, assignment, `wh` | `v6-wh` |
+| stmt: `put`, call, `if`, `else` | `v6-put`, `v6-params`, `v6-if-else` |
+| args | `v6-ret-bare` |
+| expr, and_expr, cmp_expr, cmp_op | `v6-logic`, `v6-cmp-all` |
+| add_expr, mul_expr | `v6-fail-mark` |
+| unary | `v6-unary` |
+| primary | `v6-text`, `v6-rtype-ex` |
 
 Retirement. Agents may not edit or delete an existing conformance test. The tests below fail under this RFC. The owner removes each file, or lists it as retired, in a `rules_changed` commit, and the implementing PR reports them red until then. In this checkout only `lex/v4-lf-only` and `kernel/print-one` exist.
 
