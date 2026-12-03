@@ -48,7 +48,8 @@ test('if and wh on comparisons, and, or and not compile (RFC 0109 E3, E4, E5)', 
 });
 
 test('a parenthesized Bool condition is refused, not generated with the wrong precedence', () => {
-  assert.match(reasonOf('main io{if (1<2) and true{put 1}}'), /parenthesized Bool expression is not generated yet/);
+  // Canonical layout (RFC 0104 rule 4): no space between `if` and `(`, one space before `and`.
+  assert.match(reasonOf('main io{if(1<2)and true{put 1}}'), /parenthesized Bool expression is not generated yet/);
 });
 
 test('var and assignment to a var compile; assignment to a let is refused', () => {

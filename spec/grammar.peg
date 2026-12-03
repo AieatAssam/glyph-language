@@ -57,7 +57,9 @@ kassign   <- ident "=" kexpr
 kcall     <- ident "(" kargs? ")"
 kargs     <- kexpr ( "," kexpr )*
 kret      <- "ret" ( " "? kexpr )?
-kexpr     <- kcmp
+kexpr     <- kand ( " "? "or" " "? kand )*
+kand      <- knot ( " "? "and" " "? knot )*
+knot      <- "not" " "? knot / kcmp
 kcmp      <- kadd ( kcmp_op kadd )?
 kcmp_op   <- "==" / "!=" / "<=" / ">=" / "<" / ">"
 kadd      <- kmul ( kadd_op kmul )*
@@ -65,4 +67,4 @@ kadd_op   <- "+" / "-"
 kmul      <- kunary ( kmul_op kunary )*
 kmul_op   <- "*" / "/" / "%"
 kunary    <- "-" kunary / kprim
-kprim     <- kcall / int / "true" / "false" / ident
+kprim     <- kcall / int / "true" / "false" / ident / "(" kexpr ")"

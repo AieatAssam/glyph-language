@@ -33,8 +33,8 @@ test('kc-effect-example: an example that calls an io function is E0400 at the ca
 });
 
 test('an unbound name in an example is E0301 at the name (the types pass errors are not dropped)', () => {
-  // f{}ex nope==1: the name nope is at bytes 7 to 11.
-  assert.deepEqual(recordOf('f{}ex nope==1 main io{}'), { code: 'E0301', span: { start: 7, end: 11 } });
+  // f{}ex nope==1: the name nope is at bytes 6 to 10.
+  assert.deepEqual(recordOf('f{}ex nope==1 main io{}'), { code: 'E0301', span: { start: 6, end: 10 } });
 });
 
 test('a call with the wrong arity in an example is E0200 at the callee name', () => {
