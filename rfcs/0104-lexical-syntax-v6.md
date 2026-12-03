@@ -1,13 +1,3 @@
----
-status: accepted
-votes:
-  designer-min: approve
-  designer-safe: approve
-  impl-1: approve
-  tester: approve
-  user-1: approve
-  user-2: approve
----
 # RFC draft: Lexical structure and core syntax
 
 Class: language
@@ -254,9 +244,9 @@ Compile-error tests (one record each; fix `none` unless stated):
 
 Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
 
-Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
+Grammar coverage. Each production of the Grammar section has a rule of the same name in `spec/grammar.peg`, and each such rule must be reached by an accepting conformance test. A test is accepting when its kind is `run`, `trap` or `fmt`. A compile-error test does not count toward coverage, even where its span lies inside a production. Every production is reached by a run test as follows: `program`, `decl`, `block` and `stmt` by `v6-min` and `v6-put`; `param`, `ptype` and `args` by `v6-params`; `rtype` by `v6-rtype-ex`; `expr`, `primary` and `and_expr` by `v6-put` and `v6-logic`; `cmp_expr` and `cmp_op` by `v6-cmp-all`; `add_expr` and `mul_expr` by `v6-ret-last`; `unary` by `v6-unary`. A name check in the parser's node tests is a supplement to this rule, not a replacement for it.
 
-Every grammar production is reached by a `v6-` run test or compile-error test, except `ptype` and `rtype`, which are reached by `v6-err-ptype` and `v6-params`.
+Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
 Retirement. Agents may not edit or delete an existing conformance test. The tests below fail under this RFC. The owner removes each file, or lists it as retired, in a `rules_changed` commit, and the implementing PR reports them red until then. In this checkout only `lex/v4-lf-only` and `kernel/print-one` exist.
 
