@@ -1,23 +1,26 @@
 // Code generation for the walking-skeleton programs (RFC 0014 subtask 6, stage 3, extended for the
-// kernel forms of RFC 0105). Each declaration of the program is one wasm function; main is the entry,
-// with the io effect. Generated: `let` and `var` of an ARITH value, `put` of an ARITH value or text,
-// `IDENT = ARITH`, calls as statements, `if true|false` with blocks and an
-// optional else, `wh COMPARISON BLOCK`, `ret` as the last statement of a declaration, and declarations
-// with Int parameters and an Int result. Arithmetic is i64: + - * / % unary -, and comparisons.
-// The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports
-// memory, and exports `_start` as the function `main`.
+// kernel forms of RFC 0105 and RFC 0109). Each declaration of the program is one wasm function; main is
+// the entry, with the io effect. Int is i64 and Bool is i32 (1 for true). Generated: `let` and `var` of
+// an Int value, `put` of an Int value or text, `IDENT = ARITH`, calls as statements, `if` and `wh` on a
+// Bool expression (comparisons of Int, `and`, `or`, `not`, true and false, calls of Bool functions),
+// `ret` as the last statement of a declaration, and declarations with Int parameters and an Int or Bool
+// result. The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime),
+// exports memory, and exports `_start` as the function `main`.
 //
 // Two entry points. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
 // each body is read from the body's tokens, which the parser has already checked.
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
-// Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2).
-// ponytail: only these forms are generated. Ceiling: Int parameters and results only; `not`, `and`,
-// `or`, `true`/`false` as values, a let or var inside a block other than a declaration's own, and a
-// second let or var of a name are refused. Upgrade path: the kernel's checker and code
-// generator replace this file one production at a time, with a conformance test for each.
+// Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2). `and` and `or`
+// short-circuit (E4): the right operand is generated inside a wasm if, so it runs only when the left
+// operand does not decide the result.
+// ponytail: only these forms are generated. Ceiling: Int parameters only; a parenthesized Bool
+// expression, Bool values in let, var or put, Bool `==` and `!=`, a let or var inside a block other
+// than a declaration's own, `else if`, and a second let or var of a name are refused. Upgrade path: the
+// kernel's checker and code generator replace this file one production at a time, with a conformance
+// test for each.
 import { Buffer } from 'node:buffer';
-import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
+import { ModuleBuilder, Op, type ValTypeName } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
 import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
@@ -26,7 +29,6 @@ import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel
 import { INT_MAX } from './kernel/types.ts';
 import type { Program } from './parser/parse.ts';
 
-// Where text literals are placed in memory: at or above the print runtime's reserved area.
 const DATA_START = PRINT_RESERVED_END;
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
@@ -40,16 +42,18 @@ const CMP_OPS = new Map<number, number>([
 const I32_EQZ = 0x45;
 
 interface Segment { offset: number; bytes: Uint8Array }
-// A declaration's function: its index, its number of Int parameters, and whether it has an Int result.
-interface Fn { index: number; arity: number; result: boolean }
+// The wasm type of a result: Int is i64, Bool is i32, and null is no result.
+type Result = 'i32' | 'i64' | null;
+// A declaration's function: its index, its number of Int parameters, and its result.
+interface Fn { index: number; arity: number; result: Result }
 // State shared by every function of the program: the functions by name, the text data, and the
 // checked arithmetic functions.
 interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; ar: ArithRuntime }
 // A local: its index, and whether it is a var (assignable) rather than a let or a parameter.
 interface Local { index: number; mutable: boolean }
-// One function's state: its locals, whether it is main, and whether its result is returned.
+// One function's state: its locals, whether it is main, its result, and whether its result is returned.
 interface Scope {
-  unit: Unit; locals: Map<string, Local>; next: number; isMain: boolean; result: boolean; returned: boolean;
+  unit: Unit; locals: Map<string, Local>; next: number; isMain: boolean; result: Result; returned: boolean;
 }
 
 const LAST = 'codegen: ret is generated only as the last statement of a declaration';
@@ -91,10 +95,9 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
     if (decl.params?.some((prm) => prm.type.text !== 'Int')) {
       throw new Error('codegen: only Int parameters are generated yet');
     }
-    if (decl.result !== null && decl.result.text !== 'Int') throw new Error('codegen: only an Int result is generated yet');
+    const result = resultOf(decl);
     const arity = decl.params?.length ?? 0;
-    const result = decl.result !== null;
-    const index = m.declareFunc(Array<'i64'>(arity).fill('i64'), result ? ['i64'] : []);
+    const index = m.declareFunc(Array<ValTypeName>(arity).fill('i64'), result === null ? [] : [result]);
     const fn: Fn = { index, arity, result };
     unit.fns.set(name, fn);
     pending.push({ decl, fn });
@@ -106,6 +109,14 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
   m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
   return m.toBytes();
+}
+
+// The wasm result of a declaration: Int is i64, Bool is i32 (RFC 0109 T1, T2).
+function resultOf(decl: Decl): Result {
+  if (decl.result === null) return null;
+  if (decl.result.text === 'Int') return 'i64';
+  if (decl.result.text === 'Bool') return 'i32';
+  throw new Error('codegen: only an Int or Bool result is generated yet');
 }
 
 // The tokens strictly inside a declaration's block: its statements. The body span runs from `{` to `}`.
@@ -128,7 +139,7 @@ function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, p: PrintRuntime, u
   }
   const code = new Op();
   emit(innerTokens(tokens, decl), p, scope, code, true);
-  if (fn.result && !scope.returned) throw new Error('codegen: a declaration with an Int result must end with ret');
+  if (fn.result !== null && !scope.returned) throw new Error('codegen: a declaration with a result must end with ret');
   return { code, locals: Array<'i64'>(scope.next - fn.arity).fill('i64') };
 }
 
@@ -160,8 +171,8 @@ function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, 
       let width = 2;
       if (arg?.kind === Kind.INT || arg?.kind === Kind.MINUS || arg?.kind === Kind.LPAREN ||
         (arg?.kind === Kind.IDENT && (scope.locals.has(arg.text ?? '') || inner[i + 2]?.kind === Kind.LPAREN))) {
-        // An arithmetic expression: its operators and any trap are those of arith, and it ends where
-        // the next statement starts.
+        // An Int expression: its operators and any trap are those of arith, and it ends where the
+        // next statement starts.
         const end = arith(inner, i + 1, p, scope, code);
         code.call(p.printInt);
         width = end - i;
@@ -186,10 +197,11 @@ function emit(inner: readonly Token[], p: PrintRuntime, scope: Scope, code: Op, 
       const hasValue = i + 1 < inner.length;
       if (!top || (scope.isMain && hasValue)) throw new Error(LAST);
       if (hasValue) {
-        if (!scope.result) throw new Error('codegen: a declaration with no result cannot return a value');
-        if (arith(inner, i + 1, p, scope, code) !== inner.length) throw new Error(LAST);
-      } else if (scope.result) {
-        throw new Error('codegen: a declaration with an Int result must return a value');
+        if (scope.result === null) throw new Error('codegen: a declaration with no result cannot return a value');
+        const end = scope.result === 'i32' ? boolExpr(inner, i + 1, p, scope, code) : arith(inner, i + 1, p, scope, code);
+        if (end !== inner.length) throw new Error(LAST);
+      } else if (scope.result !== null) {
+        throw new Error('codegen: a declaration with a result must return a value');
       }
       if (!scope.isMain) code.return_();
       scope.returned = true;
@@ -215,7 +227,7 @@ function assignment(inner: readonly Token[], at: number, p: PrintRuntime, scope:
   return end;
 }
 
-// `IDENT ( [ARITH {, ARITH}] )`: the arguments, then the call. Returns the index after the `)`.
+// `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
 function call(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
   const name = inner[at].text ?? '';
   const fn = scope.unit.fns.get(name);
@@ -236,10 +248,10 @@ function call(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope
   return i + 1;
 }
 
-// `wh COMPARISON BLOCK`: a block around a loop that leaves when the comparison is false.
+// `wh BOOL BLOCK`: a block around a loop that leaves when the condition is false.
 function whileStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
   code.block().loop();
-  const open = comparison(inner, at + 1, p, scope, code);
+  const open = boolExpr(inner, at + 1, p, scope, code);
   if (inner[open]?.kind !== Kind.LBRACE) throw new Error('codegen: a wh needs a block');
   const close = closeOf(inner, open);
   code.emit(I32_EQZ).brIf(1);
@@ -248,27 +260,13 @@ function whileStatement(inner: readonly Token[], at: number, p: PrintRuntime, sc
   return close + 1;
 }
 
-// `ARITH CMP ARITH`, which leaves an i32 truth value. Returns the index after it.
-function comparison(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
-  const left = arith(inner, at, p, scope, code);
-  const op = CMP_OPS.get(inner[left]?.kind ?? -1);
-  if (op === undefined) throw new Error('codegen: a wh condition that is not a comparison is not generated yet');
-  const end = arith(inner, left + 1, p, scope, code);
-  code.emit(op);
-  return end;
-}
-
-// `if true BLOCK [else BLOCK]` or `if false ...`. The condition is a literal, so it is a constant
-// and the blocks are emitted with the wasm if and else. Returns the index after the statement.
+// `if BOOL BLOCK [else BLOCK]`. The condition leaves an i32 that the wasm if consumes.
 function ifStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
-  const cond = inner[at + 1];
-  if (cond?.kind !== Kind.KW_TRUE && cond?.kind !== Kind.KW_FALSE) {
-    throw new Error('codegen: only `if true` and `if false` are generated yet');
-  }
-  if (inner[at + 2]?.kind !== Kind.LBRACE) throw new Error('codegen: an if needs a block');
-  const thenClose = closeOf(inner, at + 2);
-  code.i32Const(cond.kind === Kind.KW_TRUE ? 1 : 0).if_();
-  emit(inner.slice(at + 3, thenClose), p, scope, code, false);
+  const condEnd = boolExpr(inner, at + 1, p, scope, code);
+  if (inner[condEnd]?.kind !== Kind.LBRACE) throw new Error('codegen: an if needs a block');
+  const thenClose = closeOf(inner, condEnd);
+  code.if_();
+  emit(inner.slice(condEnd + 1, thenClose), p, scope, code, false);
   let next = thenClose + 1;
   if (inner[next]?.kind === Kind.KW_ELSE) {
     if (inner[next + 1]?.kind !== Kind.LBRACE) throw new Error('codegen: `else if` is not generated yet');
@@ -279,6 +277,65 @@ function ifStatement(inner: readonly Token[], at: number, p: PrintRuntime, scope
   }
   code.end();
   return next;
+}
+
+// A Bool expression: `or` over `and` over `not` over an atom (RFC 0109 E4). Leaves an i32, 1 for true,
+// and returns the index after it. The right operand of `or` is generated in the else arm of an if that
+// yields the left operand's truth, so it runs only when the left one does not decide the result.
+function boolExpr(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  let end = boolAnd(inner, at, p, scope, code);
+  while (inner[end]?.kind === Kind.KW_OR) {
+    code.if_('i32').i32Const(1).else_();
+    end = boolAnd(inner, end + 1, p, scope, code);
+    code.end();
+  }
+  return end;
+}
+
+// `and`: the right operand is generated in the then arm, so it runs only when the left one is true.
+function boolAnd(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  let end = boolNot(inner, at, p, scope, code);
+  while (inner[end]?.kind === Kind.KW_AND) {
+    code.if_('i32');
+    end = boolNot(inner, end + 1, p, scope, code);
+    code.else_().i32Const(0).end();
+  }
+  return end;
+}
+
+// `not` applies to the atom after it. A comparison is not a valid operand of `not` in any valid
+// program (RFC 0109 Expressions: not binds tighter than the comparisons), so the atom is not parsed as one.
+function boolNot(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  if (inner[at]?.kind !== Kind.KW_NOT) return boolAtom(inner, at, p, scope, code);
+  const end = boolNot(inner, at + 1, p, scope, code);
+  code.emit(I32_EQZ);
+  return end;
+}
+
+// `true`, `false`, a call of a Bool function, or else a comparison of two Int expressions.
+function boolAtom(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const t = inner[at];
+  if (t?.kind === Kind.KW_TRUE || t?.kind === Kind.KW_FALSE) {
+    code.i32Const(t.kind === Kind.KW_TRUE ? 1 : 0);
+    return at + 1;
+  }
+  if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && scope.unit.fns.get(t.text ?? '')?.result === 'i32') {
+    return call(inner, at, p, scope, code);
+  }
+  return comparison(inner, at, p, scope, code);
+}
+
+// `ARITH CMP ARITH`, which leaves an i32 truth value (RFC 0109 E3). Returns the index after it.
+function comparison(inner: readonly Token[], at: number, p: PrintRuntime, scope: Scope, code: Op): number {
+  const left = arith(inner, at, p, scope, code);
+  const op = CMP_OPS.get(inner[left]?.kind ?? -1);
+  if (op === undefined) {
+    throw new Error('codegen: a Bool expression that is not a comparison, a literal or a call is not generated yet');
+  }
+  const end = arith(inner, left + 1, p, scope, code);
+  code.emit(op);
+  return end;
 }
 
 // An additive expression: + and - over multiplicative ones. Each operator calls the checked function
@@ -331,7 +388,7 @@ function primary(inner: readonly Token[], at: number, p: PrintRuntime, scope: Sc
   }
   if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN) {
     const fn = scope.unit.fns.get(t.text ?? '');
-    if (fn !== undefined && !fn.result) throw new Error('codegen: a declaration with no result is not a value');
+    if (fn !== undefined && fn.result !== 'i64') throw new Error('codegen: a declaration that does not return an Int is not an Int value');
     return call(inner, at, p, scope, code);
   }
   if (t?.kind === Kind.IDENT) {
@@ -354,10 +411,10 @@ function closeOf(inner: readonly Token[], open: number): number {
 }
 
 // The lexer keeps the digits as written. A value above INT_MAX is the checker's E0500, which does
-// not exist yet, so codegen refuses it rather than wrap it.
+// not reach codegen; this throw is the guard for a program that skips the checker.
 function intValue(text: string): bigint {
   const value = BigInt(text);
-  if (value > INT_MAX) throw new Error('codegen: integer literal is above the Int range');
+  if (value > INT_MAX) throw new Error('codegen: an integer literal above the Int range');
   return value;
 }
 

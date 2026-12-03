@@ -1,12 +1,8 @@
 // Examples (RFC 0109 EX2, C0; subtask 12). An `ex e` must be Bool, else E0200 at e. It may call only
 // functions without io, else E0400 at the callee name. An example sees no parameter and no binding,
-// so a name in it is E0301, which types.ts reports. This pass runs only when the other passes find no
-// error (C0), and check.ts calls it last.
-//
-// ponytail: the example is typed again by types.ts typeOf in an empty scope, and that pass's errors go
-// to a scratch list. Ceiling: none reach here, since C0 runs this pass only when the others are clean,
-// and the scratch list is never read. Upgrade path: the types pass stores each example's type, and
-// this file reads it.
+// so a name in it is E0301, and a bad call or literal is reported by types.ts typeOf. Those errors go
+// to the same list as the EX2 errors, so none is dropped. This pass runs only when the other passes
+// find no error (C0), and check.ts calls it last.
 import type { Diagnostic } from '../diagnostic.ts';
 import type { Expr } from '../parser/ast.ts';
 import type { Program } from '../parser/index.ts';
@@ -15,7 +11,7 @@ import { signatures } from './calls.ts';
 import { checkError } from './record.ts';
 import { type Env, typeOf } from './types.ts';
 
-// Returns every EX2 error in the program, in source order.
+// Returns every error in the program's examples, in source order.
 export function checkExamples(tree: Program): Diagnostic[] {
   const out: Diagnostic[] = [];
   const io = new Set<string>();
@@ -26,7 +22,8 @@ export function checkExamples(tree: Program): Diagnostic[] {
   const sigs = signatures(tree.decls);
   for (const decl of tree.decls) {
     for (const example of decl.examples) {
-      const env: Env = { out: [], sc, sigs, result: null };
+      // typeOf pushes its errors (unknown names, arity, literal range) into out, the list this pass returns.
+      const env: Env = { out, sc, sigs, result: null };
       sc.push();
       const ty = typeOf(example.expr, env);
       sc.pop();

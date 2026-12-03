@@ -1,5 +1,5 @@
 // Tests for generateProgram through compile(): the RFC 0104 declaration path (walking skeleton, stage 3,
-// extended for RFC 0105 forms). Sources are in canonical layout (RFC 0104 rule 4) with no final LF.
+// extended for RFC 0105 and RFC 0109 forms). Sources are in canonical layout (RFC 0104 rule 4) with no final LF.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -27,8 +27,8 @@ test('put of an integer above the Int range is refused with the Int range reason
   assert.match(reasonOf('main io{put 9223372036854775808}'), /above the Int range/);
 });
 
-test('a statement the skeleton does not generate is refused by name', () => {
-  assert.match(reasonOf('main io{wh true{}}'), /not generated yet/);
+test('a while loop on the literal true compiles', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{wh true{}}', 'utf8')));
 });
 
 test('if true and if false with blocks and an else compile', () => {
@@ -37,8 +37,18 @@ test('if true and if false with blocks and an else compile', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{if true{if false{}}}', 'utf8')));
 });
 
-test('an if whose condition is not a literal is refused', () => {
-  assert.match(reasonOf('main io{if 1{put 1}}'), /only `if true` and `if false`/);
+test('an if whose condition is an Int is refused: a condition is a comparison or a Bool expression', () => {
+  assert.match(reasonOf('main io{if 1{put 1}}'), /not a comparison/);
+});
+
+test('if and wh on comparisons, and, or and not compile (RFC 0109 E3, E4, E5)', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{if 2>1{put 1}if 2>=2{put 2}if 1<=2{put 3}if 1>=2{put 9}}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{if 1<2 and not false{put 1}else{put 2}}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{if false and true or true{put 1}}', 'utf8')));
+});
+
+test('a parenthesized Bool condition is refused, not generated with the wrong precedence', () => {
+  assert.match(reasonOf('main io{if (1<2) and true{put 1}}'), /parenthesized Bool expression is not generated yet/);
 });
 
 test('var and assignment to a var compile; assignment to a let is refused', () => {
@@ -60,7 +70,7 @@ test('a let inside an if block is refused: the skeleton gives one local per name
   assert.match(reasonOf('main io{if true{let a=1}}'), /inside an if block is not generated yet/);
 });
 
-test('let of an INT and put of the name compile; a let of a non-INT is refused', () => {
+test('let of an INT and put of the name compile; a let of a name no binding has is refused', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{let a=1 put a}', 'utf8')));
   assert.match(reasonOf('main io{let a=b}'), /a name that no let, var or parameter binds/);
 });
@@ -95,10 +105,15 @@ test('a declaration other than main with a body compiles to a function', () => {
   assert.ok('wasm' in compile(Buffer.from('f(n Int)Int{ret n*2}main io{put f(3)-1}', 'utf8')));
 });
 
-test('an Int result must end with ret; a Bool parameter or result is refused', () => {
+test('an Int result must end with ret; a Bool parameter is refused; a Bool result compiles', () => {
   assert.match(reasonOf('f Int{}main io{}'), /must return a value|must end with ret/);
   assert.match(reasonOf('f(b Bool)io{}main io{}'), /only Int parameters/);
-  assert.match(reasonOf('f Bool{ret 1}main io{}'), /only an Int result/);
+  assert.ok('wasm' in compile(Buffer.from('f Bool{ret true}main io{}', 'utf8')));
+  assert.match(reasonOf('f Bool{ret 1}main io{}'), /not a comparison/);
+});
+
+test('a Bool function called in a short-circuit condition compiles (RFC 0109 E4 and E8)', () => {
+  assert.ok('wasm' in compile(Buffer.from('side Bool io{put 9 ret true}main io{if false and side(){put 1}if true or side(){put 2}}', 'utf8')));
 });
 
 test('two declarations with one name are refused; a call with the wrong arity is refused', () => {

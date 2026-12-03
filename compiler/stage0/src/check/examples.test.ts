@@ -32,6 +32,24 @@ test('kc-effect-example: an example that calls an io function is E0400 at the ca
   );
 });
 
+test('an unbound name in an example is E0301 at the name (the types pass errors are not dropped)', () => {
+  // f{}ex nope==1: the name nope is at bytes 7 to 11.
+  assert.deepEqual(recordOf('f{}ex nope==1 main io{}'), { code: 'E0301', span: { start: 7, end: 11 } });
+});
+
+test('a call with the wrong arity in an example is E0200 at the callee name', () => {
+  // double(x Int)Int{ret x*2}ex double(1,2)==2: the callee double is at bytes 28 to 34.
+  assert.deepEqual(
+    recordOf('double(x Int)Int{ret x*2}ex double(1,2)==2 main io{}'),
+    { code: 'E0200', span: { start: 28, end: 34 } },
+  );
+});
+
+test('an integer literal above the Int range in an example is E0500 at the literal', () => {
+  // f{}ex 9223372036854775808==1: the literal is at bytes 6 to 25.
+  assert.deepEqual(recordOf('f{}ex 9223372036854775808==1 main io{}'), { code: 'E0500', span: { start: 6, end: 25 } });
+});
+
 test('C0: examples are checked only when no other error is reported', () => {
   // The example 1 would be E0200 at byte 15, but the if condition is E0200 at byte 28, and only that
   // error is reported.
