@@ -7,10 +7,6 @@
 #     fn main() io {}
 #     fn main() io {
 #     }
-#   RFC 0105 (kernel-v46), the forms the kernel run tests use (conformance/kernel/stmt-*, kc-empty-decl):
-#     f{}main io{}
-#     g(n Int)io{put n}main io{g(4)}
-#     main io{var i=0 wh i<2{put i i=i+1}}
 #
 # Each production is the RFC 0020 or RFC 0104 production of the same name, restricted to the spelling
 # these programs use. Later subtasks widen this file one production at a time, each with a
@@ -23,16 +19,12 @@
 #
 # ponytail: the RFC 0020 empty block is `{`, any run of spaces and LFs, `}`. Ceiling: only the empty
 # block and the single call. Upgrade path: the kernel retirement under RFC 0105 removes it.
-#
-# ponytail: the kernel productions (kprogram and below) use loose spacing: `" "?` between tokens where
-# RFC 0104 rule 4 requires one space between two words. Ceiling: the grammar accepts some layouts the
-# lexer rejects. Upgrade path: the parser subtasks (plan 7 to 9) make the spacing exact.
 
-program   <- fn_decl "\n"? !. / main_decl "\n"? !. / kprogram
+program   <- fn_decl "\n"? !. / main_decl "\n"? !.
 main_decl <- "main io{" stmt ( " "? stmt )* "}"
 stmt      <- let_stmt / put_stmt
 let_stmt  <- "let " ident "=" int
-put_stmt  <- "put" ( " " ( int / ident ) / text )
+put_stmt  <- "put" ( " " ( int / ident ) / text / "-" int )
 text      <- "\"" text_char* "\""
 text_char <- "\\\\" / "\\\"" / [^"\\]
 fn_decl   <- "fn " ident "() io " block
@@ -40,31 +32,3 @@ block     <- "{" [ \n]* "}" / "{ " call " }"
 call      <- ident "(" int ")"
 ident     <- [A-Za-z_] [A-Za-z0-9_]*
 int       <- [0-9]+
-kprogram  <- kdecl* "\n"? !.
-kdecl     <- ident kparams? kmark* kblock
-kparams   <- "(" kparam ( "," kparam )* ")"
-kparam    <- ident " " ktype
-kmark     <- " "? ( ktype / "io" / "fail" )
-ktype     <- "Int" / "Bool"
-kblock    <- "{" " "? ( kstmt " "? )* ( kret " "? )? "}"
-kstmt     <- klet / kvar / kput / kif / kwh / kassign / kcall
-klet      <- "let " ident "=" kexpr
-kvar      <- "var " ident "=" kexpr
-kput      <- "put" " "? kexpr
-kif       <- "if " kexpr kblock ( "else" kblock )?
-kwh       <- "wh " kexpr kblock
-kassign   <- ident "=" kexpr
-kcall     <- ident "(" kargs? ")"
-kargs     <- kexpr ( "," kexpr )*
-kret      <- "ret" ( " "? kexpr )?
-kexpr     <- kand ( " "? "or" " "? kand )*
-kand      <- knot ( " "? "and" " "? knot )*
-knot      <- "not" " "? knot / kcmp
-kcmp      <- kadd ( kcmp_op kadd )?
-kcmp_op   <- "==" / "!=" / "<=" / ">=" / "<" / ">"
-kadd      <- kmul ( kadd_op kmul )*
-kadd_op   <- "+" / "-"
-kmul      <- kunary ( kmul_op kunary )*
-kmul_op   <- "*" / "/" / "%"
-kunary    <- "-" kunary / kprim
-kprim     <- kcall / int / "true" / "false" / ident / "(" kexpr ")"
