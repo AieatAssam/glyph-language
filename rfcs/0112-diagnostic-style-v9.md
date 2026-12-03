@@ -9,9 +9,9 @@ votes:
 ---
 # RFC draft: Diagnostic style
 
-Slug: diagnostic-style-v9. Class: language.
+Status: draft. Slug: diagnostic-style-v9. Class: language. Number assigned by the orchestrator.
 Depends on: RFC 0104 (accepted; the lexical codes E0001, E0002, E0005, E0006, the keyword code E0003, and rule 13, which stops at the first lexical error). RFC 0109 (accepted; trap line TR1, kept unchanged here).
-Amends: `spec/core/diagnostic.md` (Record, Order, Codes, Tests and Runtime traps); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
+Amends: RFC 0004 Design items 2 (record fields) and 3 (order); `spec/core/diagnostic.md` (Record, Order, Codes, Tests and Runtime traps); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
 Adds: the command `glyphc explain`.
 
 ## Summary
@@ -38,7 +38,7 @@ D4. `fix` is `{"span":{"start":N,"end":N},"replacement":S}`. Replacing the bytes
 
 D5. Records are written in order of `span.start`, then `code`. A lexical error stops compilation after the first one (RFC 0104 rule 13).
 
-D6. Each entry in `spec/errors.json` is an object with the keys `code`, `message` and `meaning`, in that order. `message` is one line whose first character is an ASCII lowercase letter and whose last character is not `.`. `meaning` is one line. A retired entry also has `"retired":true`. Every entry in the file now meets this rule.
+D6. Each entry in `spec/errors.json` is an object with the keys `code`, `message` and `meaning`, in that order. `message` is one line whose first character is an ASCII lowercase letter and whose last character is not `.`. `meaning` is one line. A retired entry also has `"retired":true`. Every entry in the file meets this rule.
 
 D7. `glyphc explain CODE` writes to standard output one line of compact JSON with the keys `code`, `message` and `meaning`, then `retired` if the entry has it, and exits with status 0. For a code with no entry it writes nothing to standard output and exits with status 1. It reads the catalogue built into the binary, so it works outside the repository.
 
@@ -66,17 +66,17 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 ## Cost
 
-Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their trailing newline. Records are counted without one.
+Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their trailing newline. Records are counted without one. "Now" is this checkout; the drafts are the texts above, with D8 drafted as a rewrite of the current core file.
 
-- `spec/card.md`: 190 now; 223 under K1. Change +33. Cap 2,000.
-- `spec/core/diagnostic.md`: 502 now; 509 under D8. Change +7. Cap 12,000 for the whole core spec.
-- Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current core's shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72 (a sample built to that shape). Saving 39.
-- Record without a fix, `E0003`: 17 under D1. In the current core's shape: 43. Saving 26.
+- `spec/card.md`: 613 now; 646 under K1. Change +33. Cap 2,000.
+- `spec/core/diagnostic.md`: 886 now; 945 under D8 as drafted. Change +59. Cap 12,000 for the whole core spec; the gate reports 3322 now. The implementing subtask counts the file it writes and reports the figure.
+- Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72. Saving 39.
+- Record without a fix, `E0003`: 17 under D1. In the current shape: 43. Saving 26.
 - The `glyphc explain E0006` line is 30 tokens. It is read by a model on demand and is not in any record stream.
 
 ## Test plan
 
-Test ids are `diag/v9-<name>`. Each test is the file `conformance/diag/v9-<name>.test`. Its `--- meta` block has `id: diag/v9-<name>`, `rfc: 0112` and `kind`. The implementer writes `rfc`; the publisher refuses a test without it. Then `--- source` holds the program, with no LF after its last character. A compile-error test has `--- expect-errors`, one JSON record per line. A run test has `--- expect-stdout`, the stdout with its final LF removed, and `--- expect-exit`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
+Test ids are `diag/v9-<name>`. Each `.test` file has a `--- meta` block with `id`, `rfc` (set by the orchestrator) and `kind`. Offsets count bytes from the first byte of the program. Programs are in canonical layout (RFC 0104 rule 4).
 
 Compile-error tests (expected records, in JSON):
 
@@ -86,16 +86,16 @@ Compile-error tests (expected records, in JSON):
 
 Run test:
 
-- `diag/v9-clean`: program `main io{put 7}`. `--- expect-stdout` is `7`; `--- expect-exit` is `0`. Stderr is empty.
+- `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and LF; stderr empty; exit 0.
 
 Gate checks (not `.test` files; the implementing PR adds them):
 
 - `diag/v9-keys`: every record in the compile-error tests above has only the keys `code`, `span` and `fix`; `span` and `fix.span` have only `start` and `end`; no line has `severity`, `message`, `file`, `line` or `column`. This also checks that `fix` is absent when the expected record has none.
-- `diag/v9-catalogue`: every entry in `spec/errors.json` has the keys in D6, its `message` meets D6, and no code appears twice. The entry for `E0003` is added by the implementing PR, as RFC 0104's table requires, and `E0006` already exists.
+- `diag/v9-catalogue`: every entry in `spec/errors.json` has the keys in D6, its `message` meets D6, and no code appears twice. `E0003` and `E0006` already have entries; this RFC adds none.
 - `diag/v9-explain`: run outside the repository, `glyphc explain E0006` writes `{"code":"E0006","message":"integer literal has a leading zero","meaning":"an integer literal starts with 0 and has more digits"}` and exits 0. `glyphc explain E0999` writes nothing to standard output and exits 1.
 
 ## Open questions
 
-1. **Owner ruling of 2026-11-20.** The ruling is said to require `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. Its text is not in `governance/`, so this RFC cannot check it. The `E0010` entry meets D6 and is the checker's target.
+1. **Owner ruling of 2026-11-20.** It is in RFC 0004, under "Owner ruling (2026-11-20)". It requires `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. The E0010 entry is that text and meets D6. The check on `message.ts` is an implementation test, not part of this decision.
 2. **Multi-file builds.** There is no `file` key, so a build of several files would need one. Not decided here.
-3. **Runner.** `tools/check/conformance.py` compares `span` and `fix` by subset, so extra keys in a record still pass. The gate `diag/v9-keys` is the only check of D1's key set.
+3. **Runner.** `tools/check/conformance.py` matches an expected record's keys and ignores extra keys, so it does not check exact key sets. Gate `diag/v9-keys` checks them.
