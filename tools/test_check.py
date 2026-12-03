@@ -219,7 +219,10 @@ class RunnerRobustnessTests(unittest.TestCase):
 
 class Rule4DetailTests(unittest.TestCase):
     def test_detail_keeps_first_line_of_long_node_error(self):
-        err = "Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'compile.ts'\n" + "    at stack frame\n" * 40
+        # Real Node output: a source excerpt first, the cause after it, stack frames last.
+        err = ("node:internal/modules/esm/resolve:272\n    throw new ERR_MODULE_NOT_FOUND(\n          ^\n\n"
+               "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/work/compile.ts'\n"
+               + "    at stack frame\n" * 40)
         real = conformance._glyphc
         conformance._glyphc = lambda *a, **k: (1, "", err)
         try:
@@ -227,7 +230,7 @@ class Rule4DetailTests(unittest.TestCase):
         finally:
             conformance._glyphc = real
         self.assertFalse(ok)
-        self.assertIn("Cannot find module 'compile.ts'", detail)
+        self.assertIn("Cannot find module '/work/compile.ts'", detail)
 
 
 class GlyphcDispatchTests(unittest.TestCase):

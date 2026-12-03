@@ -371,10 +371,16 @@ class Publisher:
             if base_branch == branch:
                 # An update first merges what the base gained since, because the agent worked on the base:
                 # else a stale branch misses files its new code uses.
+                if self._git(["rev-parse", "--is-shallow-repository"]) == "true":
+                    # The publish job's depth-1 checkout has no merge base: merge-tree failed ("unrelated
+                    # histories"), the failure went unseen, and PR 605's updates never merged main.
+                    self._git(["fetch", "--quiet", "--unshallow", "origin"])
                 self._git(["fetch", "--quiet", "origin", f"refs/heads/{self.base}"])
                 base_tip = self._git(["rev-parse", "FETCH_HEAD"])
                 res = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", parent, base_tip],
                                      cwd=self.root, env=gitops.git_env(), capture_output=True)
+                if res.returncode > 1:
+                    raise PublishError(f"git merge-tree failed: {res.stderr.decode(errors='replace').strip()[:300]}")
                 clash = res.stdout.decode().split("\n\n")[0].splitlines()[1:]
                 if clash and all(PLAN.fullmatch(f) for f in clash):
                     # Plan files that the base merged after the branch was cut: the branch's copy keeps its ticks.
