@@ -511,6 +511,21 @@ class RealGitTests(unittest.TestCase):
         self.assertEqual(self.git(self.bare, "show", f"{tip}:stdlib/b.glyph"), "b")
         self.git(self.bare, "merge-base", "--is-ancestor", "refs/heads/main", tip)
 
+    def test_update_merges_base_from_a_shallow_checkout(self):
+        pub = P.Publisher(root=self.root, base="main", dry=True, repo="local/dryrun", git_real=True)
+        pub._commit("agent/s", "main", [("stdlib/a.glyph", b"a\n")], "open", "impl-1")
+        (self.root / "new.txt").write_text("from main\n", encoding="utf-8")
+        self.git(self.root, "add", "new.txt")
+        self.git(self.root, "commit", "-q", "-m", "main moves on")
+        self.git(self.root, "push", "-q", "origin", "HEAD:main")
+        shallow = self.tmp / "shallow"  # like the publish job's actions/checkout (fetch-depth 1)
+        subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.bare}", str(shallow)], check=True)
+        pub = P.Publisher(root=shallow, base="main", dry=True, repo="local/dryrun", git_real=True)
+        pub._commit("agent/s", "agent/s", [("stdlib/b.glyph", b"b\n")], "update", "impl-1")
+        tip = "refs/heads/agent/s"
+        self.assertEqual(self.git(self.bare, "show", f"{tip}:new.txt"), "from main")
+        self.git(self.bare, "merge-base", "--is-ancestor", "refs/heads/main", tip)
+
     def test_update_keeps_branch_plan_copy_on_plan_add_add_conflict(self):
         pub = P.Publisher(root=self.root, base="main", dry=True, repo="local/dryrun", git_real=True)
         pub._commit("agent/y", "main", [("rfcs/0109.plan.md", b"branch ticks\n")], "open", "impl-1")
