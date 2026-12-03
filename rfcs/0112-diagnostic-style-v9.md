@@ -9,16 +9,16 @@ votes:
 ---
 # RFC draft: Diagnostic style
 
-Status: draft. Slug: diagnostic-style-v9. Class: language. Number assigned by the orchestrator.
-Depends on: RFC 0104 (accepted; the lexical codes E0001, E0002, E0005, E0006, the keyword code E0003, and rule 13, which stops at the first lexical error). RFC 0109 (accepted; trap line TR1, kept unchanged here).
-Amends: RFC 0004 Design items 2 (record fields) and 3 (order); `spec/core/diagnostic.md` (Record, Order, Codes, Tests and Runtime traps); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
+Slug: diagnostic-style-v9. Class: language.
+Depends on: RFC 0104 (lexical codes E0001, E0002, E0005, E0006, keyword code E0003, and rule 13, which stops at the first lexical error); RFC 0109 (trap line TR1, kept unchanged here).
+Amends: RFC 0004 items 2 (record fields) and 4 (catalogue entry shape); `spec/core/diagnostic.md` (Record, Order, Catalogue, Tests); `spec/card.md` (its `# Card: diagnostics` section); the entry shape in `spec/errors.json`.
 Adds: the command `glyphc explain`.
 
 ## Summary
 
 One decision: a diagnostic record carries `code`, `span` and, when one edit repairs the code, `fix`, and nothing else. The words of a code (`message` and `meaning`) stay in `spec/errors.json`. A reader gets them with `glyphc explain CODE`.
 
-This RFC does not change the trap line. The card's trap line is copied unchanged from RFC 0109 TR1.
+The trap line is unchanged. The card's trap line is copied from RFC 0109 TR1.
 
 ## Motivation
 
@@ -38,11 +38,11 @@ D4. `fix` is `{"span":{"start":N,"end":N},"replacement":S}`. Replacing the bytes
 
 D5. Records are written in order of `span.start`, then `code`. A lexical error stops compilation after the first one (RFC 0104 rule 13).
 
-D6. Each entry in `spec/errors.json` is an object with the keys `code`, `message` and `meaning`, in that order. `message` is one line whose first character is an ASCII lowercase letter and whose last character is not `.`. `meaning` is one line. A retired entry also has `"retired":true`. Every entry in the file meets this rule.
+D6. Each entry in `spec/errors.json` is an object with the keys `code`, `message` and `meaning`, in that order. `message` is one line whose first character is an ASCII lowercase letter and whose last character is not `.`. `meaning` is one line. A retired entry also has `"retired":true`. Test `diag/v9-catalogue` checks every entry.
 
-D7. `glyphc explain CODE` writes to standard output one line of compact JSON with the keys `code`, `message` and `meaning`, then `retired` if the entry has it, and exits with status 0. For a code with no entry it writes nothing to standard output and exits with status 1. It reads the catalogue built into the binary, so it works outside the repository.
+D7. `glyphc explain CODE` writes to standard output one line of compact JSON with the keys `code`, `message` and `meaning`, then `retired` if the entry has it, and exits with status 0. For a code with no entry it writes nothing to standard output and exits with status 1. It reads a copy of `spec/errors.json` held by the compiler, never a file in the working directory, so it works outside the repository. The copy must equal `spec/errors.json`; test `diag/v9-explain` checks it.
 
-D8. `spec/core/diagnostic.md` is rewritten to D1 to D7. Its Runtime traps section is unchanged. `spec/card.md` gets the section in K1 in place of its `# Card: diagnostics` section.
+D8. `spec/core/diagnostic.md`: its Record, Order, Catalogue and Tests sections are rewritten to D1 to D7 and the Tests statement below. Its Codes table, its Lexical and syntax codes table and its Runtime traps section are unchanged. Tests state expected records as JSON with the keys `code`, `span` and `fix`. `spec/card.md`: its `# Card: diagnostics` section is replaced by K1.
 
 K1. The diagnostics card section, in full:
 
@@ -66,13 +66,13 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 ## Cost
 
-Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their trailing newline. Records are counted without one. "Now" is this checkout; the drafts are the texts above, with D8 drafted as a rewrite of the current core file.
+Counted with `sbx python3 -m tools.check.tokens`. Files are counted with their trailing newline. Records are counted without one.
 
-- `spec/card.md`: 613 now; 646 under K1. Change +33. Cap 2,000.
-- `spec/core/diagnostic.md`: 886 now; 945 under D8 as drafted. Change +59. Cap 12,000 for the whole core spec; the gate reports 3322 now. The implementing subtask counts the file it writes and reports the figure.
-- Record with a fix (`E0006`, bytes 12 to 15, as in Test plan): 33 under D1. In the current shape, with `severity`, `message`, and `file`, `line` and `column` in the span and the fix span: 72. Saving 39.
-- Record without a fix, `E0003`: 17 under D1. In the current shape: 43. Saving 26.
-- The `glyphc explain E0006` line is 30 tokens. It is read by a model on demand and is not in any record stream.
+- `spec/card.md`: 613 now; 646 under K1 (whole file). Change +33. Cap 2,000.
+- `spec/core/diagnostic.md`: 886 now; 929 under D8 (a draft with the tables and Runtime traps unchanged). Change +43. Core total is 3322 now (gate rule 9); cap 12,000.
+- Record with a fix (`E0006`, bytes 12 to 15): 33 under D1. In the shape the current spec gives (`severity`, `message`, and `file`, `line`, `column` in the span and the fix span): 72. Saving 39.
+- Record without a fix (`E0003`, bytes 12 to 15): 17 under D1. In the current shape: 43. Saving 26.
+- `glyphc explain E0006` line: 30 tokens. Read on demand; not in any record stream.
 
 ## Test plan
 
@@ -88,14 +88,13 @@ Run test:
 
 - `diag/v9-clean`: program `main io{put 7}`. Stdout `7` and LF; stderr empty; exit 0.
 
-Gate checks (not `.test` files; the implementing PR adds them):
+Gate checks (node tests in `compiler/stage0/src/`; the implementing PR adds them):
 
-- `diag/v9-keys`: every record in the compile-error tests above has only the keys `code`, `span` and `fix`; `span` and `fix.span` have only `start` and `end`; no line has `severity`, `message`, `file`, `line` or `column`. This also checks that `fix` is absent when the expected record has none.
-- `diag/v9-catalogue`: every entry in `spec/errors.json` has the keys in D6, its `message` meets D6, and no code appears twice. `E0003` and `E0006` already have entries; this RFC adds none.
+- `diag/v9-keys`: every record in the compile-error tests above has only the keys `code`, `span` and `fix`; `span` and `fix.span` have only `start` and `end`; no line has `severity`, `message`, `file`, `line` or `column`; `fix` is absent when the expected record has none. The runner in `tools/check/conformance.py` compares `code`, `span` and `fix` by subset and ignores extra keys, so this node test is the only check of exact key sets.
+- `diag/v9-catalogue`: every entry in `spec/errors.json` meets D6, and no code appears twice. `E0003` must be in the file; if it is absent, the implementing PR adds it with `message` and `meaning` from RFC 0104's table.
 - `diag/v9-explain`: run outside the repository, `glyphc explain E0006` writes `{"code":"E0006","message":"integer literal has a leading zero","meaning":"an integer literal starts with 0 and has more digits"}` and exits 0. `glyphc explain E0999` writes nothing to standard output and exits 1.
 
 ## Open questions
 
-1. **Owner ruling of 2026-11-20.** It is in RFC 0004, under "Owner ruling (2026-11-20)". It requires `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. The E0010 entry is that text and meets D6. The check on `message.ts` is an implementation test, not part of this decision.
-2. **Multi-file builds.** There is no `file` key, so a build of several files would need one. Not decided here.
-3. **Runner.** `tools/check/conformance.py` matches an expected record's keys and ignores extra keys, so it does not check exact key sets. Gate `diag/v9-keys` checks them.
+1. The RFC 0004 owner ruling of 2026-11-20 requires the message checker in `compiler/stage0/src/message.ts` to accept `source file does not end in .gl`. That is the `message` of catalogue entry E0010, which meets D6 as written.
+2. Multi-file builds. There is no `file` key, so a build of several files would need one. Not decided here.
