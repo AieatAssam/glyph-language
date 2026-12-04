@@ -802,6 +802,21 @@ class SharedPrAndBriefs(unittest.TestCase):
         st["noops"] = {"0004:2": 2}
         self.assertEqual(len(self.subtasks(st, [], repo=repo)), 1)
 
+    def test_size_refusals_split_the_plan_line_not_the_rfc(self):
+        # run 47213553858: a 541-line subtask 13 was refused 30 times while the designer revised the RFC forever
+        st, check = self.state(set(), noops={"0004:2": 3})
+        st["noop_size"] = {"0004:2": 3}
+        self.assertEqual([a for a in run("design", state=st, repo=self.repo()) if a.kind == "revise"], [])
+        split = [a for a in run("implement", state=st, repo=self.repo(), events=[]) if a.kind == "plan"]
+        self.assertEqual(len(split), 1)
+        self.assertEqual((split[0].header["rfc"], split[0].header["pr"]), ("0004", 30))
+        self.assertNotIn("subtask", split[0].header)  # a plan session: its update is not a subtask
+        self.assertIn("refused 3 times", split[0].body)
+        self.assertIn("- [ ] 2. b", split[0].body)
+        st["noops"], st["noop_size"] = {"0004:2": 6}, {"0004:2": 6}  # split did not help: back to the designer
+        self.assertEqual([a.kind for a in run("implement", state=st, repo=self.repo(), events=[])], [])
+        self.assertEqual(len([a for a in run("design", state=st, repo=self.repo()) if a.kind == "revise"]), 1)
+
     def test_scribe_digest_lines_carry_event_data(self):
         ev = [{"seq": 1, "ts": "t", "type": "vote_cast", "actor": "a", "subject": {"rfc": "0004"},
                "data": {"vote": "approve", "zlong": "x" * 500}}]

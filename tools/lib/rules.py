@@ -28,6 +28,7 @@ ROLE_PATHS = {
 }
 
 EXEMPT_CLASSES = ("bugfix", "refactor", "docs")
+RULING_RE = re.compile(r"^retire:\s*(\S+)\s*$", re.M)  # architecture/RULINGS.md, e.g. `retire: kernel/kc-fail-after-io`
 LANGUAGE_CLASSES = ("language", "stdlib")
 
 
@@ -53,6 +54,13 @@ def path_allowed(role, path: str) -> bool:
     if is_protected(path):
         return False
     return any(glob_match(path, p) for p in ROLE_PATHS.get(role or "", ()))
+
+
+def retired_tests(root) -> set:
+    """Conformance paths that binding rulings on main retire: the PR may delete or rewrite them (gate rule 6)."""
+    p = Path(root) / "architecture" / "RULINGS.md"
+    text = p.read_text(encoding="utf-8") if p.is_file() else ""
+    return {f"conformance/{t}.test" for t in RULING_RE.findall(text)}
 
 
 def is_exempt(change_class: str) -> bool:
@@ -93,6 +101,10 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
     gates = rules.get("gates", {})
     files = pr.get("changed_files", [])
     cls = pr.get("class")
+    # The class is the agent's own claim. A `docs` PR that changes the compiler or the spec is a language
+    # change: PR 936 merged 87 files of compiler/ and spec/ as docs, past rules 2 and 3.
+    if cls == "docs" and any(f.startswith(("compiler/", "spec/")) for f in files):
+        cls = "language"
     head = pr.get("head_sha")
     out = []
 
@@ -129,7 +141,12 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
         return out
 
     # 3. Spec, compiler, conformance and migration arrive together for language and stdlib.
-    if cls in LANGUAGE_CLASSES:
+    # A PR that only adds conformance tests is judged by rules 5 and 6: its tests must pass on the
+    # compiler already on base, and rule 6 refuses any edit to an existing test. Otherwise a subtask
+    # that only adds tests for an implemented part could never merge.
+    if cls in LANGUAGE_CLASSES and files and all(f.startswith("conformance/") for f in files):
+        out.append(_res(3, "bundle_together", True, "conformance only: judged by rules 5 and 6"))
+    elif cls in LANGUAGE_CLASSES:
         need = {"spec/": "spec", "compiler/": "compiler", "conformance/": "conformance",
                 "examples/": "migration"}
         missing = [lbl for pre, lbl in need.items() if not any(f.startswith(pre) for f in files)]

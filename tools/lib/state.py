@@ -10,7 +10,7 @@ def rfc_key(n) -> str:
 
 def empty_state() -> dict:
     return {
-        "rfcs": {}, "prs": {}, "issues": {}, "cycles": [], "escalations": [], "noops": {},
+        "rfcs": {}, "prs": {}, "issues": {}, "cycles": [], "escalations": [], "noops": {}, "noop_size": {},
         "spec_version": "0.0.0", "head_hash": audit.GENESIS,
     }
 
@@ -21,6 +21,12 @@ def cycles_since(st, rec) -> int:
 
 def nights_since(st, rec) -> int:
     return len({c.split("/")[0] for c in st["cycles"][rec["status_cycle"]:]})
+
+
+def _clear_noop(st, key):
+    """Forget the no-op counts of one subtask key (`<rfc>:<subtask>`), size refusals included."""
+    for field in ("noops", "noop_pr", "noop_size"):
+        st.get(field, {}).pop(key, None)
 
 
 def _set_status(st, rec, status, ts):
@@ -72,10 +78,11 @@ def apply_event(st: dict, ev: dict) -> dict:
     elif t == "rfc_revised" and rk is not None:
         # A designer's revision is new text: refusals counted against the old text must not keep the subtask
         # escalated forever (run 46239434082: 0011:6, 0104:13, 0109:4 and 0112:3 sat at the limit, so the planner
-        # assigned no implementer and nothing could publish to clear them).
-        for key in [k for k in st.get("noops", {}) if k.startswith(f"{rk}:")]:
-            st["noops"].pop(key, None)
-            st.get("noop_pr", {}).pop(key, None)
+        # assigned no implementer and nothing could publish to clear them). A size refusal is not about the RFC's
+        # text: the plan line is still too big after a revision (run 47213553858: RFC 0104 subtask 13 looped ~30
+        # times), so its counts stay until a publish on that PR clears them.
+        for key in [k for k in st.get("noops", {}) if k.startswith(f"{rk}:") and not st.get("noop_size", {}).get(k)]:
+            _clear_noop(st, key)
     elif t == "pr_updated" and pr is not None:
         if data.get("head_sha"):
             pr["head_sha"] = data["head_sha"]
@@ -85,8 +92,7 @@ def apply_event(st: dict, ev: dict) -> dict:
         sub = data.get("subtask")
         for key in [k for k, n in st.get("noop_pr", {}).items() if n == pr["number"]
                     and (sub is None or k.endswith(f":{int(sub)}"))]:
-            st["noops"].pop(key, None)
-            st["noop_pr"].pop(key, None)
+            _clear_noop(st, key)
     elif t == "review_posted" and pr is not None:
         pr["reviews"].append({"agent": actor, "verdict": data.get("verdict"), "sha": data.get("sha")})
     elif t == "gate_blocked" and pr is not None and data.get("subtask") is not None:
@@ -103,6 +109,8 @@ def apply_event(st: dict, ev: dict) -> dict:
         # planner kept handing it out.
         key = f"{rk}:{int(data['subtask'])}"
         st.setdefault("noops", {})[key] = st.get("noops", {}).get(key, 0) + 1
+        if any("changed lines" in str(r) for r in data.get("refused") or []):  # kept apart: see rfc_revised
+            st.setdefault("noop_size", {})[key] = st.get("noop_size", {}).get(key, 0) + 1
         if data.get("pr"):
             st.setdefault("noop_pr", {})[key] = int(data["pr"])
     elif t == "merged" and pr is not None:
@@ -117,7 +125,7 @@ def apply_event(st: dict, ev: dict) -> dict:
     elif t == "issue_opened" and "issue" in subj:
         st["issues"][str(subj["issue"])] = {
             "number": subj["issue"], "title": data.get("title"),
-            "author": data.get("author"), "status": "open",
+            "author": data.get("author"), "status": "open", "body": data.get("body"),
         }
     elif t == "issue_closed" and "issue" in subj:
         iss = st["issues"].get(str(subj["issue"]))
