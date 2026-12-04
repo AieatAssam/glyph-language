@@ -3,7 +3,7 @@ id: parse/v6-wh
 rfc: 0104
 kind: run
 --- source
-main io fail{var i=0 wh i<2{i=i+1}put i}
+main io{var i=0 wh i<2{i=i+1}put i}
 --- expect-stdout
 2
 --- expect-exit
