@@ -20,7 +20,7 @@ Meaning of every form here is given by `kernel-v46`. Diagnostic records follow `
 
 ## Summary
 
-This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things:
+This RFC fixes how a Glyph source file becomes tokens and how tokens form a program. Against RFC 0102 it changes four things, each answering a recorded objection:
 
 - **Line feeds.** A line feed outside a text literal is E0002, as RFC 0102's diagnostic table and tests already said. RFC 0102 rule 2 said E0001. Tab, CR and other control characters stay E0001.
 - **Keyword `fail`.** The declaration mark `fail` is a keyword, as `io` is.
@@ -132,6 +132,8 @@ G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration 
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.
 
+Stop rule. The lexer reads the whole file before the parser runs. If the lexer reports a lexical error, the parser does not run. Otherwise the parser reports the first syntax error (E0003 or E0100), in source order, and reports no further records, and the checker does not run. A program with one error gives one record.
+
 ### Diagnostics
 
 | Code | Block | Meaning | Span | Fix | Rules |
@@ -184,13 +186,11 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Conformance tests live in `conformance/lex/`, all of them, including those whose error the parser reports. Test ids are `lex/<name>`. Each file's meta block holds `id`, `rfc: 0104` and `kind`.
+Test files. Each test is `conformance/<dir>/<name>.test`. Its meta block holds `id: <dir>/<name>`, `rfc: 0104` and `kind`. `<dir>` is `lex` when the expected code is E0001, E0002, E0005, E0006 or E0500, and `parse` for every other test (run tests, E0003 and E0100). The tables below give `<name>` as the test name. A run test has sections `expect-stdout` (empty when the table says none) and `expect-exit`. A compile-error test has one program with one error and `expect-errors`, which holds one JSON line per record: `{"code":…,"span":{"start":a,"end":b}}`, with `"fix":{"span":{…},"replacement":…}` added where the table gives a fix. A fix shorthand `{a..b, "x"}` in a table means span a to b with replacement `x`; a fix span equal to the error span is written out in full. The runner compares `code`, `span` and `fix` (RFC 0004 section 7).
 
-A run test has `kind: run`, its program in the `source` section, `expect-stdout` (the output in the table, one line per output item) and `expect-exit` (0 unless the table says otherwise).
+Source bytes. Where a program holds a control character, a byte order mark, invalid UTF-8 or a trailing LF, the test sets `source-escapes: hex` in its meta block and writes the byte as `\xHH` (CR is `\x0D`, a trailing LF is `\x0A`). With that key, `\\` is one backslash, so a backslash in the program is written `\\\\`. A raw LF inside a text literal is a line break in the source section. Without the key the source is taken as written.
 
-A compile-error test has `kind: compile-error`, its program in `source`, and `expect-errors` with one JSON line per record (RFC 0004 section 7). A record is `{"code":C,"span":{"start":a,"end":b}}`, followed by `"fix":{"span":{"start":a,"end":b},"replacement":R}` when the row gives a fix. The fix span equals the record span in every row. A row whose fix is `none` has no fix key. The shorthand `{a..b, "R"}` in a row means that fix. The runner compares `code`, `span` and `fix` and no other key.
-
-Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+Offsets. Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
 Run tests (stdout and exit 0 unless stated):
 
