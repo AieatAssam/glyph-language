@@ -2,7 +2,7 @@
 // failure comes back as a reason string. The CLI has no diagnostic records for these yet, so
 // callers decide what to print (see main.ts).
 import type { Buffer } from 'node:buffer';
-import { generate, generateMain } from './codegen.ts';
+import { generate, generateMain, isEmptyDecl } from './codegen.ts';
 import { lex } from './lexer/index.ts';
 import { parseLegacy } from './parser/parse.ts';
 import { parse } from './parser/index.ts';
@@ -33,9 +33,15 @@ export function compile(buf: Buffer): Compiled {
       return { reason: `${parsed.error.code} at byte ${parsed.error.start}` };
     }
     const decls = parsed.tree.decls;
-    // The skeleton generates one declaration, main. Anything else is refused by name, not generated.
-    if (decls.length !== 1) return { reason: 'codegen: the walking skeleton takes exactly one declaration' };
-    return { wasm: generateMain(lexed.tokens, decls[0]) };
+    // The skeleton generates main. Another declaration is accepted only when it is empty (`f{}`), since
+    // nothing can call it: a call is not generated. A second main, or one with a body, is refused.
+    const main = decls.find((d) => d.name.text === 'main') ?? decls[0];
+    if (main === undefined) return { reason: 'codegen: the walking skeleton needs a main declaration' };
+    const mains = decls.filter((d) => d.name.text === 'main');
+    if (mains.length > 1 || decls.some((d) => d !== main && !isEmptyDecl(lexed.tokens, d))) {
+      return { reason: 'codegen: the walking skeleton takes exactly one declaration' };
+    }
+    return { wasm: generateMain(lexed.tokens, main) };
   } catch (e) {
     // The lexer throws for a text literal, which subtask 6 has not lexed yet, and generate throws
     // for a shape it does not handle. Both come back as a reason, not a crash.

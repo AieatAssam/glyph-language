@@ -64,8 +64,14 @@ test('main with a result is refused', () => {
   assert.match(reasonOf('main Int io{}'), /takes no parameters and has no result/);
 });
 
-test('a second declaration is refused by the skeleton', () => {
-  assert.match(reasonOf('f{}main io{}'), /exactly one declaration/);
+test('an empty declaration beside main compiles; one with a body, or a second main, is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('f{}main io{}', 'utf8')));
+  assert.match(reasonOf('f{put 1}main io{}'), /exactly one declaration/);
+  assert.match(reasonOf('main io{}main io{}'), /exactly one declaration/);
+});
+
+test('put of an Int expression compiles: operators, unary minus and parentheses (RFC 0109)', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{put 7/-2 put-7%3 put 2*3+4*5 put 3*(1+2)}', 'utf8')));
 });
 
 test('a declaration that is not main is refused', () => {
