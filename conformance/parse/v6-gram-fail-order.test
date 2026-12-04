@@ -5,4 +5,4 @@ kind: compile-error
 --- source
 f fail io{}
 --- expect-errors
-{"code":"E0100","span":{"start":7,"end":9}}
+{"code":"E0100","span":{"start":2,"end":6}}
