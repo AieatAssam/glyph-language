@@ -59,6 +59,11 @@ test('let of an INT and put of the name compile; a let of a name no let binds is
   assert.match(reasonOf('main io{let a=b}'), /needs a let of that name/);
 });
 
+test('a while loop with a comparison and a var compiles; a wh condition that is an Int is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{var i=0 wh i<2{put i i=i+1}}', 'utf8')));
+  assert.match(reasonOf('main io{wh 1{}}'), /not a comparison/);
+});
+
 test('a let of an Int expression compiles, with the minimum Int from the checked functions (RFC 0109 E1)', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{let m=-9223372036854775807-1 put m%-1}', 'utf8')));
 });

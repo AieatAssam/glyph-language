@@ -9,7 +9,7 @@
 // body is read from the body's tokens, which the parser has already checked.
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
-// ponytail: only these statements are generated. Ceiling: any other statement (`wh`, a call), callee,
+// ponytail: only these statements are generated. Ceiling: any other statement (a call), callee,
 // or function name makes the generator throw; a second `let` or `var` of a name and a `let` or `var`
 // in an if block are refused; a bare `ret` only as main's last statement; a declaration beside main
 // must be empty, since a call is not generated.
@@ -151,10 +151,24 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
       i = end;
     } else if (t.kind === Kind.KW_IF) {
       i = ifStatement(inner, i, ctx);
+    } else if (t.kind === Kind.KW_WH) {
+      i = whileStatement(inner, i, ctx);
     } else {
       throw new Error('codegen: this statement is not generated yet');
     }
   }
+}
+
+// `wh BOOL BLOCK`: a block around a loop that leaves when the condition is false (RFC 0109 E3, E4).
+function whileStatement(inner: readonly Token[], at: number, ctx: Ctx): number {
+  ctx.code.block().loop();
+  const open = boolExpr(inner, at + 1, ctx);
+  if (inner[open]?.kind !== Kind.LBRACE) throw new Error('codegen: a wh needs a block');
+  const close = closeOf(inner, open);
+  ctx.code.emit(I32_EQZ).brIf(1);
+  emit(inner.slice(open + 1, close), ctx, false);
+  ctx.code.br(0).end().end();
+  return close + 1;
 }
 
 // `if BOOL BLOCK [else BLOCK]`. The condition leaves an i32 that the wasm if consumes.
