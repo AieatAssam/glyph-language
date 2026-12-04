@@ -111,12 +111,17 @@ def escalation_items(state: dict, rules: dict) -> list[dict]:
             if count >= limit and p.get("rfc"):
                 key = (str(p.get("rfc")), int(k))
                 found.setdefault(key, {"rfc": key[0], "subtask": key[1], "notes": f"{count} failed sessions"})
+    sizes = state.get("noop_size", {}) or {}
     for key in sorted(state.get("noops", {}) or {}):  # subtask sessions that changed nothing
         count = int(state["noops"][key])
         rfc, sub = key.split(":")
+        size = int(sizes.get(key, 0))
         if count >= limit:
+            # Size refusals mean the plan line is too big: the planner splits it (plan_implement), and only
+            # past 2*limit refusals, when the split did not help, does the designer get it as before.
             found.setdefault((rfc, int(sub)), {"rfc": rfc, "subtask": int(sub),
-                                               "notes": f"{count} sessions made no change"})
+                "notes": f"{size} sessions refused for size" if size else f"{count} sessions made no change",
+                **({"size": True} if size and count < 2 * limit else {})})
     return [found[k] for k in sorted(found, key=lambda k: (int(k[0] or 0), k[1]))]
 
 
@@ -322,8 +327,10 @@ def plan_design(ctx) -> list[Asg]:
         per_designer[d] += 1
         opened.setdefault(d, []).append((spec, why))
 
-    for e in ctx.escalations:  # escalated subtasks go back to the RFC's designer
+    for e in ctx.escalations:  # escalated subtasks go back to the RFC's designer (not size: a designer cannot fix that)
         r = rfcs.get(e["rfc"])
+        if e.get("size"):
+            continue
         if r and r["author"] in designers and r["author"] not in out and r["status"] in ("accepted", "implementing"):
             out[r["author"]] = Asg(r["author"], "design", "revise", (
                 f"Implementers could not build subtask {e['subtask']} of RFC {e['rfc']} as specified.\n"
@@ -573,7 +580,8 @@ def plan_implement(ctx) -> list[Asg]:
     rfcs, rules, repo = ctx.state.get("rfcs", {}), ctx.rules, ctx.repo
     prs = ctx.state.get("prs", {})
     limit = int(rules.get("escalation_failures", 3))
-    escalated = {(e["rfc"], e["subtask"]) for e in ctx.escalations}
+    escalated = {(e["rfc"], e["subtask"]) for e in ctx.escalations if not e.get("size")}
+    sized = {(e["rfc"], e["subtask"]) for e in ctx.escalations if e.get("size")}
     noops = ctx.state.get("noops", {}) or {}
     kernel_done = any(r["status"] == "implemented" and re.fullmatch(r"kernel(-v\d+)?", r["slug"]) for r in rfcs.values())
     items, blocked = [], []
@@ -614,7 +622,12 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         # ponytail: failure counts are keyed by subtask index per PR, so only the PR's own RFC reads them
         fails = (prs[impl_pr].get("subtask_failures") or {}) if impl_pr and str(prs[impl_pr].get("rfc")) == n else {}
-        if int(fails.get(str(idx), 0)) >= limit or int(noops.get(f"{n}:{idx}", 0)) >= limit or (n, idx) in escalated:
+        if int(fails.get(str(idx), 0)) >= limit or (n, idx) in escalated:
+            continue
+        if int(noops.get(f"{n}:{idx}", 0)) >= limit:  # refused for size: split its plan line, or wait for escalation
+            if (n, idx) in sized:
+                items.append(dict(rfc=n, kind="split", r=r, plan=plan, subtask=idx, text=text, pr=pr,
+                                  refused=int(noops[f"{n}:{idx}"])))
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
     if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
@@ -634,7 +647,7 @@ def plan_implement(ctx) -> list[Asg]:
         blocked = sum(1 for e in ctx.events if e.get("type") == "gate_blocked"
                       and str((e.get("subject") or {}).get("pr")) == str(founding_pr))
         stuck = blocked >= limit
-        mine = [i for i in items if i.get("pr") == int(founding_pr) and not i.get("fix")]
+        mine = [i for i in items if i.get("pr") == int(founding_pr) and not i.get("fix") and i["kind"] == "subtask"]
         if mine and failed and failed <= {"3", "5", "10", "11"}:  # 10: no spec/grammar.peg yet; 11: no examples/ yet
             ref = mine[0]
             items.append(dict(rfc=ref["rfc"], kind="subtask", r=ref["r"], plan=ref["plan"], subtask=ref["subtask"],
@@ -668,6 +681,20 @@ def plan_implement(ctx) -> list[Asg]:
                     f"Review:\n{item['asked']}\n\n{head}")
             out.append(Asg(agent, "implement", "plan", body, rfc=n, pr=item["pr"],
                            branch=prs.get(str(item["pr"]), {}).get("branch")))
+        elif item["kind"] == "split":  # a subtask line refused for size: the planner makes it smaller
+            pr_branch = prs.get(str(item["pr"]), {}).get("branch") if item["pr"] else None
+            diff = repo.diff(pr_branch) if pr_branch else None
+            how = (f"Update PR {item['pr']} with `update_pr` (files `[\"rfcs/{n}.plan.md\"]`)." if item["pr"] else
+                   f"No PR yet: open one with `open_pr` (rfc `{n}`, class `{r['class']}`, files `[\"rfcs/{n}.plan.md\"]`).")
+            limit_lines = int(rules.get("subtask_max_changed_lines", 400))
+            body = (f"Subtask {item['subtask']} of RFC {n} was refused {item['refused']} times for exceeding the "
+                    f"changed-line limit ({limit_lines}). Replace that ONE line in `rfcs/{n}.plan.md`, "
+                    f"`- [ ] {item['subtask']}. {item['text']}`, with two to four lines `- [ ] <k>. <text>`, each naming "
+                    "its exact files or test ids and each expected to change under half the limit. Say what is already "
+                    "on the PR branch (the diff below) so finished parts are not repeated. Change no other line, tick "
+                    f"nothing, write no code. {how}\n\n"
+                    f"## Plan\n{item['plan']}\n\n{head}\n## Current PR diff\n{diff or '(no diff yet)'}\n")
+            out.append(Asg(agent, "implement", "plan", body, rfc=n, pr=item["pr"], branch=pr_branch))
         elif item["kind"] == "plan":
             body = (f"Write the plan for RFC {n} to `rfcs/{n}.plan.md`: an ordered list of subtasks, each line "
                     "`- [ ] <k>. <text>`, each expected to change under 400 lines. Open one PR with `open_pr` "
