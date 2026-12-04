@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-gram-ret-bare
+rfc: 0104
+kind: run
+--- source
+g(n Int)io{if n==0{ret}put n}main io{g(0)g(1)}
+--- expect-stdout
+1
+--- expect-exit
+0

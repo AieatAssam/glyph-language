@@ -1,70 +1,55 @@
-# Grammar for the walking-skeleton programs, and nothing wider. Two spellings are accepted:
+# Grammar for the programs the conformance run tests use. Two spellings of the program are accepted:
 #
-#   RFC 0104 (lexical-syntax-v6), the form of the walking skeleton:
+#   RFC 0104 (lexical-syntax-v6), the declaration form (RFC 0105 kernel-v46 forms included):
 #     main io{put 1}
-#   RFC 0020 (kernel-v8), kept until RFC 0105 (kernel-v46) retires it (conformance/kernel/print-one):
+#     g(n Int)io{put n}main io{g(4)}
+#     h Int{ret 1}ex h()==1 main io{put h()}
+#   RFC 0020 (kernel-v8), kept until RFC 0105 (kernel-v46) retires it:
 #     fn main() io { print(1) }
 #     fn main() io {}
 #     fn main() io {
 #     }
-#   RFC 0105 (kernel-v46), the forms the kernel run tests use (conformance/kernel/stmt-*, kc-empty-decl):
-#     f{}main io{}
-#     g(n Int)io{put n}main io{g(4)}
-#     main io{var i=0 wh i<2{put i i=i+1}}
 #
-# Each production is the RFC 0020 or RFC 0104 production of the same name, restricted to the spelling
-# these programs use. Later subtasks widen this file one production at a time, each with a
-# conformance test that reaches it.
+# Each production follows the RFC 0104 production of the same name (RFC 0104 Grammar section), with
+# the kernel forms of RFC 0105 and RFC 0109 that the run tests use.
 #
-# ponytail: spacing is loose between statements (`" "?` accepts a statement that touches the one
-# before it, which RFC 0104 rule 4 makes E0002) and exact inside a statement. Ceiling: the grammar
-# accepts some layouts the lexer rejects. Upgrade path: the parser subtasks (plan 7 to 9) make the
-# spacing exact, as RFC 0104 rule 4 requires.
+# ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
+# the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
+# to 9) make the spacing exact, as RFC 0104 rule 4 requires.
 #
-# ponytail: the RFC 0020 empty block is `{`, any run of spaces and LFs, `}`. Ceiling: only the empty
-# block and the single call. Upgrade path: the kernel retirement under RFC 0105 removes it.
-#
-# ponytail: the kernel productions (kprogram and below) use loose spacing: `" "?` between tokens where
-# RFC 0104 rule 4 requires one space between two words. Ceiling: the grammar accepts some layouts the
-# lexer rejects. Upgrade path: the parser subtasks (plan 7 to 9) make the spacing exact.
+# ponytail: the keyword check in `ident` lists the words of RFC 0104 rule 7 inline, because a named
+# rule inside `!` records no hit for the coverage check. Ceiling: none known. Upgrade path: none needed.
 
-program   <- fn_decl "\n"? !. / main_decl "\n"? !. / kprogram
-main_decl <- "main io{" stmt ( " "? stmt )* "}"
-stmt      <- let_stmt / put_stmt
-let_stmt  <- "let " ident "=" int
-put_stmt  <- "put" ( " " ( int / ident ) / text )
-text      <- "\"" text_char* "\""
-text_char <- "\\\\" / "\\\"" / [^"\\]
-fn_decl   <- "fn " ident "() io " block
-block     <- "{" [ \n]* "}" / "{ " call " }"
-call      <- ident "(" int ")"
-ident     <- [A-Za-z_] [A-Za-z0-9_]*
-int       <- [0-9]+
-kprogram  <- kdecl* "\n"? !.
-kdecl     <- ident kparams? kmark* kblock
-kparams   <- "(" kparam ( "," kparam )* ")"
-kparam    <- ident " " ktype
-kmark     <- " "? ( ktype / "io" / "fail" )
-ktype     <- "Int" / "Bool"
-kblock    <- "{" " "? ( kstmt " "? )* ( kret " "? )? "}"
-kstmt     <- klet / kvar / kput / kif / kwh / kassign / kcall
-klet      <- "let " ident "=" kexpr
-kvar      <- "var " ident "=" kexpr
-kput      <- "put" " "? kexpr
-kif       <- "if " kexpr kblock ( "else" kblock )?
-kwh       <- "wh " kexpr kblock
-kassign   <- ident "=" kexpr
-kcall     <- ident "(" kargs? ")"
-kargs     <- kexpr ( "," kexpr )*
-kret      <- "ret" ( " "? kexpr )?
-kexpr     <- kand ( " "? "or" " "? kand )*
-kand      <- knot ( " "? "and" " "? knot )*
-knot      <- "not" " "? knot / kcmp
-kcmp      <- kadd ( kcmp_op kadd )?
-kcmp_op   <- "==" / "!=" / "<=" / ">=" / "<" / ">"
-kadd      <- kmul ( kadd_op kmul )*
-kadd_op   <- "+" / "-"
-kmul      <- kunary ( kmul_op kunary )*
-kmul_op   <- "*" / "/" / "%"
-kunary    <- "-" kunary / kprim
-kprim     <- kcall / int / "true" / "false" / ident / "(" kexpr ")"
+program    <- fn_decl "\n"? !. / decls "\n"? !.
+decls      <- ( " "* decl )* " "*
+decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? ( " "* "fail" )? " "* block ( " "* "ex" " "* expr )*
+param      <- ident " "+ ptype
+ptype      <- "Int" / "Bool"
+rtype      <- "Int" / "Bool"
+block      <- "{" " "* ( stmt " "* )* ( ret_stmt " "* )? "}"
+stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt
+let_stmt   <- "let" " "+ ident " "* "=" " "* expr
+var_stmt   <- "var" " "+ ident " "* "=" " "* expr
+assign_stmt <- ident " "* "=" " "* expr
+call_stmt  <- call_expr
+if_stmt    <- "if" " "* expr " "* block ( " "* "else" " "* block )?
+wh_stmt    <- "wh" " "* expr " "* block
+put_stmt   <- "put" " "* expr
+ret_stmt   <- "ret" ( " "* expr )?
+call_expr  <- ident "(" " "* ( args " "* )? ")"
+args       <- expr ( " "* "," " "* expr )*
+expr       <- and_expr ( " "* "or" " "* and_expr )*
+and_expr   <- cmp_expr ( " "* "and" " "* cmp_expr )*
+cmp_expr   <- add_expr ( " "* cmp_op " "* add_expr )?
+cmp_op     <- "==" / "!=" / "<=" / ">=" / "<" / ">"
+add_expr   <- mul_expr ( " "* ( "+" / "-" ) " "* mul_expr )*
+mul_expr   <- unary ( " "* ( "*" / "/" / "%" ) " "* unary )*
+unary      <- ( "-" / "not" ) " "* unary / primary
+primary    <- int / text / "true" / "false" / call_expr / ident / "(" " "* expr " "* ")"
+text       <- "\"" text_char* "\""
+text_char  <- "\\\\" / "\\\"" / [^"\\]
+fn_decl    <- "fn " ident "() io " fn_block
+fn_block   <- "{" [ \n]* "}" / "{ " fn_call " }"
+fn_call    <- ident "(" int ")"
+ident      <- !( ( "let" / "var" / "if" / "else" / "wh" / "ret" / "true" / "false" / "and" / "or" / "not" / "ex" / "io" / "put" / "fail" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
+int        <- [0-9]+

@@ -34,8 +34,6 @@ export function compile(buf: Buffer): Compiled {
     }
     const decls = parsed.tree.decls;
     if (decls.length === 0) return { reason: 'codegen: the walking skeleton needs a main declaration' };
-    const mains = decls.filter((d) => d.name.text === 'main');
-    if (mains.length > 1) return { reason: 'codegen: the walking skeleton takes one main declaration' };
     return { wasm: generateProgram(lexed.tokens, decls) };
   } catch (e) {
     // The lexer throws for a text literal, which subtask 6 has not lexed yet, and generate throws

@@ -1,0 +1,8 @@
+--- meta
+id: parse/v6-fail-mark
+rfc: 0104
+kind: compile-error
+--- source
+main io fail{put 1+1}
+--- expect-errors
+{"code":"E0100","span":{"start":8,"end":12}}
