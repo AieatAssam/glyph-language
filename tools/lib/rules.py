@@ -28,6 +28,7 @@ ROLE_PATHS = {
 }
 
 EXEMPT_CLASSES = ("bugfix", "refactor", "docs")
+RULING_RE = re.compile(r"^retire:\s*(\S+)\s*$", re.M)  # architecture/RULINGS.md, e.g. `retire: kernel/kc-fail-after-io`
 LANGUAGE_CLASSES = ("language", "stdlib")
 
 
@@ -53,6 +54,13 @@ def path_allowed(role, path: str) -> bool:
     if is_protected(path):
         return False
     return any(glob_match(path, p) for p in ROLE_PATHS.get(role or "", ()))
+
+
+def retired_tests(root) -> set:
+    """Conformance paths that binding rulings on main retire: the PR may delete or rewrite them (gate rule 6)."""
+    p = Path(root) / "architecture" / "RULINGS.md"
+    text = p.read_text(encoding="utf-8") if p.is_file() else ""
+    return {f"conformance/{t}.test" for t in RULING_RE.findall(text)}
 
 
 def is_exempt(change_class: str) -> bool:

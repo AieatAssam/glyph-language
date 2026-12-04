@@ -249,6 +249,12 @@ def roadmap_top(repo) -> str:
     return "\n".join(text.splitlines()[:40]) if text else "(no roadmap yet)"
 
 
+def rulings_block(repo) -> str:
+    """architecture/RULINGS.md, the binding architect rulings, for implementer and designer bodies."""
+    text = repo.read("architecture/RULINGS.md")
+    return f"## Architect rulings (binding)\n{text[-6000:]}\n\n" if text else ""
+
+
 def issues_text(state: dict, limit: int = 20) -> str:
     """Open issues, newest first (the oldest ones used to fill the list for ever)."""
     rows = [f"- #{n} {i.get('title')}" for n, i in sorted(state.get("issues", {}).items(), key=lambda kv: -int(kv[0]))
@@ -335,7 +341,7 @@ def plan_design(ctx) -> list[Asg]:
             out[r["author"]] = Asg(r["author"], "design", "revise", (
                 f"Implementers could not build subtask {e['subtask']} of RFC {e['rfc']} as specified.\n"
                 f"Failure notes: {e['notes']}\n\nRevise the RFC so it is implementable, then return `revise_rfc`.\n\n"
-                + rfc_block(repo, e["rfc"], r)), rfc=e["rfc"], subtask=e["subtask"])
+                + rulings_block(repo) + rfc_block(repo, e["rfc"], r)), rfc=e["rfc"], subtask=e["subtask"])
 
     founding_pending = False
     if live:
@@ -766,7 +772,7 @@ def plan_implement(ctx) -> list[Asg]:
                 task = ("The reviewer asked for changes on this PR. Answer each point in this update, before or with "
                         f"your assignment:\n{asked}\n\n") + task
             body = (task +
-                    f"## Plan\n{item['plan']}\n\n{head}\n## Current PR diff\n{diff or '(no diff yet)'}\n")
+                    f"## Plan\n{item['plan']}\n\n{head}\n{rulings_block(repo)}## Current PR diff\n{diff or '(no diff yet)'}\n")
             cases = _tester_cases(ctx.events, testers, n)
             if cases:
                 body += f"\n## Tester's proposed conformance cases\n{cases}\n"
@@ -877,6 +883,8 @@ def plan_architect(ctx) -> list[Asg]:
     rfcs, repo = ctx.state.get("rfcs", {}), ctx.repo
     open_ = [n for n in by_num(rfcs) if rfcs[n]["status"] in ("discussion", "voting")][:5]
     spec = "\n".join(f"### {p}\n{repo.read(p) or ''}" for p in repo.list("spec/core"))
+    bodies = [(n, i) for n, i in sorted(ctx.state.get("issues", {}).items(), key=lambda kv: -int(kv[0]))
+              if i.get("status") == "open" and i.get("body") and re.search(r"conflict|disagree|architect|contradict", str(i.get("title")), re.I)]
     body = ("Post one coherence comment on each open RFC below (overlaps, conflicts with accepted RFCs or the "
             "constitution, simpler alternatives). File contradictions between spec sections as `open_issue`. "
             "You may open a PR that only touches `architecture/` to update ROADMAP.md.\n\n"
@@ -884,7 +892,20 @@ def plan_architect(ctx) -> list[Asg]:
             + f"\n## Spec core\n{spec[:40000]}\n\n## Findings\n{findings_text(repo)}\n\n## Roadmap\n{roadmap_top(repo)}\n"
             "\n## Open user issues\nClose with `close_issue` every issue below that duplicates another (keep the "
             "lowest number and name it in the reason) or that main already resolves. Close as many as your "
-            f"action limit allows.\n{issues_text(ctx.state, 400)}\n")
+            f"action limit allows.\n{issues_text(ctx.state, 400)}\n"
+            "\n## Issue bodies (titles match conflict|disagree|architect|contradict)\n"
+            + ("".join(f"### #{n} {i.get('title')}\n{i['body'][:2000]}\n\n" for n, i in bodies[:10]) or "(none)\n"))
+    body += ("\n## Rulings\n"
+             "For each open issue above that reports two accepted RFCs, or an accepted RFC and in-force conformance "
+             "tests, that disagree: decide which holds. Default rule: the RFC accepted later governs, unless it never "
+             "addressed the point; then the more specific one. A ruling never invents language design. If neither RFC "
+             "decides the point, say so in the ruling and the designer of the newer RFC revises it.\n"
+             "Record every ruling in one `open_pr` (class `docs`) whose only file is `architecture/RULINGS.md`, written in "
+             "full: copy the current file, then append. Each entry: a heading with the date and `issues #<n>`, the question, "
+             "`governs: RFC <n>`, one line `retire: <id>` per conformance test retired or to be rewritten (the id is the path "
+             "under `conformance/` without `.test`, e.g. `retire: parse/v6-gram-fail-order`), and what implementers must do. "
+             "Then `close_issue` each issue you ruled on, with a reason that names the ruling. Do not vote, open RFCs or "
+             "edit the spec.\n")
     return [Asg(arch[0], "architect", "architect", body, rfcs=open_)]
 
 

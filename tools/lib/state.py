@@ -125,7 +125,7 @@ def apply_event(st: dict, ev: dict) -> dict:
     elif t == "issue_opened" and "issue" in subj:
         st["issues"][str(subj["issue"])] = {
             "number": subj["issue"], "title": data.get("title"),
-            "author": data.get("author"), "status": "open",
+            "author": data.get("author"), "status": "open", "body": data.get("body"),
         }
     elif t == "issue_closed" and "issue" in subj:
         iss = st["issues"].get(str(subj["issue"]))

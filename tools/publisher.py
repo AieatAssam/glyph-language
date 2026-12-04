@@ -675,7 +675,7 @@ class Publisher:
                 args += ["--label", lab]
             n = pr_number(self._gh(args, stdin=self._text(ses, key, a["body"])))
         self._event(ses, i, "issue_opened", {"issue": n},
-                    {"title": a["title"], "author": ses.agent, "labels": a["labels"]})
+                    {"title": a["title"], "author": ses.agent, "labels": a["labels"], "body": a["body"][:4000]})
         return {"issue": n}
 
     def _h_close_issue(self, ses, i, a):
