@@ -1,0 +1,11 @@
+--- meta
+id: parse/v6-params
+rfc: 0104
+kind: run
+--- source
+two(a Int,b Int)io{put a put b}main io fail{two(1,2)}
+--- expect-stdout
+1
+2
+--- expect-exit
+0

@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-cmp-all
+rfc: 0104
+kind: run
+--- source
+main io{if 1<=1 and 2>=2 and 1!=2 and 1==1 and 2>1 and 1<2{put 1}}
+--- expect-stdout
+1
+--- expect-exit
+0
