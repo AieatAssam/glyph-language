@@ -1,4 +1,4 @@
-// Tests for generateMain through compile(): the RFC 0104 declaration path (walking skeleton, stage 3).
+// Tests for generateProgram through compile(): the RFC 0104 declaration path (walking skeleton, stage 3).
 // Sources are in canonical layout (RFC 0104 rule 4) with no final LF.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ test('put of an integer above the Int range is refused with the Int range reason
   assert.match(reasonOf('main io{put 9223372036854775808}'), /above the Int range/);
 });
 
-test('a statement the skeleton does not generate is refused by name', () => {
+test('a call of a name no declaration names is refused by name', () => {
   assert.match(reasonOf('main io{f(1)}'), /not generated yet/);
 });
 
@@ -82,9 +82,9 @@ test('var and assignment to a var compile; assignment to a let is refused', () =
   assert.match(reasonOf('main io{b=2}'), /only a var can be assigned/);
 });
 
-test('a bare ret as the last statement of main compiles; a ret that is not last is refused', () => {
+test('a bare ret as the last statement of main compiles; a ret with a value in main is refused', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{put 1 ret}', 'utf8')));
-  assert.match(reasonOf('main io{put 1 ret 2}'), /ret is generated only as the last statement/);
+  assert.match(reasonOf('main io{put 1 ret 2}'), /no result cannot return a value/);
   assert.match(reasonOf('main io{ret put 1}'), /E0100 at byte 12/);
 });
 
@@ -96,10 +96,10 @@ test('main with a result is refused', () => {
   assert.match(reasonOf('main Int io{}'), /takes no parameters and has no result/);
 });
 
-test('an empty declaration beside main compiles; one with a body, or a second main, is refused', () => {
+test('an empty declaration beside main compiles; a declaration with a body is called from main; a second main is refused', () => {
   assert.ok('wasm' in compile(Buffer.from('f{}main io{}', 'utf8')));
-  assert.match(reasonOf('f{put 1}main io{}'), /exactly one declaration/);
-  assert.match(reasonOf('main io{}main io{}'), /exactly one declaration/);
+  assert.ok('wasm' in compile(Buffer.from('f{put 1}main io{f()}', 'utf8')));
+  assert.match(reasonOf('main io{}main io{}'), /two declarations named main/);
 });
 
 test('put of an Int expression compiles: operators, unary minus and parentheses (RFC 0109)', () => {

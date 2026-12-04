@@ -1,23 +1,28 @@
-// Code generation for the walking-skeleton program (RFC 0014 subtask 6, stage 3, extended for the `if`
-// and `let` forms of RFC 0109). One function `main` with the io effect. Its body is a list of
-// statements: `let IDENT = EXPR`, `put EXPR` (an Int expression), `put TEXT` and `if BOOL BLOCK [else
-// BLOCK]`, or an empty body (RFC 0104 `{}`).
-// The module is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports
-// memory, and exports `_start` as the function `main`.
+// Code generation for the walking-skeleton programs (RFC 0014 subtask 6, stage 3, extended for the `if`,
+// `let`, function and call forms of RFC 0105 and RFC 0109). Each declaration of the program is one wasm
+// function; main is the entry, with the io effect. Int is i64 and Bool is i32 (1 for true). Generated:
+// `let` and `var` of an Int value, `put` of an Int value or text, `IDENT = EXPR`, calls as statements or
+// inside Int and Bool expressions, `if` and `wh` on a Bool expression, `ret` from any block of a
+// declaration, `ex` examples, and declarations with Int parameters and an Int or Bool result. The module
+// is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
+// exports `_start` as the function `main`.
 //
-// Two entry points. generateMain reads a declaration of the RFC 0104 parser (parser/index.ts): its
-// body is read from the body's tokens, which the parser has already checked.
+// Two entry points. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
+// each body is read from the body's tokens, which the parser has already checked.
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
-// ponytail: only these statements are generated. Ceiling: any other statement (a call), callee,
-// or function name makes the generator throw; a second `let` or `var` of a name and a `let` or `var`
-// in an if block are refused; a bare `ret` only as main's last statement; a declaration beside main
-// must be empty, since a call is not generated.
+// Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2). `and` and `or`
+// short-circuit (E4): the right operand is generated inside a wasm if, so it runs only when the left
+// operand does not decide the result.
+// ponytail: only these forms are generated. Ceiling: Int parameters only; a parenthesized Bool
+// expression, Bool values in let, var or put, Bool `==` and `!=`, a let or var inside a block other
+// than a declaration's own, `else if`, and a second let or var of a name are refused. An example that
+// is false traps at run time at the start of main, and the build does not fail (see checkExample).
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
-// span), so generateMain reads them from the block's tokens.
+// span), so the generator reads them from the block's tokens.
 import { Buffer } from 'node:buffer';
-import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
+import { ModuleBuilder, Op, type ValTypeName } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
 import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
@@ -40,13 +45,17 @@ const CMP_OPS = new Map<number, number>([
 const I32_EQZ = 0x45;
 
 interface Segment { offset: number; bytes: Uint8Array }
-// What main's body is, given the print runtime's function indices.
-interface Body { code: Op; locals: 'i64'[]; data: Segment[] }
-// The state of main's body while it is generated: the code, the locals by name, the names that are
-// vars (assignable), the text data and where the next text goes in memory.
+// The wasm type of a result: Int is i64, Bool is i32, and null is no result.
+type Result = 'i32' | 'i64' | null;
+// A declaration's function: its index, its number of Int parameters, and its result.
+interface Fn { index: number; arity: number; result: Result }
+// State shared by every function of the program: the functions by name, the text data, the print and
+// checked arithmetic functions.
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime }
+// The state of one function's body while it is generated: its locals by name (parameters first), the
+// names that are vars (assignable), its result, and whether its ret has been generated.
 interface Ctx {
-  code: Op; locals: Map<string, number>; vars: Set<string>; data: Segment[]; dataEnd: number;
-  p: PrintRuntime; ar: ArithRuntime;
+  unit: Unit; code: Op; locals: Map<string, number>; vars: Set<string>; result: Result; returned: boolean;
 }
 
 // Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
@@ -56,50 +65,99 @@ export function generate(tree: Program): Uint8Array {
   if (fn.name.text !== 'main') {
     throw new Error(`codegen: the function must be main, not ${fn.name.text}`);
   }
-  if (fn.body === null) return moduleOf((): Body => ({ code: new Op(), locals: [], data: [] }));
+  if (fn.body === null) return wasiModule(() => new Op());
   if (fn.body.callee.text !== 'print') {
     throw new Error(`codegen: only print can be called, not ${fn.body.callee.text}`);
   }
   const value = intValue(fn.body.arg.text);
-  return moduleOf((p) => ({ code: new Op().i64Const(value).call(p.printInt), locals: [], data: [] }));
+  return wasiModule((p) => new Op().i64Const(value).call(p.printInt));
 }
 
-// Returns the bytes of a WASI command module for one declaration of the RFC 0104 parser, with the
-// tokens it was parsed from. Throws an Error for a declaration outside the walking-skeleton shape.
-export function generateMain(tokens: readonly Token[], decl: Decl): Uint8Array {
-  if (decl.name.text !== 'main') {
-    throw new Error(`codegen: the function must be main, not ${decl.name.text}`);
-  }
-  if (decl.params !== null || decl.result !== null) {
+// Returns the bytes of a WASI command module for the declarations of one program, with the tokens
+// they were parsed from. main is the entry. Throws an Error for a program outside the shape generated.
+export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]): Uint8Array {
+  const main = decls.find((d) => d.name.text === 'main');
+  if (main === undefined) throw new Error(`codegen: the function must be main, not ${decls[0]?.name.text ?? ''}`);
+  if (main.params !== null || main.result !== null) {
     throw new Error('codegen: main takes no parameters and has no result');
   }
-  if (decl.examples.length > 0) throw new Error('codegen: examples are not generated yet');
-  return moduleOf((p, ar) => statements(statementTokens(tokens, decl), p, ar));
+  const m = new ModuleBuilder();
+  const rt = addTrapRuntime(m);
+  const p = addPrintRuntime(m, rt);
+  const ar = addArith(m, rt);
+  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START, p, ar };
+  // Every function is declared before any body is emitted, so a call may name a later declaration.
+  const pending: Array<{ decl: Decl; fn: Fn }> = [];
+  for (const decl of decls) {
+    const name = decl.name.text ?? '';
+    if (unit.fns.has(name)) throw new Error(`codegen: two declarations named ${name} are not generated yet`);
+    if (decl.params?.some((prm) => prm.type.text !== 'Int')) {
+      throw new Error('codegen: only Int parameters are generated yet');
+    }
+    const result = resultOf(decl);
+    const arity = decl.params?.length ?? 0;
+    const index = m.declareFunc(Array<ValTypeName>(arity).fill('i64'), result === null ? [] : [result]);
+    const fn: Fn = { index, arity, result };
+    unit.fns.set(name, fn);
+    pending.push({ decl, fn });
+  }
+  // The examples of every declaration run at the start of main (see checkExample).
+  const examined = decls.filter((d) => d.examples.length > 0);
+  for (const { decl, fn } of pending) {
+    const body = bodyOf(tokens, decl, fn, unit, decl === main ? examined : []);
+    m.defineFunc(fn.index, body.code, body.locals);
+  }
+  for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
+  m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
+  return m.toBytes();
+}
+
+// The wasm result of a declaration: Int is i64, Bool is i32 (RFC 0109 T1, T2).
+function resultOf(decl: Decl): Result {
+  if (decl.result === null) return null;
+  if (decl.result.text === 'Int') return 'i64';
+  if (decl.result.text === 'Bool') return 'i32';
+  throw new Error('codegen: only an Int or Bool result is generated yet');
 }
 
 // The tokens strictly inside a declaration's block: its statements. The body span runs from `{` to `}`.
-function statementTokens(tokens: readonly Token[], decl: Decl): Token[] {
+function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
   return tokens.filter(
     (t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF &&
       t.start > decl.body.start && t.end < decl.body.end,
   );
 }
 
-// True for a declaration with no parameters, no result, no examples and an empty body, such as `f{}`.
-// Nothing can call it, since a call is not generated, so the skeleton accepts it beside main.
-export function isEmptyDecl(tokens: readonly Token[], decl: Decl): boolean {
-  return decl.params === null && decl.result === null && decl.examples.length === 0 &&
-    statementTokens(tokens, decl).length === 0;
+// The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1. The
+// examples in examined (main only) are checked before the body.
+function bodyOf(
+  tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit, examined: readonly Decl[],
+): { code: Op; locals: 'i64'[] } {
+  const ctx: Ctx = { unit, code: new Op(), locals: new Map(), vars: new Set(), result: fn.result, returned: false };
+  for (const d of examined) for (const ex of d.examples) checkExample(tokens, ex, ctx);
+  for (const prm of decl.params ?? []) {
+    const name = prm.name.text ?? '';
+    if (ctx.locals.has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
+    ctx.locals.set(name, ctx.locals.size);
+  }
+  emit(innerTokens(tokens, decl), ctx, true);
+  if (fn.result !== null && !ctx.returned) throw new Error('codegen: a declaration with a result must end with ret');
+  return { code: ctx.code, locals: Array<'i64'>(ctx.locals.size - fn.arity).fill('i64') };
 }
 
-// Emits main's statements in order.
-function statements(inner: readonly Token[], p: PrintRuntime, ar: ArithRuntime): Body {
-  const ctx: Ctx = { code: new Op(), locals: new Map(), vars: new Set(), data: [], dataEnd: DATA_START, p, ar };
-  emit(inner, ctx, true);
-  return { code: ctx.code, locals: [...ctx.locals.values()].map(() => 'i64' as const), data: ctx.data };
+// An example `ex EXPR` must be a Bool expression that holds. Its tokens are those between the `ex` and
+// the end of the expression. If it is false, the code traps with an unreachable instruction before
+// main's body runs. ponytail: the constitution wants a failing example to fail the build; this checks
+// it at run time, with no trap message, since the trap kinds are fixed. Upgrade path: the checker
+// evaluates examples at compile time and the build fails with a record.
+function checkExample(tokens: readonly Token[], ex: { start: number; end: number }, ctx: Ctx): void {
+  const inner = tokens.filter((t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF && t.start > ex.start && t.end <= ex.end);
+  if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be a Bool expression');
+  ctx.code.emit(I32_EQZ).if_().unreachable().end();
 }
 
-// Emits a block's statements into ctx. top is true for main's own block: a let is only generated there.
+// Emits a block's statements into ctx. top is true for a declaration's own block: a let is only
+// generated there.
 function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
   let i = 0;
   while (i < inner.length) {
@@ -130,24 +188,36 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
       }
       i = intExpr(inner, i + 2, ctx);
       ctx.code.localSet(index);
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
+      // A call as a statement. A result that is not used is dropped.
+      i = call(inner, i, ctx);
+      if (ctx.unit.fns.get(t.text ?? '')?.result) ctx.code.drop();
     } else if (t.kind === Kind.KW_RET) {
-      // ret ends main. A bare ret as the last statement needs no code, since the module ends anyway.
-      if (!top || i + 1 !== inner.length) {
-        throw new Error('codegen: ret is generated only as the last statement of main');
+      // ret returns from the declaration, from any block that holds it (the parser made it the last item
+      // of its block). Its value, if any, is left on the stack, then the function returns.
+      if (i + 1 === inner.length) {
+        if (ctx.result !== null) throw new Error('codegen: a declaration with a result must return a value');
+      } else {
+        if (ctx.result === null) throw new Error('codegen: a declaration with no result cannot return a value');
+        const end = ctx.result === 'i32' ? boolExpr(inner, i + 1, ctx) : intExpr(inner, i + 1, ctx);
+        if (end !== inner.length) throw new Error('codegen: ret is generated only as the last statement of a block');
       }
+      ctx.code.return_();
+      if (top) ctx.returned = true;
       i = inner.length;
     } else if (t.kind === Kind.KW_PUT && inner[i + 1]?.kind === Kind.TEXT) {
       // The text's bytes are placed in memory, and print_text writes them with a LF after.
       const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
-      if (ctx.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
-      ctx.data.push({ offset: ctx.dataEnd, bytes });
-      ctx.code.i32Const(ctx.dataEnd).i32Const(bytes.length).call(ctx.p.printText);
-      ctx.dataEnd += bytes.length;
+      const unit = ctx.unit;
+      if (unit.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
+      unit.data.push({ offset: unit.dataEnd, bytes });
+      ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
+      unit.dataEnd += bytes.length;
       i += 2;
     } else if (t.kind === Kind.KW_PUT) {
       // `put EXPR` prints an Int. The expression ends where the next statement starts.
       const end = intExpr(inner, i + 1, ctx);
-      ctx.code.call(ctx.p.printInt);
+      ctx.code.call(ctx.unit.p.printInt);
       i = end;
     } else if (t.kind === Kind.KW_IF) {
       i = ifStatement(inner, i, ctx);
@@ -157,6 +227,27 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
       throw new Error('codegen: this statement is not generated yet');
     }
   }
+}
+
+// `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
+function call(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const name = inner[at].text ?? '';
+  const fn = ctx.unit.fns.get(name);
+  if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
+  let i = at + 2;
+  let argc = 0;
+  if (inner[i]?.kind !== Kind.RPAREN) {
+    for (;;) {
+      i = intExpr(inner, i, ctx);
+      argc++;
+      if (inner[i]?.kind !== Kind.COMMA) break;
+      i++;
+    }
+  }
+  if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: a call needs its closing parenthesis');
+  if (argc !== fn.arity) throw new Error(`codegen: ${name} takes ${fn.arity} arguments, not ${argc}`);
+  ctx.code.call(fn.index);
+  return i + 1;
 }
 
 // `wh BOOL BLOCK`: a block around a loop that leaves when the condition is false (RFC 0109 E3, E4).
@@ -223,7 +314,7 @@ function boolNot(inner: readonly Token[], at: number, ctx: Ctx): number {
   return end;
 }
 
-// `true`, `false`, or else a comparison of two Int expressions.
+// `true`, `false`, a call of a Bool function, or else a comparison of two Int expressions.
 function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   const t = inner[at];
   if (t?.kind === Kind.KW_TRUE || t?.kind === Kind.KW_FALSE) {
@@ -231,6 +322,9 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
     return at + 1;
   }
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
+    return call(inner, at, ctx);
+  }
   return comparison(inner, at, ctx);
 }
 
@@ -239,47 +333,52 @@ function comparison(inner: readonly Token[], at: number, ctx: Ctx): number {
   const left = intExpr(inner, at, ctx);
   const op = CMP_OPS.get(inner[left]?.kind ?? -1);
   if (op === undefined) {
-    throw new Error('codegen: a Bool expression that is not a comparison, true or false is not generated yet');
+    throw new Error('codegen: a Bool expression that is not a comparison, a literal or a call is not generated yet');
   }
   const end = intExpr(inner, left + 1, ctx);
   ctx.code.emit(op);
   return end;
 }
 
-// An Int expression: + and - over * / % over unary minus over an INT, a let name, or a parenthesized
-// expression. Each operator calls its checked function of kernel/arith.ts, so overflow and division by
-// zero trap (RFC 0109 E1, E2). The literal's range is checked alone, before the minus (RFC 0104 rule 8).
-// Leaves an i64 and returns the index after it.
+// An Int expression: + and - over * / % over unary minus over an INT, a let name, a call, or a
+// parenthesized expression. Each operator calls its checked function of kernel/arith.ts, so overflow and
+// division by zero trap (RFC 0109 E1, E2). The literal's range is checked alone, before the minus
+// (RFC 0104 rule 8). Leaves an i64 and returns the index after it.
 function intExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
-  let end = termExpr(inner, at, ctx);
+  const ar = ctx.unit.ar;
+  let end = term(inner, at, ctx);
   for (;;) {
     const kind = inner[end]?.kind;
-    const fn = kind === Kind.PLUS ? ctx.ar.add : kind === Kind.MINUS ? ctx.ar.sub : undefined;
+    const fn = kind === Kind.PLUS ? ar.add : kind === Kind.MINUS ? ar.sub : undefined;
     if (fn === undefined) return end;
-    end = termExpr(inner, end + 1, ctx);
+    end = term(inner, end + 1, ctx);
     ctx.code.call(fn);
   }
 }
 
-function termExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
-  let end = unaryExpr(inner, at, ctx);
+// A multiplicative expression. * traps `overflow`; / and % trap `divide-by-zero`, and / traps
+// `overflow` on MIN / -1 (RFC 0109 E2). The functions of kernel/arith.ts make those checks.
+function term(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const ar = ctx.unit.ar;
+  let end = unary(inner, at, ctx);
   for (;;) {
     const kind = inner[end]?.kind;
-    const fn = kind === Kind.STAR ? ctx.ar.mul : kind === Kind.SLASH ? ctx.ar.div : kind === Kind.PERCENT ? ctx.ar.rem : undefined;
+    const fn = kind === Kind.STAR ? ar.mul : kind === Kind.SLASH ? ar.div : kind === Kind.PERCENT ? ar.rem : undefined;
     if (fn === undefined) return end;
-    end = unaryExpr(inner, end + 1, ctx);
+    end = unary(inner, end + 1, ctx);
     ctx.code.call(fn);
   }
 }
 
-function unaryExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
-  if (inner[at]?.kind !== Kind.MINUS) return primaryExpr(inner, at, ctx);
-  const end = unaryExpr(inner, at + 1, ctx);
-  ctx.code.call(ctx.ar.neg);
+// Unary minus calls the checked negation, which traps `overflow` on the minimum (RFC 0109 E1).
+function unary(inner: readonly Token[], at: number, ctx: Ctx): number {
+  if (inner[at]?.kind !== Kind.MINUS) return primary(inner, at, ctx);
+  const end = unary(inner, at + 1, ctx);
+  ctx.code.call(ctx.unit.ar.neg);
   return end;
 }
 
-function primaryExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
+function primary(inner: readonly Token[], at: number, ctx: Ctx): number {
   const t = inner[at];
   if (t?.kind === Kind.INT) {
     ctx.code.i64Const(intValue(t.text ?? ''));
@@ -290,7 +389,12 @@ function primaryExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
     if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: a parenthesis is not closed');
     return end + 1;
   }
-  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind !== Kind.LPAREN) {
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN) {
+    const fn = ctx.unit.fns.get(t.text ?? '');
+    if (fn !== undefined && fn.result !== 'i64') throw new Error('codegen: a declaration that does not return an Int is not an Int value');
+    return call(inner, at, ctx);
+  }
+  if (t?.kind === Kind.IDENT) {
     const index = ctx.locals.get(t.text ?? '');
     if (index === undefined) throw new Error('codegen: `put IDENT` needs a let of that name, which is not generated yet');
     ctx.code.localGet(index);
@@ -317,15 +421,11 @@ function intValue(text: string): bigint {
   return value;
 }
 
-// The module for `main`. body is called once the runtime exists, so it can name the print functions.
-function moduleOf(body: (p: PrintRuntime, ar: ArithRuntime) => Body): Uint8Array {
+// A WASI command module whose `_start` is the function code returns, with the print and trap runtime.
+function wasiModule(code: (p: PrintRuntime) => Op): Uint8Array {
   const m = new ModuleBuilder();
   const rt = addTrapRuntime(m);
   const p = addPrintRuntime(m, rt);
-  const ar = addArith(m, rt);
-  const { code, locals, data } = body(p, ar);
-  for (const d of data) m.addData(d.offset, d.bytes);
-  const main = m.addFunc([], [], code, locals);
-  m.exportFunc('_start', main);
+  m.exportFunc('_start', m.addFunc([], [], code(p)));
   return m.toBytes();
 }
