@@ -183,6 +183,16 @@ class GateTests(unittest.TestCase):
                          "changed_files": ["spec/a", "compiler/self/a"]})
         self.assertFalse(self._run(pr=pr)[3]["ok"])
 
+    def test_rule3_conformance_only_pr_is_judged_by_rules_5_and_6(self):
+        pr = self._pr(**{"class": "language", "rfc_present": True, "rfc_status": "implementing",
+                         "changed_files": ["conformance/parse/v6-a.test", "conformance/lex/v6-b.test"]})
+        self.assertTrue(self._run(pr=pr)[3]["ok"])
+        self.assertFalse(self._run(pr=pr, check_rules=self._checks(**{"5": False}))[5]["ok"])
+        self.assertFalse(self._run(pr=pr, tests_altered=True)[6]["ok"])
+        # Any code or spec file in the PR brings the full bundle back.
+        pr["changed_files"].append("compiler/self/a")
+        self.assertFalse(self._run(pr=pr)[3]["ok"])
+
     def test_rule6_altered_test_needs_supermajority(self):
         res = self._run(tests_altered=True)
         self.assertFalse(res[6]["ok"])

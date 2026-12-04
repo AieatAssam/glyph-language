@@ -129,7 +129,12 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
         return out
 
     # 3. Spec, compiler, conformance and migration arrive together for language and stdlib.
-    if cls in LANGUAGE_CLASSES:
+    # A PR that only adds conformance tests is judged by rules 5 and 6: its tests must pass on the
+    # compiler already on base, and rule 6 refuses any edit to an existing test. Otherwise a subtask
+    # that only adds tests for an implemented part could never merge.
+    if cls in LANGUAGE_CLASSES and files and all(f.startswith("conformance/") for f in files):
+        out.append(_res(3, "bundle_together", True, "conformance only: judged by rules 5 and 6"))
+    elif cls in LANGUAGE_CLASSES:
         need = {"spec/": "spec", "compiler/": "compiler", "conformance/": "conformance",
                 "examples/": "migration"}
         missing = [lbl for pre, lbl in need.items() if not any(f.startswith(pre) for f in files)]
