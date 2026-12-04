@@ -106,6 +106,11 @@ test('put of an Int expression compiles: operators, unary minus and parentheses 
   assert.ok('wasm' in compile(Buffer.from('main io{put 7/-2 put-7%3 put 2*3+4*5 put 3*(1+2)}', 'utf8')));
 });
 
+test('an example is refused at build until the checker evaluates it: no module, no run-time trap (RFC 0109 EX3; E0202 not yet emitted)', () => {
+  assert.match(reasonOf('f Int{ret 1}ex 1==2 main io{put f()}'), /examples are not checked yet/);
+  assert.match(reasonOf('main io{}ex 1==1'), /examples are not checked yet/);
+});
+
 test('a declaration that is not main is refused', () => {
   assert.match(reasonOf('go io{put 1}'), /must be main, not go/);
 });

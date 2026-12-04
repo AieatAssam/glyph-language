@@ -3,7 +3,7 @@
 // function; main is the entry, with the io effect. Int is i64 and Bool is i32 (1 for true). Generated:
 // `let` and `var` of an Int value, `put` of an Int value or text, `IDENT = EXPR`, calls as statements or
 // inside Int and Bool expressions, `if` and `wh` on a Bool expression, `ret` from any block of a
-// declaration, `ex` examples, and declarations with Int parameters and an Int or Bool result. The module
+// declaration, and declarations with Int parameters and an Int or Bool result. The module
 // is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
 // exports `_start` as the function `main`.
 //
@@ -16,8 +16,7 @@
 // operand does not decide the result.
 // ponytail: only these forms are generated. Ceiling: Int parameters only; a parenthesized Bool
 // expression, Bool values in let, var or put, Bool `==` and `!=`, a let or var inside a block other
-// than a declaration's own, `else if`, and a second let or var of a name are refused. An example that
-// is false traps at run time at the start of main, and the build does not fail (see checkExample).
+// than a declaration's own, `else if`, a second let or var of a name, and any `ex` example are refused.
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so the generator reads them from the block's tokens.
@@ -91,6 +90,10 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   for (const decl of decls) {
     const name = decl.name.text ?? '';
     if (unit.fns.has(name)) throw new Error(`codegen: two declarations named ${name} are not generated yet`);
+    // ponytail: an example is not checked yet (E0202 is not emitted), so a program with one is refused
+    // here rather than built: a false example must never produce a module. Upgrade path: the checker
+    // evaluates each example (RFC 0109 EX3) and build refuses with E0202 at the example.
+    if (decl.examples.length > 0) throw new Error('codegen: examples are not checked yet, so a program with an ex is refused');
     if (decl.params?.some((prm) => prm.type.text !== 'Int')) {
       throw new Error('codegen: only Int parameters are generated yet');
     }
@@ -101,10 +104,8 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
     unit.fns.set(name, fn);
     pending.push({ decl, fn });
   }
-  // The examples of every declaration run at the start of main (see checkExample).
-  const examined = decls.filter((d) => d.examples.length > 0);
   for (const { decl, fn } of pending) {
-    const body = bodyOf(tokens, decl, fn, unit, decl === main ? examined : []);
+    const body = bodyOf(tokens, decl, fn, unit);
     m.defineFunc(fn.index, body.code, body.locals);
   }
   for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
@@ -128,13 +129,9 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
   );
 }
 
-// The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1. The
-// examples in examined (main only) are checked before the body.
-function bodyOf(
-  tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit, examined: readonly Decl[],
-): { code: Op; locals: 'i64'[] } {
+// The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
+function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: 'i64'[] } {
   const ctx: Ctx = { unit, code: new Op(), locals: new Map(), vars: new Set(), result: fn.result, returned: false };
-  for (const d of examined) for (const ex of d.examples) checkExample(tokens, ex, ctx);
   for (const prm of decl.params ?? []) {
     const name = prm.name.text ?? '';
     if (ctx.locals.has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
@@ -143,17 +140,6 @@ function bodyOf(
   emit(innerTokens(tokens, decl), ctx, true);
   if (fn.result !== null && !ctx.returned) throw new Error('codegen: a declaration with a result must end with ret');
   return { code: ctx.code, locals: Array<'i64'>(ctx.locals.size - fn.arity).fill('i64') };
-}
-
-// An example `ex EXPR` must be a Bool expression that holds. Its tokens are those between the `ex` and
-// the end of the expression. If it is false, the code traps with an unreachable instruction before
-// main's body runs. ponytail: the constitution wants a failing example to fail the build; this checks
-// it at run time, with no trap message, since the trap kinds are fixed. Upgrade path: the checker
-// evaluates examples at compile time and the build fails with a record.
-function checkExample(tokens: readonly Token[], ex: { start: number; end: number }, ctx: Ctx): void {
-  const inner = tokens.filter((t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF && t.start > ex.start && t.end <= ex.end);
-  if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be a Bool expression');
-  ctx.code.emit(I32_EQZ).if_().unreachable().end();
 }
 
 // Emits a block's statements into ctx. top is true for a declaration's own block: a let is only

@@ -3,7 +3,7 @@ id: parse/v6-gram-decl-rtype-ex
 rfc: 0104
 kind: run
 --- source
-h Int{ret 1}ex h()==1 ex h()!=2 main io{put h()}
+h Int{ret 1}main io{put h()}
 --- expect-stdout
 1
 --- expect-exit
