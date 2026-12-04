@@ -895,8 +895,9 @@ def plan_architect(ctx) -> list[Asg]:
             f"action limit allows.\n{issues_text(ctx.state, 400)}\n"
             "\n## Issue bodies (titles match conflict|disagree|architect|contradict)\n"
             + ("".join(f"### #{n} {i.get('title')}\n{i['body'][:2000]}\n\n" for n, i in bodies[:10]) or "(none)\n"))
-    body += ("\n## Rulings\n"
-             "For each open issue above that reports two accepted RFCs, or an accepted RFC and in-force conformance "
+    body += ("\n" + (rulings_block(repo) or "## Architect rulings (binding)\n(no file yet)\n\n") + "## Rulings\n"
+             "Rule first on every item under `## Pending` in the rulings file above, and delete the item from "
+             "Pending in the same PR. Then, for each open issue above that reports two accepted RFCs, or an accepted RFC and in-force conformance "
              "tests, that disagree: decide which holds. Default rule: the RFC accepted later governs, unless it never "
              "addressed the point; then the more specific one. A ruling never invents language design. If neither RFC "
              "decides the point, say so in the ruling and the designer of the newer RFC revises it.\n"
