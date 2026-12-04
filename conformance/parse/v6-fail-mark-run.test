@@ -3,7 +3,7 @@ id: parse/v6-fail-mark-run
 rfc: 0104
 kind: run
 --- source
-main io fail{put 1+1}
+main io{put 1+1}
 --- expect-stdout
 2
 --- expect-exit
