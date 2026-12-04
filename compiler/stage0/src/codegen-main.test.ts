@@ -71,8 +71,16 @@ test('put of a name that no let binds is refused', () => {
   assert.match(reasonOf('main io{put a}'), /`put IDENT`/);
 });
 
-test('var is refused, since the skeleton has no assignment', () => {
-  assert.match(reasonOf('main io{var a=1}'), /not generated yet/);
+test('var and assignment to a var compile; assignment to a let is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{let a=1 var b=2 b=a put b}', 'utf8')));
+  assert.match(reasonOf('main io{let a=1 a=2}'), /only a var can be assigned/);
+  assert.match(reasonOf('main io{b=2}'), /only a var can be assigned/);
+});
+
+test('a bare ret as the last statement of main compiles; a ret that is not last is refused', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{put 1 ret}', 'utf8')));
+  assert.match(reasonOf('main io{put 1 ret 2}'), /ret is generated only as the last statement/);
+  assert.match(reasonOf('main io{ret put 1}'), /E0100 at byte 12/);
 });
 
 test('main with a parameter is refused', () => {

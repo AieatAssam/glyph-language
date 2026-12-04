@@ -9,9 +9,10 @@
 // body is read from the body's tokens, which the parser has already checked.
 // generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
-// ponytail: only these statements are generated. Ceiling: any other statement (`var`, `wh`, `ret`, a
-// call), callee, or function name makes the generator throw; a second `let` of a name and a `let` in
-// an if block are refused; a declaration beside main must be empty, since a call is not generated.
+// ponytail: only these statements are generated. Ceiling: any other statement (`wh`, a call), callee,
+// or function name makes the generator throw; a second `let` or `var` of a name and a `let` or `var`
+// in an if block are refused; a bare `ret` only as main's last statement; a declaration beside main
+// must be empty, since a call is not generated.
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so generateMain reads them from the block's tokens.
@@ -41,10 +42,11 @@ const I32_EQZ = 0x45;
 interface Segment { offset: number; bytes: Uint8Array }
 // What main's body is, given the print runtime's function indices.
 interface Body { code: Op; locals: 'i64'[]; data: Segment[] }
-// The state of main's body while it is generated: the code, the let locals by name, the text data
-// and where the next text goes in memory.
+// The state of main's body while it is generated: the code, the locals by name, the names that are
+// vars (assignable), the text data and where the next text goes in memory.
 interface Ctx {
-  code: Op; locals: Map<string, number>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime;
+  code: Op; locals: Map<string, number>; vars: Set<string>; data: Segment[]; dataEnd: number;
+  p: PrintRuntime; ar: ArithRuntime;
 }
 
 // Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
@@ -92,7 +94,7 @@ export function isEmptyDecl(tokens: readonly Token[], decl: Decl): boolean {
 
 // Emits main's statements in order.
 function statements(inner: readonly Token[], p: PrintRuntime, ar: ArithRuntime): Body {
-  const ctx: Ctx = { code: new Op(), locals: new Map(), data: [], dataEnd: DATA_START, p, ar };
+  const ctx: Ctx = { code: new Op(), locals: new Map(), vars: new Set(), data: [], dataEnd: DATA_START, p, ar };
   emit(inner, ctx, true);
   return { code: ctx.code, locals: [...ctx.locals.values()].map(() => 'i64' as const), data: ctx.data };
 }
@@ -102,11 +104,11 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
   let i = 0;
   while (i < inner.length) {
     const t = inner[i];
-    if (t.kind === Kind.KW_LET) {
-      if (!top) throw new Error('codegen: a let inside an if block is not generated yet');
+    if (t.kind === Kind.KW_LET || t.kind === Kind.KW_VAR) {
+      if (!top) throw new Error('codegen: a let or var inside an if block is not generated yet');
       const [name, eq] = [inner[i + 1], inner[i + 2]];
       if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN) {
-        throw new Error('codegen: only `let IDENT = EXPR` is generated yet');
+        throw new Error('codegen: only `let IDENT = EXPR` and `var IDENT = EXPR` are generated yet');
       }
       // A second let of a name is refused, not given a new local: the skeleton has no rule for
       // rebinding. Reusing the index would be a choice of meaning the RFCs do not make.
@@ -117,8 +119,23 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
       const end = intExpr(inner, i + 3, ctx);
       const index = ctx.locals.size;
       ctx.locals.set(name.text ?? '', index);
+      if (t.kind === Kind.KW_VAR) ctx.vars.add(name.text ?? '');
       ctx.code.localSet(index);
       i = end;
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.ASSIGN) {
+      // `IDENT = EXPR` assigns a var. The value is emitted first, then stored in the var's local.
+      const index = ctx.locals.get(t.text ?? '');
+      if (index === undefined || !ctx.vars.has(t.text ?? '')) {
+        throw new Error('codegen: only a var can be assigned');
+      }
+      i = intExpr(inner, i + 2, ctx);
+      ctx.code.localSet(index);
+    } else if (t.kind === Kind.KW_RET) {
+      // ret ends main. A bare ret as the last statement needs no code, since the module ends anyway.
+      if (!top || i + 1 !== inner.length) {
+        throw new Error('codegen: ret is generated only as the last statement of main');
+      }
+      i = inner.length;
     } else if (t.kind === Kind.KW_PUT && inner[i + 1]?.kind === Kind.TEXT) {
       // The text's bytes are placed in memory, and print_text writes them with a LF after.
       const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
