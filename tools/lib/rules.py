@@ -101,6 +101,10 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
     gates = rules.get("gates", {})
     files = pr.get("changed_files", [])
     cls = pr.get("class")
+    # The class is the agent's own claim. A `docs` PR that changes the compiler or the spec is a language
+    # change: PR 936 merged 87 files of compiler/ and spec/ as docs, past rules 2 and 3.
+    if cls == "docs" and any(f.startswith(("compiler/", "spec/")) for f in files):
+        cls = "language"
     head = pr.get("head_sha")
     out = []
 

@@ -193,6 +193,16 @@ class GateTests(unittest.TestCase):
         pr["changed_files"].append("compiler/self/a")
         self.assertFalse(self._run(pr=pr)[3]["ok"])
 
+    def test_docs_class_cannot_carry_compiler_or_spec(self):
+        pr = self._pr(**{"class": "docs", "rfc_present": False, "changed_files": ["architecture/ROADMAP.md"]})
+        res = self._run(pr=pr)
+        self.assertTrue(res[2]["ok"] and res[3]["ok"])
+        for f in ("compiler/stage0/src/a.ts", "spec/card.md"):
+            pr = self._pr(**{"class": "docs", "rfc_present": False, "changed_files": ["architecture/ROADMAP.md", f]})
+            res = self._run(pr=pr)
+            self.assertFalse(res[2]["ok"])  # no RFC: not exempt any more
+            self.assertFalse(res[3]["ok"])  # and the bundle is required
+
     def test_rule6_altered_test_needs_supermajority(self):
         res = self._run(tests_altered=True)
         self.assertFalse(res[6]["ok"])
