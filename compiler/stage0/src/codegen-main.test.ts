@@ -36,12 +36,31 @@ test('put of an integer above the Int range is refused with the Int range reason
 });
 
 test('a statement the skeleton does not generate is refused by name', () => {
-  assert.match(reasonOf('main io{if true{}}'), /not generated yet/);
+  assert.match(reasonOf('main io{f(1)}'), /not generated yet/);
 });
 
-test('let of an INT and put of the name compile; a let of a non-INT is refused', () => {
+test('an if with comparisons, and, or, not and an else compiles (RFC 0109 E3, E4)', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{if 2>1{put 1}if 2>=2{put 2}if 1<=2{put 3}if 1>=2{put 9}}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{if 1<2 and not false{put 1}else{put 2}}', 'utf8')));
+  assert.ok('wasm' in compile(Buffer.from('main io{if false and true or true{put 1}}', 'utf8')));
+});
+
+test('an if whose condition is an Int is refused; a parenthesized Bool condition is refused', () => {
+  assert.match(reasonOf('main io{if 1{put 1}}'), /not a comparison/);
+  assert.match(reasonOf('main io{if(1<2)and true{put 1}}'), /parenthesized Bool expression is not generated yet/);
+});
+
+test('else if is refused by the parser: an else takes a block (G7)', () => {
+  assert.match(reasonOf('main io{if true{}else if true{}}'), /E0100 at byte 22/);
+});
+
+test('let of an INT and put of the name compile; a let of a name no let binds is refused', () => {
   assert.ok('wasm' in compile(Buffer.from('main io{let a=1 put a}', 'utf8')));
-  assert.match(reasonOf('main io{let a=b}'), /only `let IDENT = INT`/);
+  assert.match(reasonOf('main io{let a=b}'), /needs a let of that name/);
+});
+
+test('a let of an Int expression compiles, with the minimum Int from the checked functions (RFC 0109 E1)', () => {
+  assert.ok('wasm' in compile(Buffer.from('main io{let m=-9223372036854775807-1 put m%-1}', 'utf8')));
 });
 
 test('a second let of a bound name is refused, not given an invalid local index', () => {
