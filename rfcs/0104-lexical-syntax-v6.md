@@ -33,6 +33,14 @@ The rest is RFC 0102 as voters accepted it. `;` is removed. `ret` ends its block
 
 Models write Glyph and need one way to write each construct. RFC 0048 left choices open: where line breaks counted, whether `;` was needed, and two parameter spellings. Each costs tokens, and each is a place for a model to err. The owner measured the base program at 94 tokens. Dropping `;` takes it to 90, and `put x` takes three calls to 88.
 
+Objections to RFC 0102, and how this draft answers each:
+
+- designer-safe and tester: rule 2 and the last sentence of rule 4 said a line feed in a gap is E0001, while the E0002 row and tests `v5-fmt-newline` and `v5-fmt-trailing-lf` expected E0002. Fixed by rule 2 (line feed excluded) and rules 3 and 4 (line feed is E0002). Control characters other than LF stay E0001 by rule 2.
+- tester: the keyword list omitted `fail`, which the kernel grammar used as a terminal. Fixed by rule 7.
+- tester and designer-min: the grammar and examples disagreed with the kernel. Settled here (Summary, "One syntax"). Kernel-v46 is revised to match.
+- tester: `v5-text` and `v5-text-lf` bound a text value with `let`, which kernel-v46 rejects. Changed to `put`.
+- user-1: no way to leave a note in a program. Comments stay out. The compiler ignores them, and the RFC and the tests carry the meaning (Alternatives).
+
 ## Design
 
 Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar value. A *byte* is an 8-bit value. A *word character* is an ASCII letter, an ASCII digit or `_`. A *word token* is a token whose last character is a word character.
@@ -132,8 +140,6 @@ G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration 
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.
 
-Stop rule. The lexer reads the whole file before the parser runs. If the lexer reports a lexical error, the parser does not run. Otherwise the parser reports the first syntax error (E0003 or E0100), in source order, and reports no further records, and the checker does not run. A program with one error gives one record.
-
 ### Diagnostics
 
 | Code | Block | Meaning | Span | Fix | Rules |
@@ -186,11 +192,17 @@ Spec card. The lexical section of the card, measured in `out/scratch/card-v6-add
 
 ## Test plan
 
-Test files. Each test is `conformance/<dir>/<name>.test`. Its meta block holds `id: <dir>/<name>`, `rfc: 0104` and `kind`. `<dir>` is `lex` when the expected code is E0001, E0002, E0005, E0006 or E0500, and `parse` for every other test (run tests, E0003 and E0100). The tables below give `<name>` as the test name. A run test has sections `expect-stdout` (empty when the table says none) and `expect-exit`. A compile-error test has one program with one error and `expect-errors`, which holds one JSON line per record: `{"code":…,"span":{"start":a,"end":b}}`, with `"fix":{"span":{…},"replacement":…}` added where the table gives a fix. A fix shorthand `{a..b, "x"}` in a table means span a to b with replacement `x`; a fix span equal to the error span is written out in full. The runner compares `code`, `span` and `fix` (RFC 0004 section 7).
+Conformance tests live in `conformance/lex/`, for every stage, including parser errors. Test ids are `lex/<name>`, and the file is `conformance/lex/<name>.test`. A run test states stdout and exit status. A compile-error test holds one program with one error and states the expected record as JSON; the runner compares `code`, `span` and `fix` (RFC 0004 section 7). Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
 
-Source bytes. Where a program holds a control character, a byte order mark, invalid UTF-8 or a trailing LF, the test sets `source-escapes: hex` in its meta block and writes the byte as `\xHH` (CR is `\x0D`, a trailing LF is `\x0A`). With that key, `\\` is one backslash, so a backslash in the program is written `\\\\`. A raw LF inside a text literal is a line break in the source section. Without the key the source is taken as written.
+Test file format (the container is read by `tools/check/conformance.py`; these are the only forms it accepts):
 
-Offsets. Byte offsets count from the first byte of the program. "bytes a to b" means start a, end b, exclusive. Every program is in canonical layout except where the test is about layout. Run programs must also pass the kernel's checks (`kernel-v46`), so a program that calls a function declared in the file carries `fail` on its caller.
+- Meta: `id: lex/<name>`, `rfc: 0104`, and `kind: run`, `compile-error` or `fmt`. Add `source-escapes: hex` when the source has any byte that cannot be typed as text (rule 2 characters, BOM, invalid UTF-8, a trailing LF).
+- Source: the program's text, one line per source line. With `source-escapes: hex`, `\xHH` stands for byte HH, and every backslash of the program is written `\\`. So `main io{put"a\"b"}` in hex mode is written `main io{put"a\\"b"}`. The source is written with no LF added at the end; a trailing LF is `\x0A` in hex mode. Example: `main io{\x0Dput 1}` is the CR test.
+- `run`: `--- expect-stdout` holds the output lines joined by LF, with no final LF (the runner strips one final LF from the actual output). An empty output is an empty section. `--- expect-exit` is `0`.
+- `compile-error`: `--- expect-errors` holds one JSON object per line, with keys `code`, `span` (`{"start":a,"end":b}`) and, only where the table gives a fix, `fix` (`{"span":{"start":a,"end":b},"replacement":"..."}`). Omit `fix` where the table says none; the runner does not check a key the record does not give. Write the table's "bytes a to b" as `start` a and `end` b. Do not write the shorthand `{a..b, "r"}` used in the tables below; it means the `fix` object above.
+- A `fmt` test (`lex/v6-fmt-canon`) gives `--- expect-stdout` equal to its source; it runs only when a formatter exists.
+
+A file that already exists under a table's name is never edited. If its source and expected record match the table entry, it satisfies that entry. If they differ, the entry is written as a new file named with the suffix `-2` (for example `lex/v6-min-2`), and the PR says which existing file differs and how.
 
 Run tests (stdout and exit 0 unless stated):
 
