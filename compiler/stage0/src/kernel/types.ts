@@ -26,5 +26,6 @@ export const TRAP_LINE: Readonly<Record<TrapKind, string>> = {
 // Largest call depth before a trap (TR2). A call that would make the depth 10001 traps.
 export const MAX_DEPTH = 10000;
 
-// Largest number of while-condition evaluations in one run before a trap (TR3).
-export const MAX_STEPS = 1000000000;
+// Largest number of while-condition evaluations in one call frame before a trap (TR3). Each frame has
+// its own count, starting at 0.
+export const MAX_STEPS = 10000000;

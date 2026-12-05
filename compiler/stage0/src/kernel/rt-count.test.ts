@@ -49,13 +49,13 @@ test('leave lets a later enter pass after the depth limit was reached', async ()
   assert.equal(r.stderr, '');
 });
 
-test('1000000000 tick calls pass', async () => {
+test('MAX_STEPS tick calls pass', async () => {
   const r = await run(build((c) => loopCalls(c.tick, MAX_STEPS)), LONG);
   assert.equal(r.exitCode, 0);
   assert.equal(r.stderr, '');
 });
 
-test('the tick after 1000000000 calls traps step-exhausted', async () => {
+test('the tick after MAX_STEPS calls traps step-exhausted', async () => {
   const r = await run(build((c) => loopCalls(c.tick, MAX_STEPS).call(c.tick)), LONG);
   assert.equal(r.exitCode, 1);
   assert.equal(r.stderr, `${TRAP_LINE['step-exhausted']}\n`);

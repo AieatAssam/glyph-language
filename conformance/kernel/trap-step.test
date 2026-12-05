@@ -1,0 +1,10 @@
+--- meta
+id: kernel/trap-step
+rfc: 0109
+kind: trap
+--- source
+main io{put 1 wh true{}}
+--- expect-exit
+1
+--- expect-stderr
+trap: step-exhausted

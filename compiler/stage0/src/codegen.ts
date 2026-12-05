@@ -28,7 +28,7 @@ import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
-import { INT_MAX } from './kernel/types.ts';
+import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import type { Program } from './parser/parse.ts';
 
 // Where text literals are placed in memory: at or above the print runtime's reserved area.
@@ -51,15 +51,16 @@ type Result = 'i32' | 'i64' | null;
 interface Fn { index: number; arity: number; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime }
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number }
 // A name bound by a parameter, let or var: its wasm local, and whether it is a var (assignable).
 interface Binding { index: number; isVar: boolean }
 // The names bound by one block. The parameters are the first scope of a body, and the body's own
 // statements bind into that same scope (RFC 0109 B4).
 type Scope = Map<string, Binding>;
 // The state of one function's body while it is generated: its scopes from outermost to innermost, and
-// the number of wasm locals it has made so far (parameters first).
-interface Ctx { unit: Unit; code: Op; scopes: Scope[]; nlocals: number; result: Result }
+// the number of wasm locals it has made so far (parameters first). steps is the local that counts the
+// frame's wh condition evaluations (RFC 0109 TR3), or null until the first wh makes it.
+interface Ctx { unit: Unit; code: Op; scopes: Scope[]; nlocals: number; result: Result; steps: number | null }
 
 // Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
 // outside the walking-skeleton shape.
@@ -88,7 +89,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const rt = addTrapRuntime(m);
   const p = addPrintRuntime(m, rt);
   const ar = addArith(m, rt);
-  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START, p, ar };
+  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START, p, ar, trap: rt.trap };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
   for (const decl of decls) {
@@ -114,7 +115,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   for (const decl of decls) {
     for (const ex of decl.examples) {
       const inner = tokensWithin(tokens, ex.start, ex.end);
-      const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: 'i32' };
+      const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: 'i32', steps: null };
       if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be one Bool expression');
       const name = `example${checks.length}`;
       m.exportFunc(name, m.addFunc([], ['i32'], ctx.code));
@@ -136,9 +137,8 @@ function tokensWithin(tokens: readonly Token[], start: number, end: number): Tok
 
 // Runs each example's function in Node's WebAssembly (RFC 0109 EX3). A false result, or a trap, is
 // E0202 at the example's `ex`. A Bool expression writes nothing, so fd_write is a stub, and proc_exit
-// marks the trap and stops the call.
-// ponytail: an example that loops forever hangs the build, because the step budget (RFC 0109 TR3) is
-// not in codegen yet. Upgrade path: rfcs/0109.plan.md subtask 16 gives each example its own counter.
+// marks the trap and stops the call. A loop inside a called function is bounded by its frame's step
+// budget (TR3), so an example cannot hang the build.
 const WASI = 'wasi_snapshot_preview1';
 function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: number }[]): void {
   if (checks.length === 0) return;
@@ -182,7 +182,7 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
 
 // The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
 function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: 'i64'[] } {
-  const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: fn.result };
+  const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: fn.result, steps: null };
   for (const prm of decl.params ?? []) {
     const name = prm.name.text ?? '';
     if (ctx.scopes[0].has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
@@ -316,6 +316,7 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
 // `wh BOOL BLOCK`: a block around a loop that leaves when the condition is false (RFC 0109 E3, E4).
 function whileStatement(inner: readonly Token[], at: number, ctx: Ctx): number {
   ctx.code.block().loop();
+  countStep(ctx);
   const open = boolExpr(inner, at + 1, ctx);
   if (inner[open]?.kind !== Kind.LBRACE) throw new Error('codegen: a wh needs a block');
   const close = closeOf(inner, open);
@@ -323,6 +324,17 @@ function whileStatement(inner: readonly Token[], at: number, ctx: Ctx): number {
   block(inner.slice(open + 1, close), ctx);
   ctx.code.br(0).end().end();
   return close + 1;
+}
+
+// One evaluation of a wh condition (RFC 0109 TR3). The frame's counter is tested, and if it has reached
+// MAX_STEPS this evaluation would make it exceed the budget, so the run traps step-exhausted. Otherwise
+// the counter goes up by 1. The counter is a local of the frame, so each call starts it at 0.
+function countStep(ctx: Ctx): void {
+  if (ctx.steps === null) ctx.steps = ctx.nlocals++;
+  const steps = ctx.steps;
+  ctx.code.localGet(steps).i64Const(MAX_STEPS).i64GeS()
+    .if_().i32Const(TRAP_KINDS.indexOf('step-exhausted')).call(ctx.unit.trap).end()
+    .localGet(steps).i64Const(1).i64Add().localSet(steps);
 }
 
 // `if BOOL BLOCK [else BLOCK]`. The condition leaves an i32 that the wasm if consumes. It returns the
