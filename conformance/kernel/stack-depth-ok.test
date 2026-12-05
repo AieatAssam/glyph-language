@@ -1,0 +1,10 @@
+--- meta
+id: kernel/stack-depth-ok
+rfc: 0109
+kind: run
+--- source
+c(n Int)Int{if n==0{ret 0}ret c(n-1)+1}main io{put c(9998)}
+--- expect-stdout
+9998
+--- expect-exit
+0

@@ -1,0 +1,10 @@
+--- meta
+id: kernel/trap-stack-limit
+rfc: 0109
+kind: trap
+--- source
+c(n Int)Int{if n==0{ret 0}ret c(n-1)+1}main io{put c(9999)}
+--- expect-exit
+1
+--- expect-stderr
+trap: stack-exhausted
