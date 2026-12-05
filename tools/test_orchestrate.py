@@ -835,10 +835,12 @@ class SharedPrAndBriefs(unittest.TestCase):
                                                       "class": "docs", "branch": "agent/docs-x", "head_sha": "h"}}}
         ev = [{"seq": 1, "ts": "t", "type": "review_posted", "actor": "reviewer", "subject": {"pr": 7},
                "data": {"verdict": "request_changes", "body": "delete the clause"}}]
-        body = run("architect", state=st, events=ev)[0].body
+        repo = FakeRepo(refs={"agent/docs-x": {"architecture/RULINGS.md": "PR-BRANCH-TEXT"}})
+        body = run("architect", state=st, events=ev, repo=repo)[0].body
         self.assertIn("Your open PR 7 was sent back", body)
         self.assertIn("update_pr", body)
         self.assertIn("delete the clause", body)
+        self.assertIn("PR-BRANCH-TEXT", body)  # the scratch copy has only main's file
 
     def test_use_phase_stops_over_the_open_issue_cap(self):
         class Card(FakeRepo):

@@ -913,9 +913,12 @@ def plan_architect(ctx) -> list[Asg]:
         asked = changes_requested(ctx.events, int(n)) if p.get("status") == "open" and p.get("author") == "architect" \
             and p.get("class") == "docs" else ""
         if asked:
+            # The scratch copy holds main only; the PR's own file must come from its branch.
+            on_branch = repo.read_ref(p.get("branch") or "", "architecture/RULINGS.md") or ""
             body += (f"\n## Your open PR {n} was sent back (branch {p.get('branch')})\n{asked}\n\n"
                      f"Make the changes with one `update_pr` (pr {n}), writing the full `architecture/RULINGS.md` "
-                     "with the review applied. Do not open a second PR for the same ruling.\n")
+                     "with the review applied. Do not open a second PR for the same ruling.\n"
+                     f"\nThe current text on that branch, to edit:\n```\n{on_branch}\n```\n")
     return [Asg(arch[0], "architect", "architect", body, rfcs=open_)]
 
 
