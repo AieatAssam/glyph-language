@@ -15,8 +15,9 @@
 // short-circuit (E4): the right operand is generated inside a wasm if, so it runs only when the left
 // operand does not decide the result.
 // ponytail: only these forms are generated. Ceiling: Int parameters only; a parenthesized Bool
-// expression, Bool values in let, var or put, Bool `==` and `!=`, a let or var inside a block other
-// than a declaration's own, and `else if` are refused. Examples are Bool expressions, run at build.
+// expression, Bool values in let, var or put, Bool `==` and `!=`, and `else if` are refused. Examples
+// are Bool expressions, run at build. Each let or var of a block is a wasm local of its own, so a
+// shadowing name gets a new local, and the outer local is back in view when the block ends (RFC 0109 B3).
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so the generator reads them from the block's tokens.
@@ -51,11 +52,14 @@ interface Fn { index: number; arity: number; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions.
 interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime }
-// The state of one function's body while it is generated: its locals by name (parameters first), the
-// names that are vars (assignable), its result, and whether its ret has been generated.
-interface Ctx {
-  unit: Unit; code: Op; locals: Map<string, number>; vars: Set<string>; result: Result; returned: boolean;
-}
+// A name bound by a parameter, let or var: its wasm local, and whether it is a var (assignable).
+interface Binding { index: number; isVar: boolean }
+// The names bound by one block. The parameters are the first scope of a body, and the body's own
+// statements bind into that same scope (RFC 0109 B4).
+type Scope = Map<string, Binding>;
+// The state of one function's body while it is generated: its scopes from outermost to innermost, and
+// the number of wasm locals it has made so far (parameters first).
+interface Ctx { unit: Unit; code: Op; scopes: Scope[]; nlocals: number; result: Result }
 
 // Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
 // outside the walking-skeleton shape.
@@ -110,7 +114,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   for (const decl of decls) {
     for (const ex of decl.examples) {
       const inner = tokensWithin(tokens, ex.start, ex.end);
-      const ctx: Ctx = { unit, code: new Op(), locals: new Map(), vars: new Set(), result: 'i32', returned: false };
+      const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: 'i32' };
       if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be one Bool expression');
       const name = `example${checks.length}`;
       m.exportFunc(name, m.addFunc([], ['i32'], ctx.code));
@@ -178,49 +182,72 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
 
 // The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
 function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: 'i64'[] } {
-  const ctx: Ctx = { unit, code: new Op(), locals: new Map(), vars: new Set(), result: fn.result, returned: false };
+  const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: fn.result };
   for (const prm of decl.params ?? []) {
     const name = prm.name.text ?? '';
-    if (ctx.locals.has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
-    ctx.locals.set(name, ctx.locals.size);
+    if (ctx.scopes[0].has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
+    bind(ctx, name, false);
   }
-  emit(innerTokens(tokens, decl), ctx, true);
-  if (fn.result !== null && !ctx.returned) throw new Error('codegen: a declaration with a result must end with ret');
-  return { code: ctx.code, locals: Array<'i64'>(ctx.locals.size - fn.arity).fill('i64') };
+  const returns = emit(innerTokens(tokens, decl), ctx);
+  if (fn.result !== null && !returns) throw new Error('codegen: a declaration with a result must end with ret');
+  // A result function whose last item is an if with both arms returning leaves nothing on the stack
+  // at its end, which wasm rejects. unreachable is valid there and never runs: every path has returned.
+  if (fn.result !== null) ctx.code.unreachable();
+  return { code: ctx.code, locals: Array<'i64'>(ctx.nlocals - fn.arity).fill('i64') };
 }
 
-// Emits a block's statements into ctx. top is true for a declaration's own block: a let is only
-// generated there.
-function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
+// Binds a name in the innermost scope to a new wasm local, and returns the local's index. A second
+// binding of a name in the same scope is refused, not given a new local: the rule for it is the
+// checker's (RFC 0109 B4), and no other meaning is chosen here.
+function bind(ctx: Ctx, name: string, isVar: boolean): number {
+  const scope = ctx.scopes[ctx.scopes.length - 1];
+  if (scope.has(name)) throw new Error('codegen: a second let of a name is not generated yet');
+  const index = ctx.nlocals++;
+  scope.set(name, { index, isVar });
+  return index;
+}
+
+// The binding a name refers to: the innermost scope that binds it (RFC 0109 B3).
+function lookup(ctx: Ctx, name: string): Binding | undefined {
+  for (let s = ctx.scopes.length - 1; s >= 0; s--) {
+    const b = ctx.scopes[s].get(name);
+    if (b !== undefined) return b;
+  }
+  return undefined;
+}
+
+// Emits a nested block's statements in a scope of their own, so a name bound in it is not visible after
+// it (RFC 0109 B3, B5). Returns whether the block returns (F3).
+function block(inner: readonly Token[], ctx: Ctx): boolean {
+  ctx.scopes.push(new Map());
+  const returns = emit(inner, ctx);
+  ctx.scopes.pop();
+  return returns;
+}
+
+// Emits a block's statements into ctx, in the current scope. Returns whether the block returns (RFC 0109
+// F3): its last statement is a ret, or an if whose two arms both return.
+function emit(inner: readonly Token[], ctx: Ctx): boolean {
   let i = 0;
+  let returns = false;
   while (i < inner.length) {
     const t = inner[i];
+    returns = false;
     if (t.kind === Kind.KW_LET || t.kind === Kind.KW_VAR) {
-      if (!top) throw new Error('codegen: a let or var inside an if block is not generated yet');
       const [name, eq] = [inner[i + 1], inner[i + 2]];
       if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN) {
         throw new Error('codegen: only `let IDENT = EXPR` and `var IDENT = EXPR` are generated yet');
       }
-      // A second let of a name is refused, not given a new local: the skeleton has no rule for
-      // rebinding. Reusing the index would be a choice of meaning the RFCs do not make.
-      if (ctx.locals.has(name.text ?? '')) {
-        throw new Error('codegen: a second let of a name is not generated yet');
-      }
       // The value is emitted before the name is bound, so it cannot see the new binding.
       const end = intExpr(inner, i + 3, ctx);
-      const index = ctx.locals.size;
-      ctx.locals.set(name.text ?? '', index);
-      if (t.kind === Kind.KW_VAR) ctx.vars.add(name.text ?? '');
-      ctx.code.localSet(index);
+      ctx.code.localSet(bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR));
       i = end;
     } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.ASSIGN) {
       // `IDENT = EXPR` assigns a var. The value is emitted first, then stored in the var's local.
-      const index = ctx.locals.get(t.text ?? '');
-      if (index === undefined || !ctx.vars.has(t.text ?? '')) {
-        throw new Error('codegen: only a var can be assigned');
-      }
+      const b = lookup(ctx, t.text ?? '');
+      if (b === undefined || !b.isVar) throw new Error('codegen: only a var can be assigned');
       i = intExpr(inner, i + 2, ctx);
-      ctx.code.localSet(index);
+      ctx.code.localSet(b.index);
     } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
       // A call as a statement. A result that is not used is dropped.
       i = call(inner, i, ctx);
@@ -236,7 +263,7 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
         if (end !== inner.length) throw new Error('codegen: ret is generated only as the last statement of a block');
       }
       ctx.code.return_();
-      if (top) ctx.returned = true;
+      returns = true;
       i = inner.length;
     } else if (t.kind === Kind.KW_PUT && inner[i + 1]?.kind === Kind.TEXT) {
       // The text's bytes are placed in memory, and print_text writes them with a LF after.
@@ -253,13 +280,16 @@ function emit(inner: readonly Token[], ctx: Ctx, top: boolean): void {
       ctx.code.call(ctx.unit.p.printInt);
       i = end;
     } else if (t.kind === Kind.KW_IF) {
-      i = ifStatement(inner, i, ctx);
+      const r = ifStatement(inner, i, ctx);
+      i = r.next;
+      returns = r.returns;
     } else if (t.kind === Kind.KW_WH) {
       i = whileStatement(inner, i, ctx);
     } else {
       throw new Error('codegen: this statement is not generated yet');
     }
   }
+  return returns;
 }
 
 // `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
@@ -290,28 +320,32 @@ function whileStatement(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (inner[open]?.kind !== Kind.LBRACE) throw new Error('codegen: a wh needs a block');
   const close = closeOf(inner, open);
   ctx.code.emit(I32_EQZ).brIf(1);
-  emit(inner.slice(open + 1, close), ctx, false);
+  block(inner.slice(open + 1, close), ctx);
   ctx.code.br(0).end().end();
   return close + 1;
 }
 
-// `if BOOL BLOCK [else BLOCK]`. The condition leaves an i32 that the wasm if consumes.
-function ifStatement(inner: readonly Token[], at: number, ctx: Ctx): number {
+// `if BOOL BLOCK [else BLOCK]`. The condition leaves an i32 that the wasm if consumes. It returns the
+// index after the statement, and whether both arms return (RFC 0109 F3): an if without else never does.
+function ifStatement(inner: readonly Token[], at: number, ctx: Ctx): { next: number; returns: boolean } {
   const condEnd = boolExpr(inner, at + 1, ctx);
   if (inner[condEnd]?.kind !== Kind.LBRACE) throw new Error('codegen: an if needs a block');
   const thenClose = closeOf(inner, condEnd);
   ctx.code.if_();
-  emit(inner.slice(condEnd + 1, thenClose), ctx, false);
+  const thenReturns = block(inner.slice(condEnd + 1, thenClose), ctx);
   let next = thenClose + 1;
+  let elseReturns = false;
+  let hasElse = false;
   if (inner[next]?.kind === Kind.KW_ELSE) {
     if (inner[next + 1]?.kind !== Kind.LBRACE) throw new Error('codegen: `else if` is not generated yet');
     const elseClose = closeOf(inner, next + 1);
     ctx.code.else_();
-    emit(inner.slice(next + 2, elseClose), ctx, false);
+    elseReturns = block(inner.slice(next + 2, elseClose), ctx);
+    hasElse = true;
     next = elseClose + 1;
   }
   ctx.code.end();
-  return next;
+  return { next, returns: hasElse && thenReturns && elseReturns };
 }
 
 // A Bool expression: `or` over `and` over `not` over an atom (RFC 0109 E4). Leaves an i32, 1 for true,
@@ -428,9 +462,9 @@ function primary(inner: readonly Token[], at: number, ctx: Ctx): number {
     return call(inner, at, ctx);
   }
   if (t?.kind === Kind.IDENT) {
-    const index = ctx.locals.get(t.text ?? '');
-    if (index === undefined) throw new Error('codegen: `put IDENT` needs a let of that name, which is not generated yet');
-    ctx.code.localGet(index);
+    const b = lookup(ctx, t.text ?? '');
+    if (b === undefined) throw new Error('codegen: `put IDENT` needs a let of that name, which is not generated yet');
+    ctx.code.localGet(b.index);
     return at + 1;
   }
   throw new Error('codegen: this expression is not generated yet');

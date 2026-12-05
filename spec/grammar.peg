@@ -11,7 +11,8 @@
 #     }
 #
 # Each production follows the RFC 0104 production of the same name (RFC 0104 Grammar section), with
-# the kernel forms of RFC 0105 and RFC 0109 that the run tests use.
+# the kernel forms of RFC 0105 and RFC 0109 that the run tests use. RFC 0109 L1 removes the `fail` mark
+# from decl: `fail` is still a keyword (RFC 0104 rule 7), so it is refused where a mark or block is due.
 #
 # ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
 # the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
@@ -22,7 +23,7 @@
 
 program    <- fn_decl "\n"? !. / decls "\n"? !.
 decls      <- ( " "* decl )* " "*
-decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? ( " "* "fail" )? " "* block ( " "* "ex" " "* expr )*
+decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? " "* block ( " "* "ex" " "* expr )*
 param      <- ident " "+ ptype
 ptype      <- "Int" / "Bool"
 rtype      <- "Int" / "Bool"
