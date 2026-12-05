@@ -1,0 +1,10 @@
+--- meta
+id: kernel/cli-bare-ret-main
+rfc: 0109
+kind: run
+--- source
+main io{put 1 if true{ret}put 2}
+--- expect-stdout
+1
+--- expect-exit
+0
