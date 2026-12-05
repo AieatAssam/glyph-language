@@ -1,0 +1,12 @@
+--- meta
+id: kernel/print-int-lf
+rfc: 0109
+kind: run
+--- source
+main io{put 10 put-10 put 100}
+--- expect-stdout
+10
+-10
+100
+--- expect-exit
+0
