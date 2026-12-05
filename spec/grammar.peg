@@ -14,6 +14,9 @@
 # the kernel forms of RFC 0105 and RFC 0109 that the run tests use. RFC 0109 L1 removes the `fail` mark
 # from decl: `fail` is still a keyword (RFC 0104 rule 7), so it is refused where a mark or block is due.
 #
+# The walking-skeleton program `main io{put 1}` (examples/kernel-put-one.gl; conformance kernel/walk-put-one)
+# uses only the productions program, decls, decl, block, put_stmt and the expression chain down to int and ident.
+#
 # ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
 # the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
 # to 9) make the spacing exact, as RFC 0104 rule 4 requires.

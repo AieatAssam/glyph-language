@@ -51,7 +51,7 @@ ALLOWED = {
     "reviewer": {"review", "comment"},
     "user": {"open_issue", "comment", "vote", "open_pr"},
     "scribe": {"digest", "comment", "open_pr"},
-    "architect": {"comment", "open_issue", "close_issue", "open_pr"},
+    "architect": {"comment", "open_issue", "close_issue", "open_pr", "update_pr"},
     "architect-weekly": {"open_rfc", "revise_rfc", "comment", "open_issue", "open_pr", "update_pr"},
 }
 
@@ -79,7 +79,7 @@ WRITE = {
     "tester": {"open_pr": [CONF], "update_pr": [CONF]},
     "user": {"open_pr": [EXAMPLES]},  # open_pr is class docs only, checked in _h_open_pr
     "scribe": {"open_pr": [CHANGELOG]},
-    "architect": {"open_pr": [ARCH]},
+    "architect": {"open_pr": [ARCH], "update_pr": [ARCH]},
     "architect-weekly": {"open_rfc": [RFC], "revise_rfc": [RFC],
                          "open_pr": IMPL + [ARCH], "update_pr": IMPL + [ARCH]},
 }

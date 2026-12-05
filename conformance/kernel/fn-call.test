@@ -1,0 +1,10 @@
+--- meta
+id: kernel/fn-call
+rfc: 0109
+kind: run
+--- source
+add(a Int,b Int)Int{ret a+b}main io{put add(2,3)}
+--- expect-stdout
+5
+--- expect-exit
+0

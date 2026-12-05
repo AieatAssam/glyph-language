@@ -1,0 +1,9 @@
+--- meta
+id: kernel/fn-void
+rfc: 0109
+kind: run
+--- source
+f{}main io{f()}
+--- expect-stdout
+--- expect-exit
+0

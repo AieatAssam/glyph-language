@@ -1,0 +1,12 @@
+--- meta
+id: kernel/trap-stack-after-put
+rfc: 0109
+kind: trap
+--- source
+f(n Int)Int{ret f(n)}main io{put 1 put f(1)}
+--- expect-stdout
+1
+--- expect-exit
+1
+--- expect-stderr
+trap: stack-exhausted

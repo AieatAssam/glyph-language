@@ -830,6 +830,18 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertIn("\n- #5 Brackets confuse me", body)
         self.assertIn("close_issue", body)
 
+    def test_architect_is_asked_to_revise_its_own_sent_back_pr(self):
+        st = {"rfcs": {}, "issues": {}, "prs": {"7": {"number": 7, "status": "open", "author": "architect",
+                                                      "class": "docs", "branch": "agent/docs-x", "head_sha": "h"}}}
+        ev = [{"seq": 1, "ts": "t", "type": "review_posted", "actor": "reviewer", "subject": {"pr": 7},
+               "data": {"verdict": "request_changes", "body": "delete the clause"}}]
+        repo = FakeRepo(refs={"agent/docs-x": {"architecture/RULINGS.md": "PR-BRANCH-TEXT"}})
+        body = run("architect", state=st, events=ev, repo=repo)[0].body
+        self.assertIn("Your open PR 7 was sent back", body)
+        self.assertIn("update_pr", body)
+        self.assertIn("delete the clause", body)
+        self.assertIn("PR-BRANCH-TEXT", body)  # the scratch copy has only main's file
+
     def test_use_phase_stops_over_the_open_issue_cap(self):
         class Card(FakeRepo):
             def read(self, path, *a, **k):
