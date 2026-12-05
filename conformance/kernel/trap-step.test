@@ -4,6 +4,8 @@ rfc: 0109
 kind: trap
 --- source
 main io{put 1 wh true{}}
+--- expect-stdout
+1
 --- expect-exit
 1
 --- expect-stderr
