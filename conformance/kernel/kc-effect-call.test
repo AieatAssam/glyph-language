@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-effect-call
+rfc: 0109
+kind: compile-error
+--- source
+g io{}f{g()}main io{f()}
+--- expect-errors
+{"code":"E0400","span":{"start":8,"end":9}}

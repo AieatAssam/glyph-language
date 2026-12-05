@@ -1,0 +1,9 @@
+--- meta
+id: kernel/kc-empty-decl
+rfc: 0109
+kind: run
+--- source
+f{}main io{}
+--- expect-stdout
+--- expect-exit
+0

@@ -27,7 +27,7 @@ The kernel card, which K1 puts at the top of `spec/card.md`:
 # Card: kernel
 Types: Int, Bool. Text literal only as the whole argument of put.
 Stmts, no separator: let x=e | var x=e | x=e (var only) | f(a) | put e | if e{}else{} | wh e{} | ret [e] (last in a block).
-Decl: name [(p T,...)] [R] [io] {block} {ex e}. Params: name T. No parameters: no parentheses.
+Decl: name [(p T,...)] [R] [io] {block} [ex e]. Params: name T. No parameters: no parentheses.
 Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
 Any function may trap. No mark says so.
@@ -65,7 +65,7 @@ L1. Syntax is the grammar of RFC 0104, with one change. A declaration is:
 
 The `fail` alternative is removed from `decl`, and rule G10 of RFC 0104 reads "the marks come in this order: result type, then `io`". `fail` is still a keyword (RFC 0104 rule 7). So a `fail` where a mark or a block is expected is E0100 at it (RFC 0104 G3). No other rule of RFC 0104 changes.
 
-L2. A statement starts with `let`, `var`, `put`, `if`, `wh` or a name, never with an operator, `(` or a literal. So `put a put b` is two statements, and in `put a-1` the `-` is binary. `ret` is not a statement form. A block is zero or more statements followed by an optional `ret [expr]` as its last item (RFC 0104 `block`). Each block therefore has one statement list and at most one tail `ret`, and the tree for `ret` is that tail, not a list item.
+L2. A statement starts with `let`, `var`, `put`, `if`, `wh` or a name, never with an operator, `(` or a literal. So `put a put b` is two statements, and in `put a-1` the `-` is binary.
 
 L3. At top level a declaration starts with a name. `fn main io{}` is E0100 at `main` (RFC 0104 G12).
 

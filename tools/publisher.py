@@ -51,7 +51,7 @@ ALLOWED = {
     "reviewer": {"review", "comment"},
     "user": {"open_issue", "comment", "vote", "open_pr"},
     "scribe": {"digest", "comment", "open_pr"},
-    "architect": {"comment", "open_issue", "close_issue", "open_pr"},
+    "architect": {"comment", "open_issue", "close_issue", "open_pr", "update_pr"},
     "architect-weekly": {"open_rfc", "revise_rfc", "comment", "open_issue", "open_pr", "update_pr"},
 }
 
@@ -79,7 +79,7 @@ WRITE = {
     "tester": {"open_pr": [CONF], "update_pr": [CONF]},
     "user": {"open_pr": [EXAMPLES]},  # open_pr is class docs only, checked in _h_open_pr
     "scribe": {"open_pr": [CHANGELOG]},
-    "architect": {"open_pr": [ARCH]},
+    "architect": {"open_pr": [ARCH], "update_pr": [ARCH]},
     "architect-weekly": {"open_rfc": [RFC], "revise_rfc": [RFC],
                          "open_pr": IMPL + [ARCH], "update_pr": IMPL + [ARCH]},
 }
@@ -370,11 +370,39 @@ class Publisher:
                        GIT_COMMITTER_EMAIL="glyph-publisher@users.noreply.github.com")
             if base_branch == branch:
                 # An update first merges what the base gained since, because the agent worked on the base:
-                # else a stale branch misses files its new code uses. On a conflict keep the old parent.
+                # else a stale branch misses files its new code uses.
+                if self._git(["rev-parse", "--is-shallow-repository"]) == "true":
+                    # The publish job's depth-1 checkout has no merge base: merge-tree failed ("unrelated
+                    # histories"), the failure went unseen, and PR 605's updates never merged main.
+                    self._git(["fetch", "--quiet", "--unshallow", "origin"])
                 self._git(["fetch", "--quiet", "origin", f"refs/heads/{self.base}"])
                 base_tip = self._git(["rev-parse", "FETCH_HEAD"])
-                res = subprocess.run(["git", "merge-tree", "--write-tree", parent, base_tip], cwd=self.root,
-                                     env=gitops.git_env(), capture_output=True)
+                res = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", parent, base_tip],
+                                     cwd=self.root, env=gitops.git_env(), capture_output=True)
+                if res.returncode > 1:
+                    raise PublishError(f"git merge-tree failed: {res.stderr.decode(errors='replace').strip()[:300]}")
+                clash = res.stdout.decode().split("\n\n")[0].splitlines()[1:]
+                if clash and all(PLAN.fullmatch(f) for f in clash):
+                    # Plan files that the base merged after the branch was cut: the branch's copy keeps its ticks.
+                    res = subprocess.run(["git", "merge-tree", "--write-tree", "-X", "ours", parent, base_tip],
+                                         cwd=self.root, env=gitops.git_env(), capture_output=True)
+                elif clash:
+                    # Other clashes: keeping the old parent left PR 605 stale for good (its code imported files only
+                    # main had; rule 4 failed every run). Clashing hunks take the base's side, files that still clash
+                    # (modify/delete) take the base's whole file, plan files keep the branch's copy.
+                    res = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "-X", "theirs",
+                                          "-X", "no-renames", parent, base_tip],
+                                         cwd=self.root, env=gitops.git_env(), capture_output=True)
+                    out = res.stdout.decode().split("\n\n")[0].splitlines()
+                    self._git(["read-tree", out[0]], env=env)
+                    for f in set(out[1:]) | {f for f in clash if PLAN.fullmatch(f)}:
+                        ent = self._git(["ls-tree", parent if PLAN.fullmatch(f) else base_tip, "--", f])
+                        if ent:
+                            mode, _, blob = ent.split("\t")[0].split()
+                            self._git(["update-index", "--add", "--cacheinfo", f"{mode},{blob},{f}"], env=env)
+                        else:
+                            self._git(["update-index", "--force-remove", f], env=env)
+                    res = subprocess.CompletedProcess(res.args, 0, self._git(["write-tree"], env=env).encode())
                 merged = res.stdout.decode().split("\n")[0].strip()
                 if res.returncode == 0 and merged != self._git(["rev-parse", f"{parent}^{{tree}}"]):
                     parent = self._git(["commit-tree", merged, "-p", parent, "-p", base_tip,
@@ -647,7 +675,7 @@ class Publisher:
                 args += ["--label", lab]
             n = pr_number(self._gh(args, stdin=self._text(ses, key, a["body"])))
         self._event(ses, i, "issue_opened", {"issue": n},
-                    {"title": a["title"], "author": ses.agent, "labels": a["labels"]})
+                    {"title": a["title"], "author": ses.agent, "labels": a["labels"], "body": a["body"][:4000]})
         return {"issue": n}
 
     def _h_close_issue(self, ses, i, a):

@@ -1,0 +1,10 @@
+--- meta
+id: kernel/trap-min
+rfc: 0109
+kind: trap
+--- source
+main io{let m=-9223372036854775807-1 put m/-1}
+--- expect-exit
+1
+--- expect-stderr
+trap: overflow

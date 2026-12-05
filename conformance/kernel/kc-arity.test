@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-arity
+rfc: 0109
+kind: compile-error
+--- source
+add(a Int,b Int)Int{ret a+b}main io{put add(1)}
+--- expect-errors
+{"code":"E0200","span":{"start":40,"end":43}}

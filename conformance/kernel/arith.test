@@ -1,0 +1,14 @@
+--- meta
+id: kernel/arith
+rfc: 0109
+kind: run
+--- source
+main io{put 7/-2 put-7%3 put 2*3+4*5 put-3+1 put 3*(1+2)}
+--- expect-stdout
+-3
+-1
+26
+-2
+9
+--- expect-exit
+0

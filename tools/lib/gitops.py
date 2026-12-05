@@ -49,6 +49,7 @@ def remote_sync(root, push: bool = True, retries: int = 3):
     """pull --rebase then push, with retries. A no-op in dry mode."""
     if gh.dry():
         return
+    stderr = ""
     for attempt in range(retries):
         git(root, "pull", "--rebase", "origin", base_branch())
         if not push:
@@ -57,8 +58,9 @@ def remote_sync(root, push: bool = True, retries: int = 3):
                              capture_output=True, text=True)
         if res.returncode == 0:
             return
+        stderr = res.stderr.strip()
         time.sleep(2 ** attempt)
-    raise RuntimeError("push to base failed after retries")
+    raise RuntimeError(f"push to base failed after retries: {stderr}")
 
 
 def branch_ref(root, branch: str):
@@ -76,11 +78,12 @@ def changed_files(root, base_sha: str, head_sha: str) -> list:
     return [f for f in out.splitlines() if f]
 
 
-def removed_test_lines(root, base_sha: str, head_sha: str, retired=()) -> bool:
+def removed_test_lines(root, base_sha: str, head_sha: str, retired=(), retired_paths=()) -> bool:
     """True when an existing conformance test line was removed or changed.
 
     A test whose `rfc:` meta line (as on the base) names an RFC in `retired` does not count: the
-    RFC it tested is superseded, so the test describes a language that no longer exists.
+    RFC it tested is superseded, so the test describes a language that no longer exists. Nor does a
+    test path in `retired_paths`: a binding ruling retired it (architecture/RULINGS.md).
     """
     out = git(root, "diff", "-U0", f"{base_sha}...{head_sha}", "--", "conformance/")
     retired = {str(n).zfill(4) for n in retired}
@@ -94,7 +97,7 @@ def removed_test_lines(root, base_sha: str, head_sha: str, retired=()) -> bool:
             if path is None:
                 return True
             if path not in exempt:
-                exempt[path] = _test_rfc(root, base_sha, head_sha, path) in retired
+                exempt[path] = path in retired_paths or _test_rfc(root, base_sha, head_sha, path) in retired
             if not exempt[path]:
                 return True
     return False

@@ -1,0 +1,10 @@
+--- meta
+id: kernel/short-circuit
+rfc: 0109
+kind: run
+--- source
+side Bool io{put 9 ret true}main io{if false and side(){put 1}if true or side(){put 2}}
+--- expect-stdout
+2
+--- expect-exit
+0

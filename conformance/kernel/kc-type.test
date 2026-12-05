@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-type
+rfc: 0109
+kind: compile-error
+--- source
+main io{if 1{}}
+--- expect-errors
+{"code":"E0200","span":{"start":11,"end":12}}

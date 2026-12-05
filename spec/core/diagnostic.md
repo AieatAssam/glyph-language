@@ -1,26 +1,24 @@
 # Diagnostics
 
-Every compiler diagnostic is one JSON object on one line of standard error (JSON Lines). No other output format exists.
+Every compiler diagnostic is one record on standard error: compact JSON on one line (JSON Lines).
 
 ## Record
 
-A record has these fields, in this order:
+A record has these keys, in this order: `code`, `span`, then `fix` when present. No other key is written. `severity`, `message`, `file`, `line` and `column` are never written. Every record is an error.
 
 - `code`: `E` followed by four digits, such as `E0001`.
-- `severity`: `error` or `warning`. `warning` is reserved; no warnings are defined yet.
-- `message`: one sentence, lowercase first word, no trailing full stop, no quoted source text longer than 20 bytes.
-- `span`: `{file, start, end, line, column}`. `file` is the path as given on the command line. `start` and `end` are byte offsets, `end` exclusive. `line` and `column` are 1-based; column counts bytes.
-- `fix`: optional `{span, replacement}`. Replacing the bytes at `span` with `replacement` (UTF-8, possibly empty) makes the code valid without changing meaning the author could not infer. Present only when one edit does that.
+- `span`: `{start,end}`, byte offsets into the one file named on the command line. `end` is exclusive.
+- `fix`: optional `{span,replacement}`. Replacing the bytes at `span` with the UTF-8 string `replacement`, which may be empty, makes the code valid without changing meaning the author could not infer. Present only when one edit does that.
 
 A program with no errors writes no diagnostic lines and exits with status 0.
 
 ## Order
 
-Records are written in order of `span.start`, then `code`. Lexical errors stop compilation after the first one; later phases may report several records.
+Records are written in order of `span.start`, then `code`. A lexical error stops compilation after the first one.
 
 ## Codes
 
-Each code is listed once in `spec/errors.json` with a message template and a one-line meaning. Codes are never reused. A removed code stays in the file marked `retired`. A new code takes the next unused number in its block:
+Each code has one entry in `spec/errors.json`, an object with keys `code`, `message` and `meaning`, in that order. `message` is one line whose first character is a lowercase ASCII letter and whose last character is not `.`. `meaning` is one line. A removed code stays in the file with `"retired":true` after `meaning`. Codes are never reused. A new code takes the next unused number in its block:
 
 | Block | Codes |
 | --- | --- |
@@ -31,11 +29,25 @@ Each code is listed once in `spec/errors.json` with a message template and a one
 | effects and capabilities | E0400 to E0499 |
 | limits and constants | E0500 to E0599 |
 
-A message template may change wording in a later RFC without changing its code.
+A message may change wording in a later RFC without changing its code.
+
+## Lexical, syntax and limit errors
+
+Span and fix for the codes of the lexical, syntax and limit blocks. "Rule" numbers are the lexical rules; "G" numbers are the syntax rules in the grammar section.
+
+| Code | Block | Meaning | Span | Fix | Rules |
+| --- | --- | --- | --- | --- | --- |
+| E0001 | lexical | Invalid byte or character: invalid UTF-8, byte order mark, control character other than LF outside a text literal, non-ASCII outside text, or printable ASCII outside the token set | The character | none | 1, 2, 4a, 6, 11 |
+| E0002 | lexical | Non-canonical layout: a gap that is not the canonical gap (extra space, line end where none belongs, missing space between word tokens, leading or trailing whitespace) | The gap; zero-length where a space is missing | Replace the gap with the canonical gap | 3, 4b |
+| E0003 | lexical | Keyword where an `IDENT` is required. Reported by the parser | The keyword | none | 7, G3 |
+| E0005 | lexical | Malformed text literal | See rule 9 | none | 9 |
+| E0006 | lexical | Integer literal with a leading zero | The literal | Replace the literal with its digits without leading zeros | 8 |
+| E0100 | syntax | Unexpected token: the grammar does not accept this token at this position | The token; at end of file, the `EOF` token | none | 5, 10, G1 to G13 |
+| E0500 | limits | Integer literal above 9223372036854775807. Reported by the checker | The literal | none | 8 |
 
 ## Tests
 
-A compile-error test states its expected records as JSON. The runner compares `code`, `span` and `fix`, not `message`.
+A compile-error test states its expected records as JSON, with the keys of the Record section only.
 
 ## Runtime traps
 

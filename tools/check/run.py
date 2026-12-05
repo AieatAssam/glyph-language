@@ -40,6 +40,9 @@ def rule_4(ctx):
     if rc != 0 or not out:
         # Node prints the cause ("Cannot find module ...") first and the stack last: keep both ends.
         text = err or out
+        # Node's own output starts with a source excerpt; the cause ("Error [CODE]: ...") comes after it.
+        cause = [l.strip() for l in text.splitlines() if "Error" in l or "Cannot find" in l]
+        text = " | ".join(cause[:2]) or text
         shown = text if len(text) <= 300 else text[:150] + " ... " + text[-150:]
         return False, "bin/glyphc --version rc %d: %s" % (rc, shown)
     return True, "compiler responds: %s" % out.splitlines()[0]
@@ -50,8 +53,10 @@ def rule_5(ctx):
     if s is None:
         return False, "conformance not run: %s" % ctx["rules_error"]
     ok = s["total"] > 0 and s["failed"] == 0
-    return ok, "%d/%d tests passed%s" % (s["passed"], s["total"],
-                                         "" if s["total"] else " (no tests found)")
+    # Name the failing tests: the implementer's brief quotes this line and a bare count gives it nothing to fix.
+    failing = "".join("; FAIL %s: %s" % (f.get("id"), str(f.get("detail"))[:200]) for f in (s.get("failures") or [])[:5])
+    return ok, "%d/%d tests passed%s%s" % (s["passed"], s["total"],
+                                           "" if s["total"] else " (no tests found)", failing)
 
 
 def rule_7(ctx):

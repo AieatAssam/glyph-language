@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-gram-primary-group
+rfc: 0104
+kind: run
+--- source
+main io{let x=(1+2)*3 put x}
+--- expect-stdout
+9
+--- expect-exit
+0

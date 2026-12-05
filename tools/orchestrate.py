@@ -111,12 +111,17 @@ def escalation_items(state: dict, rules: dict) -> list[dict]:
             if count >= limit and p.get("rfc"):
                 key = (str(p.get("rfc")), int(k))
                 found.setdefault(key, {"rfc": key[0], "subtask": key[1], "notes": f"{count} failed sessions"})
+    sizes = state.get("noop_size", {}) or {}
     for key in sorted(state.get("noops", {}) or {}):  # subtask sessions that changed nothing
         count = int(state["noops"][key])
         rfc, sub = key.split(":")
+        size = int(sizes.get(key, 0))
         if count >= limit:
+            # Size refusals mean the plan line is too big: the planner splits it (plan_implement), and only
+            # past 2*limit refusals, when the split did not help, does the designer get it as before.
             found.setdefault((rfc, int(sub)), {"rfc": rfc, "subtask": int(sub),
-                                               "notes": f"{count} sessions made no change"})
+                "notes": f"{size} sessions refused for size" if size else f"{count} sessions made no change",
+                **({"size": True} if size and count < 2 * limit else {})})
     return [found[k] for k in sorted(found, key=lambda k: (int(k[0] or 0), k[1]))]
 
 
@@ -244,6 +249,12 @@ def roadmap_top(repo) -> str:
     return "\n".join(text.splitlines()[:40]) if text else "(no roadmap yet)"
 
 
+def rulings_block(repo) -> str:
+    """architecture/RULINGS.md, the binding architect rulings, for implementer and designer bodies."""
+    text = repo.read("architecture/RULINGS.md")
+    return f"## Architect rulings (binding)\n{text[-6000:]}\n\n" if text else ""
+
+
 def issues_text(state: dict, limit: int = 20) -> str:
     """Open issues, newest first (the oldest ones used to fill the list for ever)."""
     rows = [f"- #{n} {i.get('title')}" for n, i in sorted(state.get("issues", {}).items(), key=lambda kv: -int(kv[0]))
@@ -322,13 +333,15 @@ def plan_design(ctx) -> list[Asg]:
         per_designer[d] += 1
         opened.setdefault(d, []).append((spec, why))
 
-    for e in ctx.escalations:  # escalated subtasks go back to the RFC's designer
+    for e in ctx.escalations:  # escalated subtasks go back to the RFC's designer (not size: a designer cannot fix that)
         r = rfcs.get(e["rfc"])
+        if e.get("size"):
+            continue
         if r and r["author"] in designers and r["author"] not in out and r["status"] in ("accepted", "implementing"):
             out[r["author"]] = Asg(r["author"], "design", "revise", (
                 f"Implementers could not build subtask {e['subtask']} of RFC {e['rfc']} as specified.\n"
                 f"Failure notes: {e['notes']}\n\nRevise the RFC so it is implementable, then return `revise_rfc`.\n\n"
-                + rfc_block(repo, e["rfc"], r)), rfc=e["rfc"], subtask=e["subtask"])
+                + rulings_block(repo) + rfc_block(repo, e["rfc"], r)), rfc=e["rfc"], subtask=e["subtask"])
 
     founding_pending = False
     if live:
@@ -510,6 +523,26 @@ def gate_failures(events, pr: dict) -> list[str]:
             if isinstance(v, dict) and not v.get("ok") and k != "14"]
 
 
+def retired_notes(repo, branch, rfcs, failing) -> list[str]:
+    """Rule-5 failures whose test names a superseded RFC: retired, so the PR itself deletes or rewrites them.
+
+    Implementers read RFC and plan text saying "the owner retires it" and stalled for runs;
+    governance/RULES.md rule 8 says the successor's PR does it, and the gate allows that.
+    """
+    ids = re.findall(r"FAIL ([^:;\s]+):", "\n".join(ln for ln in failing if ln.startswith("- rule 5:")))
+    out = []
+    for t in ids:
+        m = re.search(r"^rfc:\s*(\S+)", (repo.read_ref(branch, f"conformance/{t}.test") if branch else None)
+                      or repo.read(f"conformance/{t}.test") or "", re.M)
+        if m and (rfcs.get(m.group(1)) or {}).get("status") == "superseded":
+            out.append(f"- `conformance/{t}.test` (rfc {m.group(1)}, superseded) is retired under governance/RULES.md "
+                       "rule 8: delete or rewrite it in this PR; the gate allows it. This is not an owner task.")
+    if ids:
+        out.append("- The gate runs main's `tools/`, not your checkout's copy: the runner writes each test's source "
+                   "as is, with no LF added. A test this PR added is not on main yet: fix it to match the RFC.")
+    return out
+
+
 def last_refusal(events, pr) -> str:
     """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise."""
     for ev in reversed(events):
@@ -553,7 +586,8 @@ def plan_implement(ctx) -> list[Asg]:
     rfcs, rules, repo = ctx.state.get("rfcs", {}), ctx.rules, ctx.repo
     prs = ctx.state.get("prs", {})
     limit = int(rules.get("escalation_failures", 3))
-    escalated = {(e["rfc"], e["subtask"]) for e in ctx.escalations}
+    escalated = {(e["rfc"], e["subtask"]) for e in ctx.escalations if not e.get("size")}
+    sized = {(e["rfc"], e["subtask"]) for e in ctx.escalations if e.get("size")}
     noops = ctx.state.get("noops", {}) or {}
     kernel_done = any(r["status"] == "implemented" and re.fullmatch(r"kernel(-v\d+)?", r["slug"]) for r in rfcs.values())
     items, blocked = [], []
@@ -594,12 +628,22 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         # ponytail: failure counts are keyed by subtask index per PR, so only the PR's own RFC reads them
         fails = (prs[impl_pr].get("subtask_failures") or {}) if impl_pr and str(prs[impl_pr].get("rfc")) == n else {}
-        if int(fails.get(str(idx), 0)) >= limit or int(noops.get(f"{n}:{idx}", 0)) >= limit or (n, idx) in escalated:
+        if int(fails.get(str(idx), 0)) >= limit or (n, idx) in escalated:
+            continue
+        if int(noops.get(f"{n}:{idx}", 0)) >= limit:  # refused for size: split its plan line, or wait for escalation
+            if (n, idx) in sized:
+                items.append(dict(rfc=n, kind="split", r=r, plan=plan, subtask=idx, text=text, pr=pr,
+                                  refused=int(noops[f"{n}:{idx}"])))
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
     if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
-        items = [blocked[turn_of(ctx) % len(blocked)]]
-    # Early merge: the shared founding PR fails only on conformance (rules 3 and 5). On odd turns its
+        # a BLOCKED line that already made no change `limit` times is escalated to its designer, not re-run
+        live = [b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
+                and (b["rfc"], b["subtask"]) not in escalated]
+        if live:
+            items = [live[turn_of(ctx) % len(live)]]
+    # Early merge: the shared founding PR fails only on the walking skeleton's rules (3, 5, 10, 11: the
+    # bundle, conformance, grammar and examples the early brief creates). On odd turns its
     # slot goes to a fix item that makes the gate pass, so the PR can merge before its plan is done.
     turn = turn_of(ctx)
     founding_pr = _founding_impl_pr(prs, rfcs)
@@ -609,8 +653,8 @@ def plan_implement(ctx) -> list[Asg]:
         blocked = sum(1 for e in ctx.events if e.get("type") == "gate_blocked"
                       and str((e.get("subject") or {}).get("pr")) == str(founding_pr))
         stuck = blocked >= limit
-        mine = [i for i in items if i.get("pr") == int(founding_pr) and not i.get("fix")]
-        if mine and failed and failed <= {"3", "5", "10"}:  # 10: no spec/grammar.peg yet
+        mine = [i for i in items if i.get("pr") == int(founding_pr) and not i.get("fix") and i["kind"] == "subtask"]
+        if mine and failed and failed <= {"3", "5", "10", "11"}:  # 10: no spec/grammar.peg yet; 11: no examples/ yet
             ref = mine[0]
             items.append(dict(rfc=ref["rfc"], kind="subtask", r=ref["r"], plan=ref["plan"], subtask=ref["subtask"],
                               text="merge early", pr=int(founding_pr), fix=True, early=True))
@@ -643,6 +687,20 @@ def plan_implement(ctx) -> list[Asg]:
                     f"Review:\n{item['asked']}\n\n{head}")
             out.append(Asg(agent, "implement", "plan", body, rfc=n, pr=item["pr"],
                            branch=prs.get(str(item["pr"]), {}).get("branch")))
+        elif item["kind"] == "split":  # a subtask line refused for size: the planner makes it smaller
+            pr_branch = prs.get(str(item["pr"]), {}).get("branch") if item["pr"] else None
+            diff = repo.diff(pr_branch) if pr_branch else None
+            how = (f"Update PR {item['pr']} with `update_pr` (files `[\"rfcs/{n}.plan.md\"]`)." if item["pr"] else
+                   f"No PR yet: open one with `open_pr` (rfc `{n}`, class `{r['class']}`, files `[\"rfcs/{n}.plan.md\"]`).")
+            limit_lines = int(rules.get("subtask_max_changed_lines", 400))
+            body = (f"Subtask {item['subtask']} of RFC {n} was refused {item['refused']} times for exceeding the "
+                    f"changed-line limit ({limit_lines}). Replace that ONE line in `rfcs/{n}.plan.md`, "
+                    f"`- [ ] {item['subtask']}. {item['text']}`, with two to four lines `- [ ] <k>. <text>`, each naming "
+                    "its exact files or test ids and each expected to change under half the limit. Say what is already "
+                    "on the PR branch (the diff below) so finished parts are not repeated. Change no other line, tick "
+                    f"nothing, write no code. {how}\n\n"
+                    f"## Plan\n{item['plan']}\n\n{head}\n## Current PR diff\n{diff or '(no diff yet)'}\n")
+            out.append(Asg(agent, "implement", "plan", body, rfc=n, pr=item["pr"], branch=pr_branch))
         elif item["kind"] == "plan":
             body = (f"Write the plan for RFC {n} to `rfcs/{n}.plan.md`: an ordered list of subtasks, each line "
                     "`- [ ] <k>. <text>`, each expected to change under 400 lines. Open one PR with `open_pr` "
@@ -660,20 +718,25 @@ def plan_implement(ctx) -> list[Asg]:
             else:
                 how = f"No PR yet: open one with `open_pr` (rfc `{n}`, subtask `{item['subtask']}`)."
             failing = gate_failures(ctx.events, prs.get(str(item["pr"]), {})) if item["pr"] else []
+            failing += retired_notes(repo, pr_branch, rfcs, failing)
             if item.get("early"):
                 task = (f"PR {item['pr']} cannot merge until one program works end to end. So that it can merge early, build a walking skeleton "
-                        "for the single program `fn main() io { print(1) }` before any other plan line. Do exactly one "
-                        "stage this session: the first one in this list that the PR diff below does not have yet.\n"
+                        "for the single program `main io{put 1}` (RFC 0104's canonical form: no `fn`, no `print`) before any other plan line. Do exactly one "
+                        "stage this session: the first one in this list that the PR diff below does not have yet. "
+                        "If the diff already has all four, skip to item 5 and add the missing tests or examples that the failing rules below name.\n"
                         "1. Lexer entry point: one function that turns that program's source into tokens, using the "
                         "lexer pieces already in the PR.\n"
                         "2. Parser for exactly that program's shape, producing a small tree.\n"
-                        "3. Code generation with the toolkit's `ModuleBuilder` and the print runtime in the PR, wired "
+                        "3. Code generation with the toolkit's `ModuleBuilder` and the put runtime in the PR, wired "
                         "into `compiler/stage0/src/main.ts` so `bin/glyphc run` prints `1`.\n"
                         "4. `spec/grammar.peg` with only the productions that program uses, one `conformance/` `.test` "
                         "of kind `run` for it (its `--- meta` block needs `id`, `rfc` and `kind`; `id` is the path "
                         "under `conformance/` without `.test`), and `examples/` with the program and its `.expect`.\n"
-                        "5. All four exist: make every gate rule listed below pass. The gate compiles tests and "
-                        "examples with `bin/glyphc build <file> -o <out.wasm>`, so that command must work.\n"
+                        "5. All four exist: make the gate rules listed below pass. The gate compiles tests and "
+                        "examples with `bin/glyphc build <file> -o <out.wasm>`, so that command must work. "
+                        "The 400 changed-line limit applies to each update: fix only the failing tests that one "
+                        "update under the limit can fix, publish that, and leave the rest for the next session "
+                        "(runs 47239421266 and 47262638369: every update that tried to fix all of them was refused).\n"
                         "This is the first increment of the plan's later lexer, parser and codegen subtasks, not a "
                         "stand-in: write it narrow, with unit tests, and later subtasks widen it. Do not wait for those "
                         "subtasks, and do not end the session without code. This overrides notes in your `MEMORY.md` "
@@ -709,7 +772,7 @@ def plan_implement(ctx) -> list[Asg]:
                 task = ("The reviewer asked for changes on this PR. Answer each point in this update, before or with "
                         f"your assignment:\n{asked}\n\n") + task
             body = (task +
-                    f"## Plan\n{item['plan']}\n\n{head}\n## Current PR diff\n{diff or '(no diff yet)'}\n")
+                    f"## Plan\n{item['plan']}\n\n{head}\n{rulings_block(repo)}## Current PR diff\n{diff or '(no diff yet)'}\n")
             cases = _tester_cases(ctx.events, testers, n)
             if cases:
                 body += f"\n## Tester's proposed conformance cases\n{cases}\n"
@@ -820,6 +883,8 @@ def plan_architect(ctx) -> list[Asg]:
     rfcs, repo = ctx.state.get("rfcs", {}), ctx.repo
     open_ = [n for n in by_num(rfcs) if rfcs[n]["status"] in ("discussion", "voting")][:5]
     spec = "\n".join(f"### {p}\n{repo.read(p) or ''}" for p in repo.list("spec/core"))
+    bodies = [(n, i) for n, i in sorted(ctx.state.get("issues", {}).items(), key=lambda kv: -int(kv[0]))
+              if i.get("status") == "open" and i.get("body") and re.search(r"conflict|disagree|architect|contradict", str(i.get("title")), re.I)]
     body = ("Post one coherence comment on each open RFC below (overlaps, conflicts with accepted RFCs or the "
             "constitution, simpler alternatives). File contradictions between spec sections as `open_issue`. "
             "You may open a PR that only touches `architecture/` to update ROADMAP.md.\n\n"
@@ -827,7 +892,30 @@ def plan_architect(ctx) -> list[Asg]:
             + f"\n## Spec core\n{spec[:40000]}\n\n## Findings\n{findings_text(repo)}\n\n## Roadmap\n{roadmap_top(repo)}\n"
             "\n## Open user issues\nClose with `close_issue` every issue below that duplicates another (keep the "
             "lowest number and name it in the reason) or that main already resolves. Close as many as your "
-            f"action limit allows.\n{issues_text(ctx.state, 400)}\n")
+            f"action limit allows.\n{issues_text(ctx.state, 400)}\n"
+            "\n## Issue bodies (titles match conflict|disagree|architect|contradict)\n"
+            + ("".join(f"### #{n} {i.get('title')}\n{i['body'][:2000]}\n\n" for n, i in bodies[:10]) or "(none)\n"))
+    body += ("\n" + (rulings_block(repo) or "## Architect rulings (binding)\n(no file yet)\n\n") + "## Rulings\n"
+             "Rule first on every item under `## Pending` in the rulings file above, and delete the item from "
+             "Pending in the same PR. Then, for each open issue above that reports two accepted RFCs, or an accepted RFC and in-force conformance "
+             "tests, that disagree: decide which holds. Default rule: the RFC accepted later governs, unless it never "
+             "addressed the point; then the more specific one. A ruling never invents language design. If neither RFC "
+             "decides the point, say so in the ruling and the designer of the newer RFC revises it.\n"
+             "Record every ruling in one `open_pr` (class `docs`) whose only file is `architecture/RULINGS.md`, written in "
+             "full: copy the current file, then append. Each entry: a heading with the date and `issues #<n>`, the question, "
+             "`governs: RFC <n>`, one line `retire: <id>` per conformance test retired or to be rewritten (the id is the path "
+             "under `conformance/` without `.test`, e.g. `retire: parse/v6-gram-fail-order`), and what implementers must do. "
+             "Then `close_issue` each issue you ruled on, with a reason that names the ruling. Do not vote, open RFCs or "
+             "edit the spec.\n")
+    # A reviewer's request for changes on the architect's own open PR has no other owner: revise it in place.
+    for n in by_num(ctx.state.get("prs", {})):
+        p = ctx.state["prs"][n]
+        asked = changes_requested(ctx.events, int(n)) if p.get("status") == "open" and p.get("author") == "architect" \
+            and p.get("class") == "docs" else ""
+        if asked:
+            body += (f"\n## Your open PR {n} was sent back (branch {p.get('branch')})\n{asked}\n\n"
+                     f"Make the changes with one `update_pr` (pr {n}), writing the full `architecture/RULINGS.md` "
+                     "with the review applied. Do not open a second PR for the same ruling.\n")
     return [Asg(arch[0], "architect", "architect", body, rfcs=open_)]
 
 

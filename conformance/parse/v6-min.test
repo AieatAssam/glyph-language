@@ -1,0 +1,9 @@
+--- meta
+id: parse/v6-min
+rfc: 0104
+kind: run
+--- source
+main io{}
+--- expect-stdout
+--- expect-exit
+0

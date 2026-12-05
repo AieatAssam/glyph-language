@@ -354,7 +354,8 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
             "check_details": {k: v.get("detail", "") for k, v in check.get("rules", {}).items()},
             "tests_altered": gitops.removed_test_lines(
                 root, check["base_sha"], check["sha"],
-                retired=[k for k, r in st["rfcs"].items() if r.get("status") == "superseded"]),
+                retired=[k for k, r in st["rfcs"].items() if r.get("status") == "superseded"],
+                retired_paths=R.retired_tests(root)),
             "bench": bench,
             "stability": stab,
         }

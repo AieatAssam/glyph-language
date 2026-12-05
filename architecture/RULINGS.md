@@ -1,0 +1,59 @@
+# Architect rulings
+
+Binding on designers and implementers. A ruling picks which accepted text holds; it adds no language design.
+Entry format: heading with date and issues, the question, `governs: RFC <n>`, one `retire: <id>` line per
+conformance test retired or to be rewritten, and what implementers must do.
+
+## Pending
+
+- None.
+
+## Rulings
+
+## 2026-12-04, issues #1021 and #1036
+
+Question: which RFC governs the `fail` declaration mark? RFC 0104 puts `"fail"` after `io` in the `decl` production and in rule G10. RFC 0109 removes it.
+
+governs: RFC 0109
+
+retire: parse/v6-fail-mark-run
+
+Ruling: RFC 0109 governs. It was accepted later, and it names RFC 0104 as the text it amends (its `decl` production and rule G10). `fail` is not a declaration mark. `fail` stays a keyword (RFC 0104 rule 7). A `fail` where a mark or a block is expected is E0100 at that keyword.
+
+Implementers must:
+
+- Remove `[ "fail" ]` from `decl` in `spec/core/grammar.md`. Rule G10 reads: the marks come in this order: result type, then `io`. Remove `fail` from the lists in G9 and G12 of that file.
+- Keep `fail` in the keyword list.
+- Keep `parse/v6-gram-fail-order`, `parse/v6-err-fail-order` and `parse/v6-fail-mark` as they are. On main their expectations are E0100 at `fail` (bytes 2 to 6, and 8 to 12), which matches this ruling. The Pending item described them as expecting `fail` to be accepted; the files on main do not say that.
+- Keep `kernel/kc-fail-after-io` and `kernel/kc-fail-after-name`.
+- `parse/v6-fail-mark-run` is on PR 1073 and not on main. It expects `fail` to be accepted after `io`, which this ruling rejects. Delete it, or rewrite its expectation to E0100 at `fail`.
+
+## 2026-12-05, issue #1061
+
+Question: what span does E0001 take for invalid UTF-8? Lexical rule 1 (RFC 0104) says "E0001 at the first invalid byte". The span table row for E0001 in `spec/core/diagnostic.md` (also RFC 0104) says "The character". Invalid UTF-8 has no character, so the two disagree for that case.
+
+governs: RFC 0104
+
+retire: none
+
+Ruling: For invalid UTF-8 the span is the first invalid byte, as lexical rule 1 says. The table's "The character" covers every other E0001 case. The in-force test `lex/v6-src-bad-utf8-first` already expects this span (bytes 12 to 13), so no test changes.
+
+Implementers must:
+
+- Keep `lex/v6-src-bad-utf8-first` and `lex/v6-src-bad-utf8-text` as they are.
+- Make the compiler's E0001 span for invalid UTF-8 the first invalid byte.
+
+## 2026-12-05, issue #1064
+
+Question: `spec/core/name.md` says the subcommands of `glyphc` "are `check`, `run` and `build`". RFC 0112 (accepted) adds `glyphc explain CODE`.
+
+governs: RFC 0112
+
+retire: none (no conformance test names the subcommand list or `explain` in its source)
+
+Ruling: RFC 0112 governs. It was accepted later and is the only accepted text that decides `explain`. `glyphc explain` is a subcommand. The list in `name.md` is stale. This ruling does not decide `fmt`, which is also missing from that list; see issue #1067.
+
+Implementers must:
+
+- Add `explain` to the subcommand list in `spec/core/name.md`, so it reads `check`, `run`, `build` and `explain`.
+- Keep `explain` as RFC 0112 defines it (its decision D7).

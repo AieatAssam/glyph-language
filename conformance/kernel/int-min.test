@@ -1,0 +1,10 @@
+--- meta
+id: kernel/int-min
+rfc: 0109
+kind: run
+--- source
+main io{put-9223372036854775807-1}
+--- expect-stdout
+-9223372036854775808
+--- expect-exit
+0

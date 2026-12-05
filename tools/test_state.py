@@ -96,10 +96,39 @@ class NoopAndCloseTests(unittest.TestCase):
         big = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30,
                  "refused": ["900 changed lines against main, over the 400 limit"]}, "impl-1")
         self.assertEqual(S.replay([opened, big, big])["noops"], {"0007:2": 2})
+        empty = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30,
+                   "refused": ["no files to change"]}, "impl-1")
+        self.assertEqual(S.replay([opened, empty, empty])["noops"], {"0007:2": 2})
         updated = ev("pr_updated", {"pr": 30}, {"head_sha": "b"}, "impl-1")
         self.assertEqual(S.replay([opened, noop, updated])["noops"], {})
         other = ev("pr_updated", {"pr": 30}, {"head_sha": "c", "subtask": 3}, "impl-1")
         self.assertEqual(S.replay([opened, noop, other])["noops"], {"0007:2": 1})
+
+    def test_a_designer_revision_clears_that_rfcs_noops(self):
+        noop = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30}, "impl-1")
+        other = ev("subtask_noop", {"rfc": "8"}, {"rfc": "0008", "subtask": 1, "pr": 31}, "impl-1")
+        revised = ev("rfc_revised", {"rfc": "0007"}, {"rfc": "0007", "file": "rfcs/0007-x.md"}, "designer-min")
+        self.assertEqual(S.replay([noop, noop, other, revised])["noops"], {"0008:1": 1})
+
+    def test_a_revision_keeps_size_refusals_but_clears_other_noops(self):
+        # a plan line too big for one update stays too big after the RFC text changes (run 47213553858)
+        big = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30,
+                 "refused": ["541 changed lines against agent/impl-0104, over the 400 limit"]}, "impl-1")
+        empty = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 3, "pr": 30}, "impl-1")
+        revised = ev("rfc_revised", {"rfc": "0007"}, {"rfc": "0007", "file": "rfcs/0007-x.md"}, "designer-min")
+        st = S.replay([big, big, empty, revised])
+        self.assertEqual(st["noops"], {"0007:2": 2})
+        self.assertEqual(st["noop_size"], {"0007:2": 2})
+
+    def test_a_publish_without_subtask_clears_size_refusals_too(self):
+        opened = ev("pr_opened", {"pr": 30}, {"branch": "b", "class": "language", "rfc": "0007",
+                                              "author": "impl-1", "head_sha": "a"}, "impl-1")
+        big = ev("subtask_noop", {"rfc": "7"}, {"rfc": "0007", "subtask": 2, "pr": 30,
+                 "refused": ["541 changed lines against agent/impl-0104, over the 400 limit"]}, "impl-1")
+        plan_update = ev("pr_updated", {"pr": 30}, {"head_sha": "b"}, "impl-1")  # the split: no subtask
+        st = S.replay([opened, big, big, big, plan_update])
+        self.assertEqual(st["noops"], {})
+        self.assertEqual(st["noop_size"], {})
 
     def test_pr_closed_marks_the_pr_closed(self):
         pr = ev("pr_opened", {"pr": 9}, {"branch": "b", "class": "language", "rfc": "0007",

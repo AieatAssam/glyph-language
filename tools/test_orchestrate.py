@@ -272,6 +272,14 @@ class Caps(unittest.TestCase):
         out = [a for a in run("implement", state=st, repo=repo) if a.kind == "subtask"]
         self.assertEqual([(a.header.get("rfc"), a.header.get("pr")) for a in out], [("0014", 30)])
 
+    def test_blocked_line_with_repeated_noops_is_not_reassigned(self):
+        st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="diagnostic-style", status="implementing")},
+              "prs": {"30": {"number": 30, "rfc": "0004", "status": "open", "subtask": 1, "branch": "agent/impl-0004"}},
+              "noops": {"0004:2": 3}}
+        repo = FakeRepo(files={"rfcs/0004.plan.md": "- [x] 1. a\n- [ ] 2. BLOCKED on a lexer.\n"})
+        out = [a for a in run("implement", state=st, repo=repo) if a.kind == "subtask"]
+        self.assertEqual(out, [])
+
     def test_rfcs_sharing_a_pr_take_turns_by_cycle(self):
         st = {"rfcs": {"0011": rfc("0011", DESIGNERS[0], slug="name-v2", status="implementing"),
                        "0014": rfc("0014", DESIGNERS[1], slug="lexical-syntax-v3", status="implementing")},
@@ -690,16 +698,32 @@ class SharedPrAndBriefs(unittest.TestCase):
         odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
         a = self.subtasks(st, [check] + odd)[0]
         self.assertIn("merge early", a.body)
+        self.assertIn("fix only the failing tests that one update under the limit can fix", a.body)
+        self.assertIn("main io{put 1}", a.body)  # the canonical RFC 0104 program, not the superseded fn/print one
         self.assertIn("rule 3: missing", a.body)
         self.assertNotIn("Implement subtask 2", a.body)
         even = self.subtasks(st, [check] + odd * 2)[0]
         self.assertIn("Implement subtask 2", even.body)
         self.assertNotIn("merge early", even.body)
 
-    def test_early_merge_covers_a_missing_grammar(self):
-        st, check = self.state({"3", "5", "10"})
+    def test_early_brief_names_a_failing_test_of_a_superseded_rfc_as_retired(self):
+        st, check = self.state({"5"})
+        st["rfcs"]["0020"] = rfc("0020", DESIGNERS[0], status="superseded")
+        check["data"]["rules"]["5"]["detail"] = "1/2 tests passed; FAIL kernel/print-one: compile failed"
+        repo = FakeRepo(refs={"agent/impl-0004": {"rfcs/0004.plan.md": self.PLAN,
+                                                  "conformance/kernel/print-one.test": "--- meta\nrfc: 0020\n"}})
         odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
-        self.assertIn("spec/grammar.peg", self.subtasks(st, [check] + odd)[0].body)
+        body = self.subtasks(st, [check] + odd, repo)[0].body
+        self.assertIn("merge early", body)
+        self.assertIn("`conformance/kernel/print-one.test` (rfc 0020, superseded) is retired", body)
+
+    def test_early_merge_covers_a_missing_grammar(self):
+        st, check = self.state({"3", "5", "10", "11"})
+        odd = [{"type": "cycle_started", "subject": {}, "data": {"cycle": "c1"}}]
+        body = self.subtasks(st, [check] + odd)[0].body
+        self.assertIn("spec/grammar.peg", body)
+        self.assertIn("merge early", body)
+        self.assertIn("already has all four", body)  # a finished skeleton must not leave the session idle
 
     def test_early_merge_needs_a_failure_only_in_rules_3_and_5(self):
         st, check = self.state({"3", "2"})
@@ -778,6 +802,21 @@ class SharedPrAndBriefs(unittest.TestCase):
         st["noops"] = {"0004:2": 2}
         self.assertEqual(len(self.subtasks(st, [], repo=repo)), 1)
 
+    def test_size_refusals_split_the_plan_line_not_the_rfc(self):
+        # run 47213553858: a 541-line subtask 13 was refused 30 times while the designer revised the RFC forever
+        st, check = self.state(set(), noops={"0004:2": 3})
+        st["noop_size"] = {"0004:2": 3}
+        self.assertEqual([a for a in run("design", state=st, repo=self.repo()) if a.kind == "revise"], [])
+        split = [a for a in run("implement", state=st, repo=self.repo(), events=[]) if a.kind == "plan"]
+        self.assertEqual(len(split), 1)
+        self.assertEqual((split[0].header["rfc"], split[0].header["pr"]), ("0004", 30))
+        self.assertNotIn("subtask", split[0].header)  # a plan session: its update is not a subtask
+        self.assertIn("refused 3 times", split[0].body)
+        self.assertIn("- [ ] 2. b", split[0].body)
+        st["noops"], st["noop_size"] = {"0004:2": 6}, {"0004:2": 6}  # split did not help: back to the designer
+        self.assertEqual([a.kind for a in run("implement", state=st, repo=self.repo(), events=[])], [])
+        self.assertEqual(len([a for a in run("design", state=st, repo=self.repo()) if a.kind == "revise"]), 1)
+
     def test_scribe_digest_lines_carry_event_data(self):
         ev = [{"seq": 1, "ts": "t", "type": "vote_cast", "actor": "a", "subject": {"rfc": "0004"},
                "data": {"vote": "approve", "zlong": "x" * 500}}]
@@ -790,6 +829,16 @@ class SharedPrAndBriefs(unittest.TestCase):
         body = run("architect", state=st)[0].body
         self.assertIn("\n- #5 Brackets confuse me", body)
         self.assertIn("close_issue", body)
+
+    def test_architect_is_asked_to_revise_its_own_sent_back_pr(self):
+        st = {"rfcs": {}, "issues": {}, "prs": {"7": {"number": 7, "status": "open", "author": "architect",
+                                                      "class": "docs", "branch": "agent/docs-x", "head_sha": "h"}}}
+        ev = [{"seq": 1, "ts": "t", "type": "review_posted", "actor": "reviewer", "subject": {"pr": 7},
+               "data": {"verdict": "request_changes", "body": "delete the clause"}}]
+        body = run("architect", state=st, events=ev)[0].body
+        self.assertIn("Your open PR 7 was sent back", body)
+        self.assertIn("update_pr", body)
+        self.assertIn("delete the clause", body)
 
     def test_use_phase_stops_over_the_open_issue_cap(self):
         class Card(FakeRepo):
