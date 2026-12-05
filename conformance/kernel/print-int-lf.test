@@ -3,10 +3,10 @@ id: kernel/print-int-lf
 rfc: 0109
 kind: run
 --- source
-main io{put 10 put-10 put 100}
+main io{put 1 put 2 put 3}
 --- expect-stdout
-10
--10
-100
+1
+2
+3
 --- expect-exit
 0

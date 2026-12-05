@@ -1,0 +1,11 @@
+--- meta
+id: kernel/put-text-escape-edge
+rfc: 0109
+kind: run
+--- source
+main io{put"\\"put"\""}
+--- expect-stdout
+\
+"
+--- expect-exit
+0
