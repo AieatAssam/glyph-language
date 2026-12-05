@@ -1,0 +1,10 @@
+--- meta
+id: kernel/fn-io
+rfc: 0109
+kind: run
+--- source
+say(x Int)io{put x}main io{say(4)}
+--- expect-stdout
+4
+--- expect-exit
+0

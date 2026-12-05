@@ -1,0 +1,11 @@
+--- meta
+id: kernel/fn-result-io
+rfc: 0109
+kind: run
+--- source
+sq(x Int)Int io{put x ret x*x}main io{put sq(3)}
+--- expect-stdout
+3
+9
+--- expect-exit
+0

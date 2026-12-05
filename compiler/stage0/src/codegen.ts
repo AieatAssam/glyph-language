@@ -3,7 +3,7 @@
 // function; main is the entry, with the io effect. Int is i64 and Bool is i32 (1 for true). Generated:
 // `let` and `var` of an Int value, `put` of an Int value or text, `IDENT = EXPR`, calls as statements or
 // inside Int and Bool expressions, `if` and `wh` on a Bool expression, `ret` from any block of a
-// declaration, and declarations with Int parameters and an Int or Bool result. The module
+// declaration, and declarations with Int or Bool parameters and an Int or Bool result. The module
 // is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
 // exports `_start` as the function `main`.
 //
@@ -14,15 +14,16 @@
 // Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2). `and` and `or`
 // short-circuit (E4): the right operand is generated inside a wasm if, so it runs only when the left
 // operand does not decide the result.
-// ponytail: only these forms are generated. Ceiling: Int parameters only; a parenthesized Bool
-// expression, Bool values in let, var or put, Bool `==` and `!=`, and `else if` are refused. Examples
+// ponytail: only these forms are generated. Ceiling: a Bool name is generated only as a whole condition
+// or operand (a Bool parameter); a parenthesized Bool expression, Bool values in let, var or put, Bool
+// `==` and `!=`, and `else if` are refused. Examples
 // are Bool expressions, run at build. Each let or var of a block is a wasm local of its own, so a
 // shadowing name gets a new local, and the outer local is back in view when the block ends (RFC 0109 B3).
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so the generator reads them from the block's tokens.
 import { Buffer } from 'node:buffer';
-import { ModuleBuilder, Op, type ValTypeName } from '../../../toolkit/wasm-encoder.ts';
+import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
 import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
@@ -47,13 +48,13 @@ const I32_EQZ = 0x45;
 interface Segment { offset: number; bytes: Uint8Array }
 // The wasm type of a result: Int is i64, Bool is i32, and null is no result.
 type Result = 'i32' | 'i64' | null;
-// A declaration's function: its index, its number of Int parameters, and its result.
-interface Fn { index: number; arity: number; result: Result }
+// A declaration's function: its index, the wasm type of each parameter (Int is i64, Bool is i32), and its result.
+interface Fn { index: number; params: Array<'i32' | 'i64'>; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions.
 interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number }
-// A name bound by a parameter, let or var: its wasm local, and whether it is a var (assignable).
-interface Binding { index: number; isVar: boolean }
+// A name bound by a parameter, let or var: its wasm local, whether it is a var (assignable), and its wasm type.
+interface Binding { index: number; isVar: boolean; type: 'i32' | 'i64' }
 // The names bound by one block. The parameters are the first scope of a body, and the body's own
 // statements bind into that same scope (RFC 0109 B4).
 type Scope = Map<string, Binding>;
@@ -95,13 +96,10 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   for (const decl of decls) {
     const name = decl.name.text ?? '';
     if (unit.fns.has(name)) throw new Error(`codegen: two declarations named ${name} are not generated yet`);
-    if (decl.params?.some((prm) => prm.type.text !== 'Int')) {
-      throw new Error('codegen: only Int parameters are generated yet');
-    }
+    const params = (decl.params ?? []).map((prm) => paramType(prm.type.text));
     const result = resultOf(decl);
-    const arity = decl.params?.length ?? 0;
-    const index = m.declareFunc(Array<ValTypeName>(arity).fill('i64'), result === null ? [] : [result]);
-    const fn: Fn = { index, arity, result };
+    const index = m.declareFunc(params, result === null ? [] : [result]);
+    const fn: Fn = { index, params, result };
     unit.fns.set(name, fn);
     pending.push({ decl, fn });
   }
@@ -164,6 +162,13 @@ function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: 
   }
 }
 
+// The wasm type of a parameter's type: Int is i64, Bool is i32 (RFC 0109 T1, T2).
+function paramType(text: string | undefined): 'i32' | 'i64' {
+  if (text === 'Int') return 'i64';
+  if (text === 'Bool') return 'i32';
+  throw new Error('codegen: only Int and Bool parameters are generated yet');
+}
+
 // The wasm result of a declaration: Int is i64, Bool is i32 (RFC 0109 T1, T2).
 function resultOf(decl: Decl): Result {
   if (decl.result === null) return null;
@@ -183,27 +188,28 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
 // The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
 function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: 'i64'[] } {
   const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: fn.result, steps: null };
-  for (const prm of decl.params ?? []) {
+  (decl.params ?? []).forEach((prm, i) => {
     const name = prm.name.text ?? '';
     if (ctx.scopes[0].has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
-    bind(ctx, name, false);
-  }
+    bind(ctx, name, false, fn.params[i]);
+  });
   const returns = emit(innerTokens(tokens, decl), ctx);
   if (fn.result !== null && !returns) throw new Error('codegen: a declaration with a result must end with ret');
   // A result function whose last item is an if with both arms returning leaves nothing on the stack
   // at its end, which wasm rejects. unreachable is valid there and never runs: every path has returned.
   if (fn.result !== null) ctx.code.unreachable();
-  return { code: ctx.code, locals: Array<'i64'>(ctx.nlocals - fn.arity).fill('i64') };
+  return { code: ctx.code, locals: Array<'i64'>(ctx.nlocals - fn.params.length).fill('i64') };
 }
 
 // Binds a name in the innermost scope to a new wasm local, and returns the local's index. A second
 // binding of a name in the same scope is refused, not given a new local: the rule for it is the
-// checker's (RFC 0109 B4), and no other meaning is chosen here.
-function bind(ctx: Ctx, name: string, isVar: boolean): number {
+// checker's (RFC 0109 B4), and no other meaning is chosen here. A let or var is an Int; a parameter
+// has the type its declaration gives.
+function bind(ctx: Ctx, name: string, isVar: boolean, type: 'i32' | 'i64' = 'i64'): number {
   const scope = ctx.scopes[ctx.scopes.length - 1];
   if (scope.has(name)) throw new Error('codegen: a second let of a name is not generated yet');
   const index = ctx.nlocals++;
-  scope.set(name, { index, isVar });
+  scope.set(name, { index, isVar, type });
   return index;
 }
 
@@ -301,14 +307,15 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
   let argc = 0;
   if (inner[i]?.kind !== Kind.RPAREN) {
     for (;;) {
-      i = intExpr(inner, i, ctx);
+      // Each argument is the parameter's type: a Bool parameter takes a Bool expression (RFC 0109 E6).
+      i = fn.params[argc] === 'i32' ? boolExpr(inner, i, ctx) : intExpr(inner, i, ctx);
       argc++;
       if (inner[i]?.kind !== Kind.COMMA) break;
       i++;
     }
   }
   if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: a call needs its closing parenthesis');
-  if (argc !== fn.arity) throw new Error(`codegen: ${name} takes ${fn.arity} arguments, not ${argc}`);
+  if (argc !== fn.params.length) throw new Error(`codegen: ${name} takes ${fn.params.length} arguments, not ${argc}`);
   ctx.code.call(fn.index);
   return i + 1;
 }
@@ -404,6 +411,12 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
     return call(inner, at, ctx);
   }
+  // A Bool name that is not compared is a Bool value: its local (a Bool parameter).
+  const b = t?.kind === Kind.IDENT ? lookup(ctx, t.text ?? '') : undefined;
+  if (b?.type === 'i32' && !CMP_OPS.has(inner[at + 1]?.kind ?? -1)) {
+    ctx.code.localGet(b.index);
+    return at + 1;
+  }
   return comparison(inner, at, ctx);
 }
 
@@ -476,6 +489,7 @@ function primary(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (t?.kind === Kind.IDENT) {
     const b = lookup(ctx, t.text ?? '');
     if (b === undefined) throw new Error('codegen: `put IDENT` needs a let of that name, which is not generated yet');
+    if (b.type !== 'i64') throw new Error('codegen: a Bool name is not an Int value');
     ctx.code.localGet(b.index);
     return at + 1;
   }
