@@ -67,3 +67,18 @@ test('build of a path that is not a source file still gets the E0010 record from
   assert.equal(r.status, 1);
   assert.ok(r.stderr.includes('"code":"E0010"'), r.stderr);
 });
+
+test('run of a program whose example is false exits 1 with E0202 at its ex, not the no-front-end message (RFC 0109 EX3)', () => {
+  const { file } = source('prog.gl', 'f Int{ret 1}ex 1==2 main io{put f()}');
+  const r = glyphc(['run', file]);
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(r.stdout, '');
+  assert.equal(r.stderr, 'glyphc: E0202 at byte 12: example is false or traps\n');
+});
+
+test('run of a program whose example traps exits 1 with E0202, not the no-front-end message (RFC 0109 EX3)', () => {
+  const { file } = source('prog.gl', 'main io{}ex 1/0==0');
+  const r = glyphc(['run', file]);
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /^glyphc: E0202 at byte 9:/);
+});

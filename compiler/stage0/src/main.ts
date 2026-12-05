@@ -36,6 +36,11 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write(r.stderr);
       return r.exitCode;
     }
+    // A false or trapping example is a diagnostic, not a missing front end (RFC 0109 EX3).
+    if (/^E0202 /.test(compiled.reason)) {
+      process.stderr.write(`glyphc: ${compiled.reason}\n`);
+      return 1;
+    }
   }
   if (sub === 'build' && argv.length === 4 && argv[2] === '-o' && argv[3] !== '' &&
       isSourceFile(path) && existsSync(path)) {

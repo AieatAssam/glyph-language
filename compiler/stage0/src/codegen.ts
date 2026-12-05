@@ -16,7 +16,7 @@
 // operand does not decide the result.
 // ponytail: only these forms are generated. Ceiling: Int parameters only; a parenthesized Bool
 // expression, Bool values in let, var or put, Bool `==` and `!=`, a let or var inside a block other
-// than a declaration's own, `else if`, a second let or var of a name, and any `ex` example are refused.
+// than a declaration's own, and `else if` are refused. Examples are Bool expressions, run at build.
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so the generator reads them from the block's tokens.
@@ -90,10 +90,6 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   for (const decl of decls) {
     const name = decl.name.text ?? '';
     if (unit.fns.has(name)) throw new Error(`codegen: two declarations named ${name} are not generated yet`);
-    // ponytail: an example is not checked yet (E0202 is not emitted), so a program with one is refused
-    // here rather than built: a false example must never produce a module. Upgrade path: the checker
-    // evaluates each example (RFC 0109 EX3) and build refuses with E0202 at the example.
-    if (decl.examples.length > 0) throw new Error('codegen: examples are not checked yet, so a program with an ex is refused');
     if (decl.params?.some((prm) => prm.type.text !== 'Int')) {
       throw new Error('codegen: only Int parameters are generated yet');
     }
@@ -109,8 +105,59 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
     m.defineFunc(fn.index, body.code, body.locals);
   }
   for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
+  // Each example is one Bool expression in a function of its own, with no parameters (RFC 0109 EX3).
+  const checks: Array<{ name: string; start: number }> = [];
+  for (const decl of decls) {
+    for (const ex of decl.examples) {
+      const inner = tokensWithin(tokens, ex.start, ex.end);
+      const ctx: Ctx = { unit, code: new Op(), locals: new Map(), vars: new Set(), result: 'i32', returned: false };
+      if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be one Bool expression');
+      const name = `example${checks.length}`;
+      m.exportFunc(name, m.addFunc([], ['i32'], ctx.code));
+      checks.push({ name, start: ex.start });
+    }
+  }
   m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
-  return m.toBytes();
+  const bytes = m.toBytes();
+  runExamples(bytes, checks);
+  return bytes;
+}
+
+// The tokens after the `ex` token at byte start, up to byte end: an example's expression.
+function tokensWithin(tokens: readonly Token[], start: number, end: number): Token[] {
+  return tokens.filter(
+    (t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF && t.start > start && t.end <= end,
+  );
+}
+
+// Runs each example's function in Node's WebAssembly (RFC 0109 EX3). A false result, or a trap, is
+// E0202 at the example's `ex`. A Bool expression writes nothing, so fd_write is a stub, and proc_exit
+// marks the trap and stops the call.
+// ponytail: an example that loops forever hangs the build, because the step budget (RFC 0109 TR3) is
+// not in codegen yet. Upgrade path: rfcs/0109.plan.md subtask 16 gives each example its own counter.
+const WASI = 'wasi_snapshot_preview1';
+function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: number }[]): void {
+  if (checks.length === 0) return;
+  let trapped = false;
+  const imports = {
+    [WASI]: {
+      fd_write: () => 0,
+      proc_exit: () => {
+        trapped = true;
+        throw new Error('trap');
+      },
+    },
+  };
+  const exports = new WebAssembly.Instance(new WebAssembly.Module(bytes), imports).exports;
+  for (const check of checks) {
+    let value = 0;
+    try {
+      value = (exports[check.name] as () => number)();
+    } catch {
+      trapped = true;
+    }
+    if (trapped || value !== 1) throw new Error(`E0202 at byte ${check.start}: example is false or traps`);
+  }
 }
 
 // The wasm result of a declaration: Int is i64, Bool is i32 (RFC 0109 T1, T2).

@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-ex-clause
+rfc: 0104
+kind: run
+--- source
+h Int{ret 1}ex h()==1 main io{put h()}
+--- expect-stdout
+1
+--- expect-exit
+0
