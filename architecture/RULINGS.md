@@ -71,6 +71,6 @@ Ruling: RFC 0109 governs. It was accepted later, and B5 and F6 address this exac
 Implementers must:
 
 - Lex `Int`, `Bool`, `Byte`, `byte`, `int` and function names as `IDENT`, as RFC 0104 rule 6 says. Do not make them keywords.
-- Report E0300 at the new name when a binding or parameter takes one of these names, or when a function is named with one of them (RFC 0109 B5, F6).
+- Report E0300 at the new name when a binding or parameter takes one of these names (RFC 0109 B5).
 - Keep the six `kernel/kc-reserved-*` tests named above as they are.
 - Designers: `spec/card.md` lists `Int Bool` among the identifiers without saying they may not be bound. That card line is stale against B5. Rewording it is a spec edit and is not made by this ruling.
