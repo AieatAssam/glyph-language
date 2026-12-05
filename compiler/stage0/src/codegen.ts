@@ -5,7 +5,8 @@
 // inside Int and Bool expressions, `if` and `wh` on a Bool expression, `ret` from any block of a
 // declaration, and declarations with Int or Bool parameters and an Int or Bool result. The module
 // is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
-// exports `_start` as the function `main`.
+// exports `_start` as the function `main`. Each function enters the call-depth counter on entry and
+// leaves it on every exit, so a call that would make the depth 10001 traps stack-exhausted (RFC 0109 TR2).
 //
 // Two entry points. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
 // each body is read from the body's tokens, which the parser has already checked.
@@ -28,6 +29,7 @@ import { Kind, type Token } from './lexer/token.ts';
 import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
+import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import type { Program } from './parser/parse.ts';
@@ -51,8 +53,8 @@ type Result = 'i32' | 'i64' | null;
 // A declaration's function: its index, the wasm type of each parameter (Int is i64, Bool is i32), and its result.
 interface Fn { index: number; params: Array<'i32' | 'i64'>; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
-// checked arithmetic functions.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number }
+// checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number }
 // A name bound by a parameter, let or var: its wasm local, whether it is a var (assignable), and its wasm type.
 interface Binding { index: number; isVar: boolean; type: 'i32' | 'i64' }
 // The names bound by one block. The parameters are the first scope of a body, and the body's own
@@ -90,7 +92,10 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const rt = addTrapRuntime(m);
   const p = addPrintRuntime(m, rt);
   const ar = addArith(m, rt);
-  const unit: Unit = { fns: new Map(), data: [], dataEnd: DATA_START, p, ar, trap: rt.trap };
+  const counters = addCounters(m, rt);
+  const unit: Unit = {
+    fns: new Map(), data: [], dataEnd: DATA_START, p, ar, trap: rt.trap, enter: counters.enter, leave: counters.leave,
+  };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
   for (const decl of decls) {
@@ -188,6 +193,9 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
 // The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
 function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: 'i64'[] } {
   const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: fn.result, steps: null };
+  // Entry adds one level to the call depth, and traps stack-exhausted past MAX_DEPTH (RFC 0109 TR2).
+  // Every exit below, a ret or the end of a body with no result, takes that level back.
+  ctx.code.call(unit.enter);
   (decl.params ?? []).forEach((prm, i) => {
     const name = prm.name.text ?? '';
     if (ctx.scopes[0].has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
@@ -197,7 +205,9 @@ function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { cod
   if (fn.result !== null && !returns) throw new Error('codegen: a declaration with a result must end with ret');
   // A result function whose last item is an if with both arms returning leaves nothing on the stack
   // at its end, which wasm rejects. unreachable is valid there and never runs: every path has returned.
+  // A function with no result falls off its end, so it leaves the depth here.
   if (fn.result !== null) ctx.code.unreachable();
+  else ctx.code.call(unit.leave);
   return { code: ctx.code, locals: Array<'i64'>(ctx.nlocals - fn.params.length).fill('i64') };
 }
 
@@ -260,7 +270,8 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       if (ctx.unit.fns.get(t.text ?? '')?.result) ctx.code.drop();
     } else if (t.kind === Kind.KW_RET) {
       // ret returns from the declaration, from any block that holds it (the parser made it the last item
-      // of its block). Its value, if any, is left on the stack, then the function returns.
+      // of its block). Its value, if any, is left on the stack, then the depth is left (TR2), then the
+      // function returns. leave touches no stack value, so the value stays for the return.
       if (i + 1 === inner.length) {
         if (ctx.result !== null) throw new Error('codegen: a declaration with a result must return a value');
       } else {
@@ -268,7 +279,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
         const end = ctx.result === 'i32' ? boolExpr(inner, i + 1, ctx) : intExpr(inner, i + 1, ctx);
         if (end !== inner.length) throw new Error('codegen: ret is generated only as the last statement of a block');
       }
-      ctx.code.return_();
+      ctx.code.call(ctx.unit.leave).return_();
       returns = true;
       i = inner.length;
     } else if (t.kind === Kind.KW_PUT && inner[i + 1]?.kind === Kind.TEXT) {
