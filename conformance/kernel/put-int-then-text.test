@@ -1,0 +1,11 @@
+--- meta
+id: kernel/put-int-then-text
+rfc: 0109
+kind: run
+--- source
+main io{put 5 put"a"}
+--- expect-stdout
+5
+a
+--- expect-exit
+0
