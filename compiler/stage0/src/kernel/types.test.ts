@@ -29,8 +29,8 @@ test('MAX_DEPTH is 10000 (TR2)', () => {
   assert.equal(MAX_DEPTH, 10000);
 });
 
-test('MAX_STEPS is 1000000000 (TR3)', () => {
-  assert.equal(MAX_STEPS, 1000000000);
+test('MAX_STEPS is 10000000 per call frame (TR3)', () => {
+  assert.equal(MAX_STEPS, 10000000);
 });
 
 test('INT_MIN is -9223372036854775808n', () => {

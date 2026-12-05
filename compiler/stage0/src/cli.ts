@@ -1,9 +1,11 @@
 // Command-line front end for stage0 (RFC 0011 subtasks 3 and 4). It reads no files and starts no
 // processes; it writes only to the two writers it is given, so tests can pass fakes.
 //
-// ponytail: check, run and build need a lexer and a checker, and neither exists yet, so a source
-// file gets only "no front end yet" and exit 2. Ceiling: no program is compiled. Upgrade path: the
-// lexer RFC, then the checker RFC, replace this branch with real work.
+// ponytail: this module reads no file, so check, run and build on a source file reach its
+// "no front end yet" branch only when main.ts does not read the file: the file is missing, or it is a
+// `run` of a program the skeleton does not compile. main.ts answers every other source file (RFC 0109
+// subtask 20). Ceiling: that message is not a diagnostic. Upgrade path: a record for a missing file,
+// in the RFC that defines one.
 import { toJsonLine, type Diagnostic } from './diagnostic.ts';
 import { CATALOGUE } from './catalogue-data.ts';
 import { explainLine } from './explain.ts';

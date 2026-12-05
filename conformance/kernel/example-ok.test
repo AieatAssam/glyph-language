@@ -1,0 +1,10 @@
+--- meta
+id: kernel/example-ok
+rfc: 0109
+kind: run
+--- source
+double(x Int)Int{ret x*2}ex double(3)==6 ex not false main io{put double(4)}
+--- expect-stdout
+8
+--- expect-exit
+0

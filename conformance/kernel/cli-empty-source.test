@@ -1,0 +1,7 @@
+--- meta
+id: kernel/cli-empty-source
+rfc: 0109
+kind: compile-error
+--- source
+--- expect-errors
+{"code":"E0302","span":{"start":0,"end":0}}
