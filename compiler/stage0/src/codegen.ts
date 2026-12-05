@@ -114,7 +114,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   }
   for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
   // Each example is one Bool expression in a function of its own, with no parameters (RFC 0109 EX3).
-  const checks: Array<{ name: string; start: number }> = [];
+  const checks: Array<{ name: string; start: number; end: number }> = [];
   for (const decl of decls) {
     for (const ex of decl.examples) {
       const inner = tokensWithin(tokens, ex.start, ex.end);
@@ -122,7 +122,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
       if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be one Bool expression');
       const name = `example${checks.length}`;
       m.exportFunc(name, m.addFunc([], ['i32'], ctx.code));
-      checks.push({ name, start: ex.start });
+      checks.push({ name, start: ex.start, end: ex.end });
     }
   }
   m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
@@ -141,9 +141,20 @@ function tokensWithin(tokens: readonly Token[], start: number, end: number): Tok
 // Runs each example's function in Node's WebAssembly (RFC 0109 EX3). A false result, or a trap, is
 // E0202 at the example's `ex`. A Bool expression writes nothing, so fd_write is a stub, and proc_exit
 // marks the trap and stops the call. A loop inside a called function is bounded by its frame's step
-// budget (TR3), so an example cannot hang the build.
+// budget (TR3), so an example cannot hang the build. The failure is an ExampleError, which carries the
+// span from `ex` to the end of the expression, so check.ts can write the E0202 record (RFC 0109 EX3).
+export class ExampleError extends Error {
+  readonly start: number;
+  readonly end: number;
+  constructor(start: number, end: number) {
+    super(`E0202 at byte ${start}: example is false or traps`);
+    this.name = 'ExampleError';
+    this.start = start;
+    this.end = end;
+  }
+}
 const WASI = 'wasi_snapshot_preview1';
-function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: number }[]): void {
+function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: number; end: number }[]): void {
   if (checks.length === 0) return;
   let trapped = false;
   const imports = {
@@ -163,7 +174,7 @@ function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: 
     } catch {
       trapped = true;
     }
-    if (trapped || value !== 1) throw new Error(`E0202 at byte ${check.start}: example is false or traps`);
+    if (trapped || value !== 1) throw new ExampleError(check.start, check.end);
   }
 }
 

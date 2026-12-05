@@ -2,12 +2,16 @@
 // failure comes back as a reason string. The CLI has no diagnostic records for these yet, so
 // callers decide what to print (see main.ts).
 import type { Buffer } from 'node:buffer';
-import { generate, generateProgram } from './codegen.ts';
+import { ExampleError, generate, generateProgram } from './codegen.ts';
 import { lex } from './lexer/index.ts';
 import { parseLegacy } from './parser/parse.ts';
 import { parse } from './parser/index.ts';
 
-export type Compiled = { wasm: Uint8Array } | { reason: string };
+// A reason is a message. An example that is false or traps (RFC 0109 EX3) also carries its code and
+// span, so check.ts can write the E0202 record.
+export type Compiled =
+  | { wasm: Uint8Array }
+  | { reason: string; code?: 'E0202'; span?: { start: number; end: number } };
 
 // ponytail: when the RFC 0104 parser rejects the source, parseLegacy reads the RFC 0020 form
 // `fn main() io { print(1) }`, so conformance kernel/print-one keeps passing. A source with loose gaps
@@ -36,6 +40,8 @@ export function compile(buf: Buffer): Compiled {
     if (decls.length === 0) return { reason: 'codegen: the walking skeleton needs a main declaration' };
     return { wasm: generateProgram(lexed.tokens, decls) };
   } catch (e) {
+    // An example that is false or traps is E0202 with its span (RFC 0109 EX3).
+    if (e instanceof ExampleError) return { reason: e.message, code: 'E0202', span: { start: e.start, end: e.end } };
     // The lexer throws for a text literal, which subtask 6 has not lexed yet, and generate throws
     // for a shape it does not handle. Both come back as a reason, not a crash.
     return { reason: e instanceof Error ? e.message : String(e) };
