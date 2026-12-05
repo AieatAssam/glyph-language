@@ -11,7 +11,7 @@ votes:
 
 Class: language
 Slug: kernel-v47
-Replaces: RFC 0105 (kernel-v46).
+Replaces: RFC 0105 (kernel-v46). Replaces RFC 0020 (kernel-v8) in its kernel forms: `fn` declarations, `print`, `while` and `return`. The two `rfc: 0020` tests named in Test plan are retired by the implementing PR.
 Amends: RFC 0104 (lexical-syntax-v6), its `decl` production and its rule G10: the `fail` mark is removed (L1, F7). Its keyword set and every other rule stand.
 Meaning of every form here is given by this RFC and by RFC 0104 as amended. Diagnostic records follow `spec/core/diagnostic.md`. Codes are listed in `spec/errors.json`.
 
@@ -47,7 +47,7 @@ sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}
 
 Attempt 47. RFC 0105 (kernel-v46) was superseded. Each finding of the owner's measurement is answered here.
 
-- **Process text.** This RFC writes no gate, prerequisite or status line. Retiring `conformance/kernel/print-one.test` is a step of the implementing PR (Test plan).
+- **Process text.** This RFC writes no gate, prerequisite or status line. Retiring the RFC 0020 tests named in Test plan is a step of the implementing PR.
 - **`fail` (finding 1).** The counter gives one token per `fail` mark. The owner measured 39 of RFC 0105's 1108 tokens on its 91 programs; the sample in this RFC loses 2 of 38 tokens (Cost). The mark is a fact the compiler derives from the body (F7 checked it, and E0403 rejected a wrong mark). Principle 3 exempts such a mark, and also a mark that nearly every function would carry: a function that adds, loops or calls another function is the common case. The mark tells a reader nothing the body does not. The rare case, a function that cannot trap, is left unmarked too, because a second mark for it would be one more token on a few functions and one more rule to check. Principle 7 still holds: a trap is a defined outcome (TR1), not an undefined one.
 - **`io` (finding 1, same test).** `io` stays. It is not carried by most functions: a function that writes no output is the unmarked case. More importantly, rules F2 and EX2 decide whether a call is allowed from the callee's signature alone (principle 2). If `io` were derived from the body, a caller would have to read the callee's body. Trapping changes no rule that a caller or an example follows, so the `fail` mark had no reader. Its only checker was F7, which polices the mark itself.
 - **Spellings (finding 2).** The forms are those of RFC 0104: `wh`, `ret`, `ex`, `put`. No spelling is decided here.
@@ -313,7 +313,11 @@ Every grammar production of RFC 0104 as amended is reached by a `kernel` test or
 
 Retirement and changes to other tests:
 
-- `kernel/print-one` (`print(1)`, `fn main`) uses forms that RFC 0104 removes. The implementing PR retires it.
+- **RFC 0020 tests.** Each of these has `rfc: 0020` and uses a form this RFC removes. The implementing PR deletes each file that is present, and no other test:
+  - `kernel/print-one`: `conformance/kernel/print-one.test` (`print(1)`, `fn main`).
+  - `parse/legacy-fn-print-two`: `conformance/parse/legacy-fn-print-two.test` (`fn main() io { print(2) }`).
+  
+  After the PR, no accepted form uses `fn` or `print`. Any compiler path that accepts them as kernel forms is removed in the same PR. A program that uses them is rejected by the rules of this RFC (L3 for `fn`). Only the parts of RFC 0020 that this RFC does not replace stay in force.
 - RFC 0104's test plan lists programs with a `fail` mark. Those tests are not yet in the tree. The lexical implementing PR writes them without the mark and keeps their expectations. `lex/v6-fail-mark` (`main io fail{put 1+1}`) instead expects E0100 at the `fail` (bytes 8 to 12).
 - `lex/kw-fail` is unchanged: `fail` stays a keyword.
 
