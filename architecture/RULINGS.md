@@ -57,3 +57,20 @@ Implementers must:
 
 - Add `explain` to the subcommand list in `spec/core/name.md`, so it reads `check`, `run`, `build` and `explain`.
 - Keep `explain` as RFC 0112 defines it (its decision D7).
+
+## 2026-12-05, issue #1101
+
+Question: may a binding or parameter take the name `Int`, `Bool`, `Byte`, `byte` or `int`, or a function name? RFC 0104 rule 6 says `Int`, `Bool` and `fn` are identifiers, and rule 7 says "No other word is reserved". RFC 0109 rule B5 makes binding one of `Int`, `Bool`, `Byte`, `byte`, `int` or a function name E0300 at the new name. `spec/card.md` lists `fn while return example print Int Bool` as identifiers.
+
+governs: RFC 0109
+
+retire: none (the six in-force tests `kernel/kc-reserved-int`, `kernel/kc-reserved-int-lower`, `kernel/kc-reserved-bool`, `kernel/kc-reserved-byte`, `kernel/kc-reserved-byte-cap` and `kernel/kc-reserved-fn` already expect E0300 at the new name, as B5 and F6 say)
+
+Ruling: RFC 0109 governs. It was accepted later, and B5 and F6 address this exact point. RFC 0104 rules 6 and 7 are lexical: they say which words lex as keywords, and that every other word lexes as an `IDENT`. Rule 7's "reserved" means a keyword, the token kind. It does not say that any identifier may be bound. So each of these words is an `IDENT` token and is still E0300 when bound. This ruling does not add or remove a name from B5.
+
+Implementers must:
+
+- Lex `Int`, `Bool`, `Byte`, `byte`, `int` and function names as `IDENT`, as RFC 0104 rule 6 says. Do not make them keywords.
+- Report E0300 at the new name when a binding or parameter takes one of these names (RFC 0109 B5).
+- Keep the six `kernel/kc-reserved-*` tests named above as they are.
+- Designers: `spec/card.md` lists `Int Bool` among the identifiers without saying they may not be bound. That card line is stale against B5. Rewording it is a spec edit and is not made by this ruling.
