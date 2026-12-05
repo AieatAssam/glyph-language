@@ -4,7 +4,7 @@ Normative. `"x"` is a keyword or punctuation token. `IDENT`, `INT`, `TEXT` and `
 
 ```
 program  = { decl } EOF
-decl     = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] [ "fail" ] block { "ex" expr }
+decl     = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "ex" expr }
 param    = IDENT ptype
 ptype    = "Int" | "Bool"
 rtype    = "Int" | "Bool"
@@ -47,12 +47,12 @@ G7. `else` is followed by a block. `else if` is E0100 at `if`.
 
 G8. `if`, `wh`, `ret`, `let`, `var`, `put`, `ex`, `io` and `fail` are not expressions. In an expression position each is E0100 at the keyword.
 
-G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`. A declaration with no parameters has no parentheses, so its name is followed by its result type, `io`, `fail` or `{`.
+G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`. A declaration with no parameters has no parentheses, so its name is followed by its result type, `io` or `{`.
 
-G10. The marks come in this order: result type, then `io`, then `fail`. `f io Int{}` is E0100 at `Int`, and `f fail io{}` is E0100 at `io`.
+G10. The marks come in this order: result type, then `io`. `f io Int{}` is E0100 at `Int`, and `main fail{}` is E0100 at `fail`.
 
 G11. A binding has no type annotation. `let a Int=1` is E0100 at `Int`.
 
-G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration name must be followed by `(`, a type, `io`, `fail` or `{`.
+G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration name must be followed by `(`, a type, `io` or `{`.
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.

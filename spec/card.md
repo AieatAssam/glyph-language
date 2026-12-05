@@ -2,6 +2,19 @@
 
 Source: *.gl, compiler glyphc
 
+# Card: kernel
+
+Types: Int, Bool. Text literal only as the whole argument of put.
+Stmts, no separator: let x=e | var x=e | x=e (var only) | f(a) | put e | if e{}else{} | wh e{} | ret [e] (last in a block).
+Decl: name [(p T,...)] [R] [io] {block} [ex e]. Params: name T. No parameters: no parentheses.
+Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
+Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
+Any function may trap. No mark says so.
+put e: Int in decimal, or text bytes; then LF.
+Entry: main [io]. No parameters, no result.
+Ex: ex e after a decl; e is Bool; calls no io function.
+Trap: stderr "trap: K" and LF, exit 1. K: overflow, divide-by-zero, stack-exhausted, step-exhausted.
+
 # Card: diagnostics
 
 Diagnostic: one line on stderr, compact JSON: `{"code":"E0006","span":{"start":12,"end":15}}`. `code` is `E` + 4 digits. `span` is byte offsets into the file named on the command line, end exclusive. Optional `"fix":{"span":{"start":N,"end":N},"replacement":S}` when one edit repairs the code. No other key.

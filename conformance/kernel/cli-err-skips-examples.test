@@ -1,0 +1,8 @@
+--- meta
+id: kernel/cli-err-skips-examples
+rfc: 0109
+kind: compile-error
+--- source
+f Int{ret 1}ex 1/0==0 main io{let x="a"}
+--- expect-errors
+{"code":"E0200","span":{"start":36,"end":39}}

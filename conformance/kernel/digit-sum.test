@@ -1,0 +1,10 @@
+--- meta
+id: kernel/digit-sum
+rfc: 0109
+kind: run
+--- source
+main io{var n=1204 var s=0 wh 0<n{s=s+n%10 n=n/10}put s}
+--- expect-stdout
+7
+--- expect-exit
+0

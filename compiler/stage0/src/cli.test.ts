@@ -19,7 +19,9 @@ test('--version prints glyphc 0.0.0 and exits 0', () => {
   assert.deepEqual(call(['--version']), { code: 0, out: 'glyphc 0.0.0\n', err: '' });
 });
 
-test('check, run and build with a source-file path exit 2 with the no-front-end line', () => {
+// cli.ts reads no file, so these paths are missing files and reach its stub. main.ts answers a file that
+// exists (RFC 0109 subtask 20), so this assertion no longer describes a clean check.
+test('check, run and build with a missing source-file path exit 2 with the no-front-end line', () => {
   const cases = [
     ['check', 'main.gl'],
     ['run', 'dir/prog.gl'],

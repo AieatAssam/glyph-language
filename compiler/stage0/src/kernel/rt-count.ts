@@ -4,7 +4,9 @@
 //   leave()  subtracts 1 from depth
 //   tick()   traps step-exhausted before an addition would make steps exceed MAX_STEPS, else adds 1
 // The compiler calls enter on each function entry and leave on each exit (TR2), and tick before each
-// while condition is tested (TR3). Both limits fit in i32: MAX_STEPS is 1000000000, below 2^31.
+// while condition is tested (TR3). Both limits fit in i32: MAX_STEPS is 10000000, below 2^31. The codegen
+// counts steps per call frame in a local (codegen.ts countStep); this global counter is for a whole run
+// and is not what TR3 asks for.
 //
 // tick traps when steps >= MAX_STEPS, which is the same as "steps + 1 would exceed MAX_STEPS".
 import { Op, type ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
