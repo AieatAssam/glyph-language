@@ -74,3 +74,20 @@ Implementers must:
 - Report E0300 at the new name when a binding or parameter takes one of these names (RFC 0109 B5).
 - Keep the six `kernel/kc-reserved-*` tests named above as they are.
 - Designers: `spec/card.md` lists `Int Bool` among the identifiers without saying they may not be bound. That card line is stale against B5. Rewording it is a spec edit and is not made by this ruling.
+
+## 2026-12-06, issues #1126 and #1135
+
+Question: may RFC 0109 subtask 22 retire `conformance/kernel/print-one.test` and delete the old-path branch that keeps `print(1)` green? RFC 0109's Test plan says the implementing PR retires `print-one`. The test's `rfc:` line names RFC 0020, which is `status: accepted` in its front matter. No accepted text on main names RFC 0020 as superseded. RFC 0048 says it is superseded, but the owner superseded RFC 0048 on 2026-11-27 (`governance/reviews/2026-11-26-alignment.md`, update note). RFC 0105 does not name RFC 0020. `governance/premise/0105.md` says `print-one.test` belongs to a superseded RFC; that is not what RFC 0020's status says.
+
+governs: RFC 0109
+
+retire: none. `conformance/kernel/print-one.test` is not in the tree. This ruling neither retires nor restores it.
+
+Ruling: `print-one` is not retired by this ruling. RULES rule 8 retires a test only when its `rfc:` line names a superseded RFC, and RFC 0020 is not superseded by any text in force. RFC 0109 governs what `print` means: it is not a builtin under RFC 0109, and RFC 0109 says `print-one` uses forms the language removes. So no compiler path may give `print(1)` its RFC 0020 meaning. The owner should confirm how the test file came to be absent from the tree, since the constitution forbids deleting a test of an in-force RFC.
+
+Implementers must:
+
+- Do not delete any conformance test for this. None exists in the tree.
+- Remove the old-path branch added in subtask 20 (the exact-text `print-one` branch marked `ponytail:` in `compile.ts`, `lexer/index.ts`, `parser/parse.ts` and `codegen.ts`) and any node test that exists only for it. Read each file before deleting from it.
+- Do not add a skip list, an exception, or any new meaning for `print`.
+- Subtask 22's test retirement waits for the owner to supersede RFC 0020 under RULES rule 8. Then the implementing PR deletes the test if it is present.
