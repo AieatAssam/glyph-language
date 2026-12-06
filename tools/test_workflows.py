@@ -216,6 +216,28 @@ class WorkflowTests(unittest.TestCase):
                         RANK[grant.get(scope, "none")], RANK[level],
                         f"{name}:{job_id} grants {grant} but {callee} needs {scope}: {level}")
 
+    def test_first_scheduled_run_of_the_day_is_not_skipped(self):
+        # The 03:17 cron often never fires; a fast-cron run must do the day's work if none is recorded.
+        import datetime, os, subprocess, sys, tempfile
+        steps = self.docs["nightly.yml"]["jobs"]["setup"]["steps"]
+        run = next(s["run"] for s in steps if s.get("id") == "vars")
+        script = run.split("<<'PY'\n", 1)[1].rsplit("PY", 1)[0]
+        today = datetime.datetime.now(datetime.timezone.utc).date()
+        for ts, want in ((today - datetime.timedelta(days=1), "false"), (today, "true")):
+            with tempfile.TemporaryDirectory() as d:
+                root = pathlib.Path(d)
+                (root / "governance").mkdir()
+                (root / "governance" / "RULES.md").write_text(
+                    "```yaml rules\ncycles_per_night: 6\nfast_until_conformance_tests: 1\n```\n")
+                (root / "conformance").mkdir()
+                (root / "conformance" / "a.test").write_text("")
+                (root / "audit").mkdir()
+                (root / "audit" / "events.jsonl").write_text('{"ts":"%sT01:00:00Z"}\n' % ts.isoformat())
+                env = dict(os.environ, CYCLES_IN="", BASE_IN="main", MODE_IN="live",
+                           SCHEDULE="17 0-2,4-23 * * *", GITHUB_OUTPUT=str(root / "out"))
+                subprocess.run([sys.executable, "-c", script], cwd=d, env=env, check=True)
+                self.assertIn(f"skip={want}\n", (root / "out").read_text())
+
     def test_cycle_group_shared_by_nightly_weekly_baseline(self):
         for name in ("nightly.yml", "weekly.yml", "baseline.yml"):
             conc = self.docs[name].get("concurrency") or {}
