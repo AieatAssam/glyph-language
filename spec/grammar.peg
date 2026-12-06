@@ -4,7 +4,8 @@
 #     main io{put 1}
 #     g(n Int)io{put n}main io{g(4)}
 #     h Int{ret 1}ex h()==1 main io{put h()}
-#   RFC 0020 (kernel-v8), kept until RFC 0105 (kernel-v46) retires it:
+#   RFC 0020 (kernel-v8), kept only for conformance parse/legacy-fn-print-two (rfc 0020, in force). The
+#   compiler no longer reads these forms (compile.ts has no fallback), so that test fails until RFC 0020 is superseded:
 #     fn main() io { print(1) }
 #     fn main() io {}
 #     fn main() io {
