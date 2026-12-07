@@ -91,3 +91,33 @@ Implementers must:
 - Remove the old-path branch added in subtask 20 (the exact-text `print-one` branch marked `ponytail:` in `compile.ts`, `lexer/index.ts`, `parser/parse.ts` and `codegen.ts`) and any node test that exists only for it. Read each file before deleting from it.
 - Do not add a skip list, an exception, or any new meaning for `print`.
 - Subtask 22's test retirement waits for the owner to supersede RFC 0020 under RULES rule 8. Then the implementing PR deletes the test if it is present.
+
+## 2026-12-07, issue #1141
+
+Question: `spec/core/diagnostic.md` on main still states the record rules of RFC 0050: a record with `severity`, `message`, `file`, `line` and `column` keys, and a "Codes" table. RFC 0112 (accepted) says in its decision D8 that this file is rewritten to D1 to D7. Which text holds for the diagnostic record?
+
+governs: RFC 0112
+
+retire: none. No conformance test uses a `severity`, `message`, `file`, `line` or `column` key; a search of `conformance/` finds none.
+
+Ruling: RFC 0112 governs. It was accepted later, and D8 names this file and says what it becomes. The current file is the text D8 replaces, so it does not bind the record. D8 says the Runtime traps section is unchanged, so that section stays as it is now.
+
+Implementers must:
+
+- Rewrite `spec/core/diagnostic.md` to RFC 0112 D1 to D7, as D8 says. A record carries `code`, `span` and, when one edit repairs the code, `fix`, and nothing else.
+- Replace the `# Card: diagnostics` section of `spec/card.md` with the text in RFC 0112's K1, as D8 says.
+- Do not write `severity`, `message`, `file`, `line` or `column` in a record, and do not add them back to the spec.
+
+## 2026-12-07, issue #1131
+
+Question: `spec/card.md` lists `Int` and `Bool` as identifiers. RFC 0109 rule B5 makes binding `Int` or `Bool` E0300.
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: Same question and same answer as the 2026-12-05 ruling on issue #1101 above. RFC 0109 governs, and the card line is stale. Rewording it is a spec edit for the designers.
+
+Implementers must:
+
+- Follow the 2026-12-05 ruling on issue #1101.
