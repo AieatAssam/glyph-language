@@ -622,7 +622,7 @@ def plan_implement(ctx) -> list[Asg]:
             continue  # no compiler exists until the founding RFCs are built: build those first
         idx, text = nxt
         pr = int(impl_pr) if impl_pr else None
-        if text.lstrip().upper().startswith("BLOCKED"):
+        if text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I):  # 0109 line 22 says "Blocked by" mid-line
             # waits on another RFC's work: give the shared PR's slot to one that can move
             blocked.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr, recheck=True))
             continue
