@@ -93,6 +93,18 @@ class Briefs(unittest.TestCase):
         self.assertIn("## Architect rulings (binding)\n" + RULING, asgs[0].body)
         self.assertIn("## Current PR diff", asgs[0].body)
 
+    def test_line_waiting_on_architect_goes_to_architect_until_ruled(self):
+        rfcs = {"0001": dict(slug="lexical-syntax", title="t", author="designer-min", status="accepted",
+                             **{"class": "language"}, branch="agent/rfc-1")}
+        files = {"rfcs/0001.plan.md": "- [x] 1. done\n- [ ] 2. Retire x. Blocked by Conflicts 1, until the architect confirms.\n"}
+        arch = o.plan_architect(o.Ctx("architect", {"rfcs": rfcs}, M2, ROSTER, Repo(files), "2026-12-07", []))[0].body
+        self.assertIn("- RFC 0001 subtask 2: Retire x.", arch)
+        self.assertEqual(o.plan_implement(o.Ctx("implement", {"rfcs": rfcs}, M2, ROSTER, Repo(files), "2026-12-07", [])), [])
+        files["architecture/RULINGS.md"] = "## 2026-12-07, RFC 0001 subtask 2\nretire: kernel/x\n"
+        arch = o.plan_architect(o.Ctx("architect", {"rfcs": rfcs}, M2, ROSTER, Repo(files), "2026-12-07", []))[0].body
+        self.assertNotIn("Plan lines waiting on you", arch)
+        self.assertTrue(o.plan_implement(o.Ctx("implement", {"rfcs": rfcs}, M2, ROSTER, Repo(files), "2026-12-07", [])))
+
     def test_no_rulings_file_no_section(self):
         self.assertEqual(o.rulings_block(Repo()), "")
         self.assertLessEqual(len(o.rulings_block(Repo({"architecture/RULINGS.md": "x" * 9000}))), 6100)

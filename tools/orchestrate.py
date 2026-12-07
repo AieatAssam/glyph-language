@@ -249,6 +249,15 @@ def roadmap_top(repo) -> str:
     return "\n".join(text.splitlines()[:40]) if text else "(no roadmap yet)"
 
 
+def awaits_architect(repo, n: str, idx: int, text: str) -> bool:
+    """A BLOCKED plan line that waits on the architect and has no ruling yet. Implementers re-checked RFC 0109
+    line 22 ("until the architect confirms") 25 times on 5 to 7 Dec 2026 and its designer revised the RFC six
+    times, while the architect was never told. The ruling's heading names `RFC <n> subtask <k>`."""
+    blocked = text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I)
+    return bool(blocked and re.search(r"\barchitect\b", text, re.I)
+                and f"RFC {n} subtask {idx}" not in (repo.read("architecture/RULINGS.md") or ""))
+
+
 def rulings_block(repo) -> str:
     """architecture/RULINGS.md, the binding architect rulings, for implementer and designer bodies."""
     text = repo.read("architecture/RULINGS.md")
@@ -623,6 +632,8 @@ def plan_implement(ctx) -> list[Asg]:
         idx, text = nxt
         pr = int(impl_pr) if impl_pr else None
         if text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I):  # 0109 line 22 says "Blocked by" mid-line
+            if awaits_architect(repo, n, idx, text):
+                continue  # only a ruling moves it: plan_architect lists it, no implementer session is spent
             # waits on another RFC's work: give the shared PR's slot to one that can move
             blocked.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr, recheck=True))
             continue
@@ -895,6 +906,17 @@ def plan_architect(ctx) -> list[Asg]:
             f"action limit allows.\n{issues_text(ctx.state, 400)}\n"
             "\n## Issue bodies (titles match conflict|disagree|architect|contradict)\n"
             + ("".join(f"### #{n} {i.get('title')}\n{i['body'][:2000]}\n\n" for n, i in bodies[:10]) or "(none)\n"))
+    waiting = []
+    for n in by_num(rfcs):
+        if rfcs[n]["status"] in ("accepted", "implementing"):
+            nxt = next_subtask(repo.read(f"rfcs/{n}.plan.md") or "")
+            if nxt and awaits_architect(repo, n, *nxt):
+                waiting.append(f"- RFC {n} subtask {nxt[0]}: {nxt[1]}")
+    if waiting:
+        body += ("\n## Plan lines waiting on you\nNo implementer is assigned to these until you rule. Rule on each as on "
+                 f"a Pending item, and put `RFC <n> subtask <k>` in the ruling's heading (read `rfcs/<n>.plan.md` for the "
+                 "conflict the line names). A `retire:` line is the confirmation a retirement waits for.\n"
+                 + "\n".join(waiting) + "\n")
     body += ("\n" + (rulings_block(repo) or "## Architect rulings (binding)\n(no file yet)\n\n") + "## Rulings\n"
              "Rule first on every item under `## Pending` in the rulings file above, and delete the item from "
              "Pending in the same PR. Then, for each open issue above that reports two accepted RFCs, or an accepted RFC and in-force conformance "
