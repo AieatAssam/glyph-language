@@ -1,0 +1,11 @@
+--- meta
+id: kernel/fn-bool-param
+rfc: 0109
+kind: run
+--- source
+pick(b Bool)Int{if b{ret 1}ret 2}main io{put pick(true)put pick(false)}
+--- expect-stdout
+1
+2
+--- expect-exit
+0

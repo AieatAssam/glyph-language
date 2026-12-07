@@ -1,0 +1,1 @@
+main io{let a=1 if true{let a=2 put a}put a}

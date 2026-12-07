@@ -7,6 +7,7 @@
 // only, and the passes run on the whole tree, so a later pass's error earlier in the file wins by
 // position. Upgrade path: RFC 0109 fixes the order of passes; then this file follows it.
 import type { Buffer } from 'node:buffer';
+import { compile } from './compile.ts';
 import { toJsonLine, type Diagnostic } from './diagnostic.ts';
 import { checkEffects } from './check/effects.ts';
 import { checkExamples } from './check/examples.ts';
@@ -42,8 +43,14 @@ export function checkRecord(buf: Buffer): string | null {
   }
   // C0: the examples are checked only when no other error is reported (EX2, subtask 12).
   const examples = checkExamples(parsed.tree);
-  if (examples.length === 0) return null;
-  return toJsonLine(examples[0]);
+  if (examples.length > 0) return toJsonLine(examples[0]);
+  // EX3: then each example is run, through the same codegen that build and run use. A false example
+  // or a trapping one is E0202 with its span (subtask 19). Any other reason is not a record.
+  const ran = compile(buf);
+  if (!('wasm' in ran) && ran.code === 'E0202' && ran.span !== undefined) {
+    return toJsonLine({ code: 'E0202', span: ran.span });
+  }
+  return null;
 }
 
 // Returns the record line for the first lexical error in buf, or null when buf lexes.

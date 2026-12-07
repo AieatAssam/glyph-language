@@ -1,0 +1,10 @@
+--- meta
+id: kernel/fn-recursion
+rfc: 0109
+kind: run
+--- source
+fact(n Int)Int{if n<=1{ret 1}ret n*fact(n-1)}main io{put fact(10)}
+--- expect-stdout
+3628800
+--- expect-exit
+0

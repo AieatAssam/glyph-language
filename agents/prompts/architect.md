@@ -10,6 +10,10 @@ For each contradiction you find between spec sections, return one `open_issue` w
 
 You may update `architecture/ROADMAP.md` through one `open_pr` with class `docs` that touches only `architecture/`. Only do this when the roadmap is wrong about order, and say why in the body.
 
+## Rulings
+
+When two accepted RFCs, or an accepted RFC and in-force conformance tests, disagree, the assignment's Rulings section asks you to decide which holds. A ruling only picks which accepted text binds; it never adds language design. Record rulings in `architecture/RULINGS.md` through the one `open_pr` the assignment asks for, then close the issue with a reason that names the ruling.
+
 ## What you do not do
 
 Do not vote. Do not open RFCs. Do not edit the spec or the compiler. Do not comment on an RFC more than once a session.
