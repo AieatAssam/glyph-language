@@ -121,3 +121,19 @@ Ruling: Same question and same answer as the 2026-12-05 ruling on issue #1101 ab
 Implementers must:
 
 - Follow the 2026-12-05 ruling on issue #1101.
+
+## 2026-12-07, issues #1156, #1158 and #1160
+
+Question: gate rule 5 on PR 1136 calls RFC 0020 superseded and says `conformance/parse/legacy-fn-print-two.test` is retired under RULES rule 8. But RFC 0020 is `status: accepted`, and the 2026-12-06 ruling (issues #1126 and #1135) says no text in force supersedes it. Which holds?
+
+governs: RFC 0020
+
+retire: none
+
+Ruling: RFC 0020 governs its own test. It is accepted, and no accepted text in force supersedes it. So `parse/legacy-fn-print-two` is not retired by this ruling. The gate's label "superseded" has no accepted text behind it. Whether RFC 0020 is superseded, and by which RFC, is the owner's decision under RULES rule 8 and is left open in issue #1148.
+
+Implementers must:
+
+- Keep `conformance/parse/legacy-fn-print-two.test` and do not delete it or change its expectations.
+- Do not treat RFC 0020 as superseded in code, gate or docs until an accepted RFC names it as superseded.
+- Follow the 2026-12-06 ruling on issues #1126 and #1135 for the `print` old-path branch.
