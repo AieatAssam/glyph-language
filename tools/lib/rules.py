@@ -28,6 +28,7 @@ ROLE_PATHS = {
 }
 
 EXEMPT_CLASSES = ("bugfix", "refactor", "docs")
+RULING_RE = re.compile(r"^retire:\s*(\S+)\s*$", re.M)  # architecture/RULINGS.md, e.g. `retire: kernel/kc-fail-after-io`
 LANGUAGE_CLASSES = ("language", "stdlib")
 
 
@@ -53,6 +54,13 @@ def path_allowed(role, path: str) -> bool:
     if is_protected(path):
         return False
     return any(glob_match(path, p) for p in ROLE_PATHS.get(role or "", ()))
+
+
+def retired_tests(root) -> set:
+    """Conformance paths that binding rulings on main retire: the PR may delete or rewrite them (gate rule 6)."""
+    p = Path(root) / "architecture" / "RULINGS.md"
+    text = p.read_text(encoding="utf-8") if p.is_file() else ""
+    return {f"conformance/{t}.test" for t in RULING_RE.findall(text)}
 
 
 def is_exempt(change_class: str) -> bool:
@@ -83,6 +91,7 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
       pr: {class, role, rfc_present, rfc_status, rfc_accepted_super, changed_files,
            head_sha, reviews: [{agent, verdict, sha}]}
       check_rules: {"4": bool, "5": bool, ..., "12": bool} from the check result (rules 4-12)
+      check_details: {"4": str, ...} the check result's detail per rule, reported for failures
       tests_altered: bool, true when an existing conformance test was removed or changed
       bench: {fitness, baseline, conformance_output_unchanged} or None
       stability: {self_hosted, last_breaking, today} or None (see stability_ok)
@@ -92,14 +101,22 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
     gates = rules.get("gates", {})
     files = pr.get("changed_files", [])
     cls = pr.get("class")
+    # The class is the agent's own claim. A `docs` PR that changes the compiler or the spec is a language
+    # change: PR 936 merged 87 files of compiler/ and spec/ as docs, past rules 2 and 3.
+    if cls == "docs" and any(f.startswith(("compiler/", "spec/")) for f in files):
+        cls = "language"
     head = pr.get("head_sha")
     out = []
 
     def chk(n):
         return bool(cr.get(str(n)))
 
+    def why(n):  # the sandbox check's own detail for a failed rule, so the next session can act on it
+        return "" if chk(n) else str(ctx.get("check_details", {}).get(str(n), ""))[:400]
+
     # 1. Only allowed paths are touched.
-    bad = [f for f in files if not path_allowed(pr.get("role"), f)]
+    roles = pr.get("file_roles") or {}  # per file, from the push that last changed it
+    bad = [f for f in files if not path_allowed(roles.get(f) or pr.get("role"), f)]
     out.append(_res(1, "allowed_paths", bool(files) and not bad,
                     f"refused paths: {bad}" if bad else ("no files" if not files else "")))
 
@@ -124,7 +141,12 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
         return out
 
     # 3. Spec, compiler, conformance and migration arrive together for language and stdlib.
-    if cls in LANGUAGE_CLASSES:
+    # A PR that only adds conformance tests is judged by rules 5 and 6: its tests must pass on the
+    # compiler already on base, and rule 6 refuses any edit to an existing test. Otherwise a subtask
+    # that only adds tests for an implemented part could never merge.
+    if cls in LANGUAGE_CLASSES and files and all(f.startswith("conformance/") for f in files):
+        out.append(_res(3, "bundle_together", True, "conformance only: judged by rules 5 and 6"))
+    elif cls in LANGUAGE_CLASSES:
         need = {"spec/": "spec", "compiler/": "compiler", "conformance/": "conformance",
                 "examples/": "migration"}
         missing = [lbl for pre, lbl in need.items() if not any(f.startswith(pre) for f in files)]
@@ -134,8 +156,8 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
         out.append(_res(3, "bundle_together", True, "not required for class"))
 
     # 4 to 5: build and conformance suite. 6: no existing conformance test altered.
-    out.append(_res(4, "compiler_builds", chk(4)))
-    out.append(_res(5, "conformance_passes", chk(5)))
+    out.append(_res(4, "compiler_builds", chk(4), why(4)))
+    out.append(_res(5, "conformance_passes", chk(5), why(5)))
     altered = bool(ctx.get("tests_altered"))
     waived = bool(pr.get("rfc_accepted_super"))
     out.append(_res(6, "no_test_altered", not altered or waived,
@@ -144,11 +166,11 @@ def evaluate_gate(ctx: dict, rules: dict) -> list:
     # 7 to 11 come straight from the check result.
     for n, name in ((7, "wasm_valid"), (8, "deterministic"), (9, "token_caps"),
                     (10, "grammar_coverage"), (11, "examples_pass")):
-        out.append(_res(n, name, chk(n)))
+        out.append(_res(n, name, chk(n), why(n)))
 
     # 12 fixed point and 13 benchmark: switched off until the owner flips the gate.
     if gates.get("fixed_point"):
-        out.append(_res(12, "fixed_point", chk(12)))
+        out.append(_res(12, "fixed_point", chk(12), why(12)))
     else:
         out.append(_res(12, "fixed_point", True, "gate off"))
 

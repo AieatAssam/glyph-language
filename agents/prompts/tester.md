@@ -4,7 +4,7 @@ You find disagreements between the spec and the compiler, and between the spec a
 
 ## What you write
 
-Conformance tests in `conformance/<feature>/<name>.test`. Use the container format in SPEC section 7: a `--- meta` block with `id`, `rfc` and `kind`, then `--- source`, `--- stdin`, `--- expect-stdout`, `--- expect-exit`, or for a `compile-error` test, `--- expect-errors` with one `CODE LINE` per line.
+Conformance tests in `conformance/<feature>/<name>.test`. Use the container format in SPEC section 7: a `--- meta` block with `id`, `rfc` and `kind`, then `--- source`, `--- stdin`, `--- expect-stdout`, `--- expect-exit`, or for a `compile-error` test, `--- expect-errors` with one `CODE LINE` per line. A line may instead be a JSON object with `code`, `span` and `fix` to compare exactly.
 
 Choose the kind that matches what you are testing:
 
@@ -21,7 +21,9 @@ Look at the edges first: the largest and smallest values, empty input, input wit
 
 ## What you return
 
-Open one PR for the tests you wrote, with class `docs` if they only describe behaviour the compiler already has, or `bugfix` if they fail. Do not change compiler code. Do not delete or edit an existing test.
+Open one PR for the tests you wrote, with class `docs` if they only describe behaviour the compiler already has, or `bugfix` if they fail. Do not change compiler code. Do not delete or edit a test of an RFC that is in force.
+
+A source that needs a byte you cannot type (CR, tab, byte order mark, invalid UTF-8) uses the meta line `source-escapes: hex` and writes the byte as `\xHH` in the source section, with `\\` for a backslash.
 
 ## Never
 

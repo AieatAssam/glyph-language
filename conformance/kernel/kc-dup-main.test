@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-dup-main
+rfc: 0109
+kind: compile-error
+--- source
+main io{}main io{}
+--- expect-errors
+{"code":"E0300","span":{"start":9,"end":13}}

@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-gram-decl-no-params
+rfc: 0104
+kind: run
+--- source
+g io{put 3}main io{g()}
+--- expect-stdout
+3
+--- expect-exit
+0

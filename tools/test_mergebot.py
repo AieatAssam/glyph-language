@@ -11,13 +11,13 @@ from unittest import mock
 
 from bench.harness import common as BC, plan as PL
 from tools import mergebot as MB
-from tools.lib import audit, rfc as F, roster as RO, rules as R
+from tools.lib import audit, gitops, rfc as F, roster as RO, rules as R
 from tools.lib import state as S
 
 REPO = Path(__file__).resolve().parents[1]
 RULES = R.load_rules(REPO)
 ROSTER = RO.load_roster(REPO)
-VOTERS = RO.voters(ROSTER)  # designer-min, designer-prag, designer-safe, impl-1, tester, user-1, user-2
+VOTERS = RO.voters(ROSTER)  # designer-min, designer-prag, designer-safe, impl-1, impl-2, tester
 
 
 def vote_rec(author, votes, alters=False, breaking=False):
@@ -26,58 +26,65 @@ def vote_rec(author, votes, alters=False, breaking=False):
 
 
 class VotingTests(unittest.TestCase):
-    def test_quorum_needs_five_cast_votes(self):
-        rec = vote_rec("designer-min", {"impl-1": "approve", "tester": "approve",
-                                        "user-1": "approve", "user-2": "approve"})
+    def test_voters_are_the_agents_who_read_the_whole_rfc(self):
+        self.assertEqual(VOTERS, {"designer-min", "designer-prag", "designer-safe", "impl-1", "impl-2", "tester"})
+
+    def test_quorum_needs_three_votes_that_take_a_side(self):
+        rec = vote_rec("designer-min", {"impl-1": "approve", "tester": "approve"})
         res = F.tally(rec, VOTERS, RULES)
         self.assertEqual(res["outcome"], "rejected")
         self.assertIn("no quorum", res["reason"])
 
+    def test_abstentions_do_not_make_quorum(self):
+        # RFC 0085: one approval and four abstentions was "1/1 approve" and accepted.
+        rec = vote_rec("designer-safe", {"designer-min": "abstain", "designer-prag": "abstain",
+                                         "impl-1": "abstain", "impl-2": "abstain", "tester": "approve"})
+        res = F.tally(rec, VOTERS, RULES)
+        self.assertEqual(res["outcome"], "rejected")
+        self.assertIn("no quorum: 1 approve or reject, 3 required", res["reason"])
+
     def test_author_votes_are_ignored(self):
         rec = vote_rec("designer-min", {"designer-min": "approve", "designer-prag": "approve",
-                                        "impl-1": "approve", "tester": "approve", "user-1": "approve",
-                                        "user-2": "approve"})
+                                        "impl-1": "approve", "tester": "approve", "impl-2": "approve"})
         res = F.tally(rec, VOTERS, RULES)
         self.assertEqual(res["ignored"], {"designer-min": "author"})
         self.assertEqual(res["outcome"], "accepted")
 
     def test_non_voters_are_ignored(self):
-        rec = vote_rec("designer-min", {"reviewer": "reject", "scribe": "reject"})
+        rec = vote_rec("designer-min", {"reviewer": "reject", "scribe": "reject", "user-1": "approve"})
         res = F.tally(rec, VOTERS, RULES)
-        self.assertEqual(res["ignored"], {"reviewer": "not a voter", "scribe": "not a voter"})
+        self.assertEqual(res["ignored"], {"reviewer": "not a voter", "scribe": "not a voter",
+                                          "user-1": "not a voter"})
         self.assertEqual(res["approve"] + res["reject"] + res["abstain"], 0)
 
     def test_abstentions_do_not_count_against_ratio(self):
         rec = vote_rec("designer-min", {"designer-prag": "approve", "impl-1": "approve",
-                                        "tester": "approve", "user-1": "approve",
-                                        "user-2": "abstain", "designer-safe": "abstain"})
+                                        "tester": "approve", "impl-2": "abstain", "designer-safe": "abstain"})
         self.assertEqual(F.tally(rec, VOTERS, RULES)["outcome"], "accepted")
 
     def test_only_abstentions_rejected(self):
         rec = vote_rec("designer-min", {"designer-prag": "abstain", "impl-1": "abstain",
-                                        "tester": "abstain", "user-1": "abstain", "user-2": "abstain"})
+                                        "tester": "abstain", "impl-2": "abstain"})
         res = F.tally(rec, VOTERS, RULES)
         self.assertEqual((res["outcome"], res["reason"]), ("rejected", "only abstentions"))
 
     def test_two_thirds_boundary_accepts(self):
         rec = vote_rec("designer-min", {"designer-prag": "approve", "impl-1": "approve",
-                                        "tester": "approve", "user-1": "approve",
-                                        "user-2": "reject", "designer-safe": "reject"})
+                                        "tester": "reject"})
         self.assertEqual(F.tally(rec, VOTERS, RULES)["outcome"], "accepted")
 
     def test_just_below_two_thirds_rejects(self):
         rec = vote_rec("designer-min", {"designer-prag": "approve", "impl-1": "approve",
-                                        "tester": "approve", "user-1": "reject",
-                                        "user-2": "reject"})
+                                        "tester": "approve", "impl-2": "reject",
+                                        "designer-safe": "reject"})
         self.assertEqual(F.tally(rec, VOTERS, RULES)["outcome"], "rejected")
 
     def test_supermajority_for_altered_tests(self):
-        votes = {"designer-prag": "approve", "impl-1": "approve", "tester": "approve",
-                 "user-1": "approve", "user-2": "reject", "designer-safe": "reject"}
+        votes = {"designer-prag": "approve", "impl-1": "approve", "tester": "reject"}
         self.assertEqual(F.tally(vote_rec("designer-min", votes), VOTERS, RULES)["outcome"], "accepted")
         res = F.tally(vote_rec("designer-min", votes, alters=True), VOTERS, RULES)
         self.assertEqual(res["outcome"], "rejected")
-        five = dict(votes, **{"user-2": "approve"})
+        five = dict(votes, **{"impl-2": "approve", "designer-safe": "approve"})
         res = F.tally(vote_rec("designer-min", five, breaking=True), VOTERS, RULES)
         self.assertEqual(res["outcome"], "accepted")
         self.assertTrue(res["accepted_super"])
@@ -158,6 +165,11 @@ class GateTests(unittest.TestCase):
         self.assertFalse(self._run(pr=self._pr(changed_files=["governance/RULES.md"]))[1]["ok"])
         self.assertFalse(self._run(pr=self._pr(role="reviewer", changed_files=["compiler/x.ts"]))[1]["ok"])
         self.assertFalse(self._run(pr=self._pr(role="implementer", changed_files=[]))[1]["ok"])
+        # A file judged by its own last push: an implementer's compiler file in a tester's PR passes.
+        mixed = self._pr(role="tester", changed_files=["compiler/stage0/x.ts", "conformance/a.test"],
+                         file_roles={"compiler/stage0/x.ts": "implementer", "conformance/a.test": "tester"})
+        self.assertTrue(self._run(pr=mixed)[1]["ok"])
+        self.assertFalse(self._run(pr=self._pr(role="tester", changed_files=["compiler/stage0/x.ts"]))[1]["ok"])
 
     def test_rule2_language_needs_accepted_rfc(self):
         pr = self._pr(**{"class": "language", "rfc_present": True, "rfc_status": "voting",
@@ -170,6 +182,26 @@ class GateTests(unittest.TestCase):
         pr = self._pr(**{"class": "language", "rfc_present": True, "rfc_status": "accepted",
                          "changed_files": ["spec/a", "compiler/self/a"]})
         self.assertFalse(self._run(pr=pr)[3]["ok"])
+
+    def test_rule3_conformance_only_pr_is_judged_by_rules_5_and_6(self):
+        pr = self._pr(**{"class": "language", "rfc_present": True, "rfc_status": "implementing",
+                         "changed_files": ["conformance/parse/v6-a.test", "conformance/lex/v6-b.test"]})
+        self.assertTrue(self._run(pr=pr)[3]["ok"])
+        self.assertFalse(self._run(pr=pr, check_rules=self._checks(**{"5": False}))[5]["ok"])
+        self.assertFalse(self._run(pr=pr, tests_altered=True)[6]["ok"])
+        # Any code or spec file in the PR brings the full bundle back.
+        pr["changed_files"].append("compiler/self/a")
+        self.assertFalse(self._run(pr=pr)[3]["ok"])
+
+    def test_docs_class_cannot_carry_compiler_or_spec(self):
+        pr = self._pr(**{"class": "docs", "rfc_present": False, "changed_files": ["architecture/ROADMAP.md"]})
+        res = self._run(pr=pr)
+        self.assertTrue(res[2]["ok"] and res[3]["ok"])
+        for f in ("compiler/stage0/src/a.ts", "spec/card.md"):
+            pr = self._pr(**{"class": "docs", "rfc_present": False, "changed_files": ["architecture/ROADMAP.md", f]})
+            res = self._run(pr=pr)
+            self.assertFalse(res[2]["ok"])  # no RFC: not exempt any more
+            self.assertFalse(res[3]["ok"])  # and the bundle is required
 
     def test_rule6_altered_test_needs_supermajority(self):
         res = self._run(tests_altered=True)
@@ -376,14 +408,32 @@ class MergebotRepoTests(RepoTestCase):
         self.assertEqual(self.git("log", "-1", "--format=%an", "--grep", "Merge PR #2"), "impl-1")
         self.assertEqual(S.load_state(self.root)["prs"]["2"]["status"], "merged")
 
-    def _merge_branch(self, n, branch, files, subtask):
+    def test_gate_judges_files_by_the_agent_that_pushed_the_head_not_the_opener(self):
+        self.git("checkout", "-b", "agent/impl-0003")
+        self.write("conformance/fix.test", "x\n")
+        first = self.commit("test")
+        self.write("compiler/stage0/fix.ts", "export const x = 1;\n")
+        head = self.commit("fix")
+        self.git("checkout", "main")
+        self.emit("pr_opened", {"pr": 3}, {"branch": "agent/impl-0003", "class": "bugfix", "rfc": None,
+                                           "author": "tester", "head_sha": first}, "tester")
+        self.emit("pr_updated", {"pr": 3}, {"head_sha": head}, "impl-1")
+        self.emit("review_posted", {"pr": 3}, {"verdict": "approve", "sha": head}, "reviewer")
+        checks = self.root / "checks"
+        checks.mkdir()
+        rules = {str(n): {"ok": True, "detail": ""} for n in range(4, 12)}
+        (checks / "3.json").write_text(json.dumps({"pr": 3, "sha": head, "base_sha": self.git("rev-parse", "main"),
+                                                   "rules": rules}), encoding="utf-8")
+        self.assertEqual(MB.cmd_merge(self.root, checks)["merged"], 3)
+
+    def _merge_branch(self, n, branch, files, subtask, rfc="0001", start="main"):
         self.commit("audit so far")
-        self.git("checkout", "-q", "-b", branch)
+        self.git("checkout", "-q", "-b", branch, start)
         for rel, text in files.items():
             self.write(rel, text)
         head = self.commit(branch)
         self.git("checkout", "-q", "main")
-        self.emit("pr_opened", {"pr": n}, {"branch": branch, "class": "language", "rfc": "0001",
+        self.emit("pr_opened", {"pr": n}, {"branch": branch, "class": "language", "rfc": rfc,
                                            "author": "impl-1", "head_sha": head, "subtask": subtask}, "impl-1")
         self.emit("review_posted", {"pr": n}, {"verdict": "approve", "sha": head}, "reviewer")
         checks = self.root / f"checks{n}"
@@ -392,6 +442,19 @@ class MergebotRepoTests(RepoTestCase):
         (checks / f"{n}.json").write_text(json.dumps({"pr": n, "sha": head, "base_sha": self.git("rev-parse", "main"),
                                                       "rules": rules}), encoding="utf-8")
         return MB.cmd_merge(self.root, checks)
+
+    def test_a_branch_cut_before_its_plan_merged_wins_the_plan_conflict(self):
+        self.emit("rfc_opened", {"rfc": "0001"}, {"title": "T", "slug": "t", "author": "designer-min",
+                                                  "class": "language"}, "designer-min")
+        self.emit("rfc_status", {"rfc": "0001"}, {"rfc": "0001", "from": "discussion", "to": "implementing",
+                                                  "reason": "test"}, "mergebot")
+        old = self.commit("audit so far")
+        plan = "- [ ] 1. lexer\n- [ ] 2. codegen\n"
+        self.assertEqual(self._merge_branch(5, "agent/impl-0001", {"rfcs/0001.plan.md": plan}, None)["merged"], 5)
+        bundle = {"rfcs/0001.plan.md": plan.replace("[ ] 1", "[x] 1") + "- [ ] 3. more\n", "spec/core/a.md": "a\n",
+                  "compiler/stage0/a.ts": "a\n", "conformance/a.test": "a\n", "examples/a.gl": "a\n"}
+        self.assertEqual(self._merge_branch(6, "agent/impl-0001-s", bundle, 2, start=old)["merged"], 6)
+        self.assertEqual((self.root / "rfcs" / "0001.plan.md").read_text(), bundle["rfcs/0001.plan.md"])
 
     def test_plan_merge_does_not_implement_rfc_or_bump_spec(self):
         self.emit("rfc_opened", {"rfc": "0001"}, {"title": "T", "slug": "t", "author": "designer-min",
@@ -406,6 +469,22 @@ class MergebotRepoTests(RepoTestCase):
                   "compiler/stage0/a.ts": "a\n", "conformance/a.test": "a\n", "examples/a.gl": "a\n"}
         self.assertEqual(self._merge_branch(6, "agent/impl-0001-s", bundle, 2)["merged"], 6)
         self.assertEqual(S.load_state(self.root)["rfcs"]["0001"]["status"], "implemented")
+        self.assertEqual((self.root / "spec" / "VERSION").read_text().strip(), "0.1.0")
+
+    def test_one_merge_implements_every_fully_ticked_plan(self):
+        self.emit("rfc_opened", {"rfc": "0011"}, {"title": "Name", "slug": "name", "author": "designer-min",
+                                                  "class": "language"}, "designer-min")
+        self.emit("rfc_opened", {"rfc": "0014"}, {"title": "Syntax", "slug": "lexical-syntax",
+                                                  "author": "designer-min", "class": "language"}, "designer-min")
+        for n in ("0011", "0014"):
+            self.emit("rfc_status", {"rfc": n}, {"rfc": n, "from": "discussion", "to": "implementing",
+                                                 "reason": "test"}, "mergebot")
+        plans = {"rfcs/0011.plan.md": "- [x] 1. a\n", "rfcs/0014.plan.md": "- [x] 1. b\n"}
+        bundle = {**plans, "spec/core/a.md": "a\n", "compiler/stage0/a.ts": "a\n",
+                  "conformance/a.test": "a\n", "examples/a.gl": "a\n"}
+        self.assertEqual(self._merge_branch(7, "agent/impl-0014", bundle, 1, rfc="0014")["merged"], 7)
+        merged = [e for e in audit.load_events(self.root) if e["type"] == "merged"][-1]
+        self.assertEqual(merged["data"]["rfcs_implemented"], ["0011", "0014"])
         self.assertEqual((self.root / "spec" / "VERSION").read_text().strip(), "0.1.0")
 
     def test_mid_plan_gate_failure_is_not_a_stuck_subtask(self):
@@ -450,6 +529,21 @@ class MergebotRepoTests(RepoTestCase):
         self.assertEqual(blocked[-1]["data"]["rule"], 14)  # not rule 1 for base-only changes
         self.assertEqual(self.git("status", "--porcelain", "--", "audit"), "")  # events committed
 
+    def test_base_conflict_is_a_gate_block_not_a_crash(self):
+        self.write("compiler/stage0/fix.ts", "orig\n")
+        base = self.commit("orig")
+        self.git("checkout", "-b", "agent/impl-0004")
+        self.write("compiler/stage0/fix.ts", "branch\n")
+        head = self.commit("branch edit")
+        self.git("checkout", "main")
+        self.write("compiler/stage0/fix.ts", "main\n")
+        self.commit("main edit")  # same line changed on both sides: a real conflict
+        pr = {"class": "bugfix", "rfc": None, "subtask": None, "author": "impl-1"}
+        out = MB._merge_one(self.root, 4, pr, None, {"sha": head, "base_sha": base}, {})
+        self.assertIsNone(out)  # no raise: the caller moves on to the next PR
+        blocked = [e for e in audit.load_events(self.root) if e["type"] == "gate_blocked"]
+        self.assertIn("conflicts with base", blocked[-1]["data"]["reason"])
+
     def test_stale_check_is_skipped(self):
         self.git("checkout", "-b", "agent/impl-0004")
         self.write("compiler/stage0/fix.ts", "z\n")
@@ -493,6 +587,56 @@ class MergebotRepoTests(RepoTestCase):
         log = self.root / "audit" / "events.jsonl"
         log.write_text(log.read_text().replace("c2", "c9"), encoding="utf-8")
         self.assertFalse(MB.cmd_verify(self.root)["ok"])
+
+
+class RetiredTestTests(RepoTestCase):
+    """Gate rule 6: a test of a superseded RFC may be deleted or rewritten; any other may not."""
+
+    TEST = "--- meta\nid: kernel/%s\nrfc: %s\nkind: run\n--- source\n%s\n--- expect-stdout\n1\n--- expect-exit\n0\n"
+
+    def setUp(self):
+        super().setUp()
+        self.write("conformance/kernel/old.test", self.TEST % ("old", "0020", "print(1)"))
+        self.write("conformance/kernel/live.test", self.TEST % ("live", "0085", "put(1)"))
+        self.base = self.commit("tests")
+        self.git("checkout", "-q", "-b", "work")
+
+    def altered(self, retired=()):
+        return gitops.removed_test_lines(self.root, self.base, self.commit("change"), retired=retired)
+
+    def test_adding_a_test_alters_nothing(self):
+        self.write("conformance/kernel/new.test", self.TEST % ("new", "0085", "put(2)"))
+        self.assertFalse(self.altered())
+
+    def test_rewriting_a_test_counts(self):
+        self.write("conformance/kernel/old.test", self.TEST % ("old", "0085", "put(1)"))
+        self.assertTrue(self.altered())
+
+    def test_superseded_rfc_test_may_be_rewritten_or_deleted(self):
+        self.write("conformance/kernel/old.test", self.TEST % ("old", "0085", "put(1)"))
+        self.assertFalse(self.altered(retired=["0020"]))
+        (self.root / "conformance/kernel/old.test").unlink()
+        self.assertFalse(self.altered(retired=["0020"]))
+
+    def test_a_live_test_is_still_protected_beside_a_retired_one(self):
+        (self.root / "conformance/kernel/old.test").unlink()
+        self.write("conformance/kernel/live.test", self.TEST % ("live", "0085", "put(3)"))
+        self.assertTrue(self.altered(retired=["0020"]))
+
+    def test_relabelling_a_live_test_does_not_retire_it(self):
+        # The rfc line is read from the base, so a PR cannot point a test at a superseded RFC to drop it.
+        self.write("conformance/kernel/live.test", self.TEST % ("live", "0020", "put(1)"))
+        self.assertTrue(self.altered(retired=["0020"]))
+
+
+class ClosePrTests(RepoTestCase):
+    def test_close_pr_closes_once_and_records_pr_closed(self):
+        self.assertEqual(MB.close_pr(self.root, 12, "Refused: test"), {"pr": 12, "closed": True})
+        self.assertFalse(MB.close_pr(self.root, 12, "Refused: test")["closed"])
+        closed = [e for e in audit.load_events(self.root) if e["type"] == "pr_closed"]
+        self.assertEqual(len(closed), 1)
+        self.assertEqual(closed[0]["subject"], {"pr": 12})
+        self.assertEqual(closed[0]["idem"], "close:12")
 
 
 if __name__ == "__main__":
@@ -620,6 +764,12 @@ class BenchRecordTests(RepoTestCase):
         data = json.loads((self.root / "bench" / "baselines" / f"{model}.json").read_text(encoding="utf-8"))
         self.assertEqual((out["scope"], data["fitness"]), ("baseline", 0.42))
 
+    def test_second_nightly_same_day_is_a_skip_not_a_failure(self):
+        self.nightly("2026-11-20", dev=6.0, heldout_fitness=5.0)
+        (self.root / "audit" / "bench" / "2026-11-20" / "findings.md").write_text("x", encoding="utf-8")  # findings is mocked
+        out = self.nightly("2026-11-20", dev=6.0, heldout_fitness=5.0)
+        self.assertEqual(out["skipped"], "already recorded")
+
     def test_overfit_warning_after_three_nights_of_large_gap(self):
         days = ["2026-11-17", "2026-11-18", "2026-11-19"]
         for day in days[:2]:
@@ -633,3 +783,24 @@ class BenchRecordTests(RepoTestCase):
             self.nightly(day, dev=6.0, heldout_fitness=5.0)
         self.assertNotIn("overfit_warning", [e["type"] for e in audit.load_events(self.root)])
 
+
+
+class IssueSweep(unittest.TestCase):
+    def test_keeps_newest_distinct_titles_and_closes_the_rest(self):
+        from unittest import mock
+        issues = {str(n): {"number": n, "title": "Same" if n < 30 else f"t{n}", "status": "open"} for n in range(1, 61)}
+        emitted = []
+        with mock.patch.object(MB.S, "load_state", return_value={"issues": issues}), \
+                mock.patch.object(MB.R, "load_rules", return_value={"max_open_issues": 40}), \
+                mock.patch.object(MB.gh, "run", return_value=""), \
+                mock.patch.object(MB, "_emit", side_effect=lambda root, t, subj, *a, **k: emitted.append(subj["issue"])):
+            self.assertEqual(MB.issue_sweep("."), 40)
+        self.assertEqual(sorted(emitted), list(range(1, 41)))
+
+
+class FrontMatterTests(unittest.TestCase):
+    def test_invalid_yaml_front_matter_is_kept_as_lines(self):
+        out = MB._front_matter_file("---\nslug: x\nsupersedes: none. Differs: a, b\n---\nbody\n", "accepted", {})
+        self.assertIn("status: accepted", out)
+        self.assertIn("slug: x", out)
+        self.assertTrue(out.endswith("---\nbody\n"))

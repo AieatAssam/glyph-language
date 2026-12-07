@@ -1,0 +1,74 @@
+// Tests for calls and returns (RFC 0109 E6, T5, F4, F6; subtask 9). Each case parses a source text
+// with the real parser and lists the errors that checkTypes gives for it, as code and span. The
+// conformance rows (kc-arity, kc-void-value, kc-ret-value, kc-ret-bare, kc-fn-value) are the files
+// under conformance/kernel/.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { lex } from '../lexer/index.ts';
+import { parse } from '../parser/index.ts';
+import { checkTypes } from './types.ts';
+
+type Found = { code: string; start: number; end: number };
+
+// Every types error for a source text, in source order.
+function errors(text: string): Found[] {
+  const { tokens, error } = lex(Buffer.from(text, 'utf8'));
+  assert.equal(error, null, text);
+  const parsed = parse(tokens);
+  if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
+  return checkTypes(parsed.tree).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
+}
+
+test('E6: a call with the right number and types of arguments passes', () => {
+  assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{put add(1,2)}'), []);
+  assert.deepEqual(errors('pick(b Bool)Int{if b{ret 1}ret 2}main io{put pick(true)}'), []);
+});
+
+test('kc-arity: too few arguments is E0200 at the callee name (E6)', () => {
+  assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{put add(1)}'), [{ code: 'E0200', start: 40, end: 43 }]);
+});
+
+test('E6: too many arguments is E0200 at the callee name, not at the extra argument', () => {
+  assert.deepEqual(errors('f(a Int)io{}main io{f(1,2)}'), [{ code: 'E0200', start: 20, end: 21 }]);
+});
+
+test('E6: an argument of the wrong type is E0200 at the argument', () => {
+  assert.deepEqual(errors('f(a Int)io{}main io{f(true)}'), [{ code: 'E0200', start: 22, end: 26 }]);
+});
+
+test('kc-void-value: a call of a function with no result used as a value is E0200 at the call (T5)', () => {
+  assert.deepEqual(errors('f{}main io{let x=f()}'), [{ code: 'E0200', start: 17, end: 20 }]);
+});
+
+test('T5: a call of a function with no result as a statement is fine', () => {
+  assert.deepEqual(errors('f{}main io{f()}'), []);
+});
+
+test('a call of a function with a result as a statement is fine, and its value is dropped', () => {
+  assert.deepEqual(errors('f Int{ret 1}main io{f()}'), []);
+});
+
+test('an unknown callee is E0301 at the name (E8: the call takes ?, with no more error)', () => {
+  assert.deepEqual(errors('main io{zz()}'), [{ code: 'E0301', start: 8, end: 10 }]);
+});
+
+test('kc-ret-value: a value returned from a function with no result is E0200 at the value (F4)', () => {
+  assert.deepEqual(errors('f io{ret 1}main io{f()}'), [{ code: 'E0200', start: 9, end: 10 }]);
+});
+
+test('kc-ret-bare: a bare ret in a function with a result is E0200 at ret (F4)', () => {
+  assert.deepEqual(errors('f Int io{ret}main io{put f()}'), [{ code: 'E0200', start: 9, end: 12 }]);
+});
+
+test('F4: a return value of the wrong type is E0200 at the value', () => {
+  assert.deepEqual(errors('f Int{ret true}main io{put f()}'), [{ code: 'E0200', start: 10, end: 14 }]);
+});
+
+test('F4: a bare ret in a function with no result is fine, and so is ret in a nested if', () => {
+  assert.deepEqual(errors('g(n Int)io{if n==0{ret}put n}main io{g(0)}'), []);
+});
+
+test('kc-fn-value: a function name used as a value is E0301 at the name (F6)', () => {
+  assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{let f=add}'), [{ code: 'E0301', start: 42, end: 45 }]);
+});

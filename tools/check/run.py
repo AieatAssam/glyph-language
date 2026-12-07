@@ -12,6 +12,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -37,7 +38,13 @@ def rule_4(ctx):
     rc, out, err = conformance._glyphc(ctx["repo"], ["--version"], ctx["repo"])
     out = out.strip()
     if rc != 0 or not out:
-        return False, "bin/glyphc --version rc %d: %s" % (rc, (err or out)[-300:])
+        # Node prints the cause ("Cannot find module ...") first and the stack last: keep both ends.
+        text = err or out
+        # Node's own output starts with a source excerpt; the cause ("Error [CODE]: ...") comes after it.
+        cause = [l.strip() for l in text.splitlines() if "Error" in l or "Cannot find" in l]
+        text = " | ".join(cause[:2]) or text
+        shown = text if len(text) <= 300 else text[:150] + " ... " + text[-150:]
+        return False, "bin/glyphc --version rc %d: %s" % (rc, shown)
     return True, "compiler responds: %s" % out.splitlines()[0]
 
 
@@ -46,8 +53,10 @@ def rule_5(ctx):
     if s is None:
         return False, "conformance not run: %s" % ctx["rules_error"]
     ok = s["total"] > 0 and s["failed"] == 0
-    return ok, "%d/%d tests passed%s" % (s["passed"], s["total"],
-                                         "" if s["total"] else " (no tests found)")
+    # Name the failing tests: the implementer's brief quotes this line and a bare count gives it nothing to fix.
+    failing = "".join("; FAIL %s: %s" % (f.get("id"), str(f.get("detail"))[:200]) for f in (s.get("failures") or [])[:5])
+    return ok, "%d/%d tests passed%s%s" % (s["passed"], s["total"],
+                                           "" if s["total"] else " (no tests found)", failing)
 
 
 def rule_7(ctx):
@@ -220,13 +229,18 @@ def run_checks(repo, artifacts=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="tools.check.run")
-    ap.add_argument("--repo", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--out")  # omitted (agent sessions): print one line per rule instead
     ap.add_argument("--pr", type=int)
     ap.add_argument("--sha")
     ap.add_argument("--base-sha")
     a = ap.parse_args(argv)
     untrusted.harden()
+    if not a.out:
+        with tempfile.TemporaryDirectory() as tmp:
+            for k, v in run_checks(a.repo, Path(tmp))["rules"].items():
+                print("rule %s: %s %s" % (k, "ok" if v.get("ok") else "FAIL", v.get("detail", "")))
+        return 0
     result = run_checks(a.repo, Path(a.out).parent)
     result = {"pr": a.pr, "sha": a.sha, "base_sha": a.base_sha, **result}
     Path(a.out).write_bytes(canon(result))

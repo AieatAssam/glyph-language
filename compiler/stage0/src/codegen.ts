@@ -1,0 +1,546 @@
+// Code generation for the walking-skeleton programs (RFC 0014 subtask 6, stage 3, extended for the `if`,
+// `let`, function and call forms of RFC 0105 and RFC 0109). Each declaration of the program is one wasm
+// function; main is the entry, with the io effect. Int is i64 and Bool is i32 (1 for true). Generated:
+// `let` and `var` of an Int value, `put` of an Int value or text, `IDENT = EXPR`, calls as statements or
+// inside Int and Bool expressions, `if` and `wh` on a Bool expression, `ret` from any block of a
+// declaration, and declarations with Int or Bool parameters and an Int or Bool result. The module
+// is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
+// exports `_start` as the function `main`. Each function enters the call-depth counter on entry and
+// leaves it on every exit, so a call that would make the depth 10001 traps stack-exhausted (RFC 0109 TR2).
+//
+// Two entry points. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
+// each body is read from the body's tokens, which the parser has already checked.
+// generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
+//
+// Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2). `and` and `or`
+// short-circuit (E4): the right operand is generated inside a wasm if, so it runs only when the left
+// operand does not decide the result.
+// ponytail: only these forms are generated. Ceiling: a Bool name is generated only as a whole condition
+// or operand (a Bool parameter); a parenthesized Bool expression, Bool values in let, var or put, Bool
+// `==` and `!=`, and `else if` are refused. Examples
+// are Bool expressions, run at build. Each let or var of a block is a wasm local of its own, so a
+// shadowing name gets a new local, and the outer local is back in view when the block ends (RFC 0109 B3).
+// Upgrade path: the kernel's checker and code generator replace this file one production at a time,
+// with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
+// span), so the generator reads them from the block's tokens.
+import { Buffer } from 'node:buffer';
+import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
+import { Kind, type Token } from './lexer/token.ts';
+import type { Decl } from './parser/decl.ts';
+import { addTrapRuntime } from './kernel/rt-trap.ts';
+import { addArith, type ArithRuntime } from './kernel/arith.ts';
+import { addCounters } from './kernel/rt-count.ts';
+import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
+import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
+import type { Program } from './parser/parse.ts';
+
+// Where text literals are placed in memory: at or above the print runtime's reserved area.
+const DATA_START = PRINT_RESERVED_END;
+// One memory page (rt-trap sets the memory to one page).
+const MEMORY_END = 65536;
+
+// The wasm opcodes for the i64 comparisons (which leave an i32) and i32.eqz. The arithmetic operators
+// are not opcodes: they call the checked functions of kernel/arith.ts, so overflow and division by
+// zero trap with their kinds (RFC 0109 E1, E2, TR1).
+const CMP_OPS = new Map<number, number>([
+  [Kind.EQ, 0x51], [Kind.NE, 0x52], [Kind.LT, 0x53], [Kind.GT, 0x55], [Kind.LE, 0x57], [Kind.GE, 0x59],
+]);
+const I32_EQZ = 0x45;
+
+interface Segment { offset: number; bytes: Uint8Array }
+// The wasm type of a result: Int is i64, Bool is i32, and null is no result.
+type Result = 'i32' | 'i64' | null;
+// A declaration's function: its index, the wasm type of each parameter (Int is i64, Bool is i32), and its result.
+interface Fn { index: number; params: Array<'i32' | 'i64'>; result: Result }
+// State shared by every function of the program: the functions by name, the text data, the print and
+// checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number }
+// A name bound by a parameter, let or var: its wasm local, whether it is a var (assignable), and its wasm type.
+interface Binding { index: number; isVar: boolean; type: 'i32' | 'i64' }
+// The names bound by one block. The parameters are the first scope of a body, and the body's own
+// statements bind into that same scope (RFC 0109 B4).
+type Scope = Map<string, Binding>;
+// The state of one function's body while it is generated: its scopes from outermost to innermost, and
+// the number of wasm locals it has made so far (parameters first). steps is the local that counts the
+// frame's wh condition evaluations (RFC 0109 TR3), or null until the first wh makes it.
+interface Ctx { unit: Unit; code: Op; scopes: Scope[]; nlocals: number; result: Result; steps: number | null }
+
+// Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
+// outside the walking-skeleton shape.
+export function generate(tree: Program): Uint8Array {
+  const { fn } = tree;
+  if (fn.name.text !== 'main') {
+    throw new Error(`codegen: the function must be main, not ${fn.name.text}`);
+  }
+  if (fn.body === null) return wasiModule(() => new Op());
+  if (fn.body.callee.text !== 'print') {
+    throw new Error(`codegen: only print can be called, not ${fn.body.callee.text}`);
+  }
+  const value = intValue(fn.body.arg.text);
+  return wasiModule((p) => new Op().i64Const(value).call(p.printInt));
+}
+
+// Returns the bytes of a WASI command module for the declarations of one program, with the tokens
+// they were parsed from. main is the entry. Throws an Error for a program outside the shape generated.
+export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]): Uint8Array {
+  const main = decls.find((d) => d.name.text === 'main');
+  if (main === undefined) throw new Error(`codegen: the function must be main, not ${decls[0]?.name.text ?? ''}`);
+  if (main.params !== null || main.result !== null) {
+    throw new Error('codegen: main takes no parameters and has no result');
+  }
+  const m = new ModuleBuilder();
+  const rt = addTrapRuntime(m);
+  const p = addPrintRuntime(m, rt);
+  const ar = addArith(m, rt);
+  const counters = addCounters(m, rt);
+  const unit: Unit = {
+    fns: new Map(), data: [], dataEnd: DATA_START, p, ar, trap: rt.trap, enter: counters.enter, leave: counters.leave,
+  };
+  // Every function is declared before any body is emitted, so a call may name a later declaration.
+  const pending: Array<{ decl: Decl; fn: Fn }> = [];
+  for (const decl of decls) {
+    const name = decl.name.text ?? '';
+    if (unit.fns.has(name)) throw new Error(`codegen: two declarations named ${name} are not generated yet`);
+    const params = (decl.params ?? []).map((prm) => paramType(prm.type.text));
+    const result = resultOf(decl);
+    const index = m.declareFunc(params, result === null ? [] : [result]);
+    const fn: Fn = { index, params, result };
+    unit.fns.set(name, fn);
+    pending.push({ decl, fn });
+  }
+  for (const { decl, fn } of pending) {
+    const body = bodyOf(tokens, decl, fn, unit);
+    m.defineFunc(fn.index, body.code, body.locals);
+  }
+  for (const seg of unit.data) m.addData(seg.offset, seg.bytes);
+  // Each example is one Bool expression in a function of its own, with no parameters (RFC 0109 EX3).
+  const checks: Array<{ name: string; start: number; end: number }> = [];
+  for (const decl of decls) {
+    for (const ex of decl.examples) {
+      const inner = tokensWithin(tokens, ex.start, ex.end);
+      const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: 'i32', steps: null };
+      if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be one Bool expression');
+      const name = `example${checks.length}`;
+      m.exportFunc(name, m.addFunc([], ['i32'], ctx.code));
+      checks.push({ name, start: ex.start, end: ex.end });
+    }
+  }
+  m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
+  const bytes = m.toBytes();
+  runExamples(bytes, checks);
+  return bytes;
+}
+
+// The tokens after the `ex` token at byte start, up to byte end: an example's expression.
+function tokensWithin(tokens: readonly Token[], start: number, end: number): Token[] {
+  return tokens.filter(
+    (t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF && t.start > start && t.end <= end,
+  );
+}
+
+// Runs each example's function in Node's WebAssembly (RFC 0109 EX3). A false result, or a trap, is
+// E0202 at the example's `ex`. A Bool expression writes nothing, so fd_write is a stub, and proc_exit
+// marks the trap and stops the call. A loop inside a called function is bounded by its frame's step
+// budget (TR3), so an example cannot hang the build. The failure is an ExampleError, which carries the
+// span from `ex` to the end of the expression, so check.ts can write the E0202 record (RFC 0109 EX3).
+export class ExampleError extends Error {
+  readonly start: number;
+  readonly end: number;
+  constructor(start: number, end: number) {
+    super(`E0202 at byte ${start}: example is false or traps`);
+    this.name = 'ExampleError';
+    this.start = start;
+    this.end = end;
+  }
+}
+const WASI = 'wasi_snapshot_preview1';
+function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: number; end: number }[]): void {
+  if (checks.length === 0) return;
+  let trapped = false;
+  const imports = {
+    [WASI]: {
+      fd_write: () => 0,
+      proc_exit: () => {
+        trapped = true;
+        throw new Error('trap');
+      },
+    },
+  };
+  const exports = new WebAssembly.Instance(new WebAssembly.Module(bytes), imports).exports;
+  for (const check of checks) {
+    let value = 0;
+    try {
+      value = (exports[check.name] as () => number)();
+    } catch {
+      trapped = true;
+    }
+    if (trapped || value !== 1) throw new ExampleError(check.start, check.end);
+  }
+}
+
+// The wasm type of a parameter's type: Int is i64, Bool is i32 (RFC 0109 T1, T2).
+function paramType(text: string | undefined): 'i32' | 'i64' {
+  if (text === 'Int') return 'i64';
+  if (text === 'Bool') return 'i32';
+  throw new Error('codegen: only Int and Bool parameters are generated yet');
+}
+
+// The wasm result of a declaration: Int is i64, Bool is i32 (RFC 0109 T1, T2).
+function resultOf(decl: Decl): Result {
+  if (decl.result === null) return null;
+  if (decl.result.text === 'Int') return 'i64';
+  if (decl.result.text === 'Bool') return 'i32';
+  throw new Error('codegen: only an Int or Bool result is generated yet');
+}
+
+// The tokens strictly inside a declaration's block: its statements. The body span runs from `{` to `}`.
+function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
+  return tokens.filter(
+    (t) => t.kind !== Kind.NEWLINE && t.kind !== Kind.EOF &&
+      t.start > decl.body.start && t.end < decl.body.end,
+  );
+}
+
+// The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
+function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: 'i64'[] } {
+  const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], nlocals: 0, result: fn.result, steps: null };
+  // Entry adds one level to the call depth, and traps stack-exhausted past MAX_DEPTH (RFC 0109 TR2).
+  // Every exit below, a ret or the end of a body with no result, takes that level back.
+  ctx.code.call(unit.enter);
+  (decl.params ?? []).forEach((prm, i) => {
+    const name = prm.name.text ?? '';
+    if (ctx.scopes[0].has(name)) throw new Error('codegen: a second parameter of a name is not generated yet');
+    bind(ctx, name, false, fn.params[i]);
+  });
+  const returns = emit(innerTokens(tokens, decl), ctx);
+  if (fn.result !== null && !returns) throw new Error('codegen: a declaration with a result must end with ret');
+  // A result function whose last item is an if with both arms returning leaves nothing on the stack
+  // at its end, which wasm rejects. unreachable is valid there and never runs: every path has returned.
+  // A function with no result falls off its end, so it leaves the depth here.
+  if (fn.result !== null) ctx.code.unreachable();
+  else ctx.code.call(unit.leave);
+  return { code: ctx.code, locals: Array<'i64'>(ctx.nlocals - fn.params.length).fill('i64') };
+}
+
+// Binds a name in the innermost scope to a new wasm local, and returns the local's index. A second
+// binding of a name in the same scope is refused, not given a new local: the rule for it is the
+// checker's (RFC 0109 B4), and no other meaning is chosen here. A let or var is an Int; a parameter
+// has the type its declaration gives.
+function bind(ctx: Ctx, name: string, isVar: boolean, type: 'i32' | 'i64' = 'i64'): number {
+  const scope = ctx.scopes[ctx.scopes.length - 1];
+  if (scope.has(name)) throw new Error('codegen: a second let of a name is not generated yet');
+  const index = ctx.nlocals++;
+  scope.set(name, { index, isVar, type });
+  return index;
+}
+
+// The binding a name refers to: the innermost scope that binds it (RFC 0109 B3).
+function lookup(ctx: Ctx, name: string): Binding | undefined {
+  for (let s = ctx.scopes.length - 1; s >= 0; s--) {
+    const b = ctx.scopes[s].get(name);
+    if (b !== undefined) return b;
+  }
+  return undefined;
+}
+
+// Emits a nested block's statements in a scope of their own, so a name bound in it is not visible after
+// it (RFC 0109 B3, B5). Returns whether the block returns (F3).
+function block(inner: readonly Token[], ctx: Ctx): boolean {
+  ctx.scopes.push(new Map());
+  const returns = emit(inner, ctx);
+  ctx.scopes.pop();
+  return returns;
+}
+
+// Emits a block's statements into ctx, in the current scope. Returns whether the block returns (RFC 0109
+// F3): its last statement is a ret, or an if whose two arms both return.
+function emit(inner: readonly Token[], ctx: Ctx): boolean {
+  let i = 0;
+  let returns = false;
+  while (i < inner.length) {
+    const t = inner[i];
+    returns = false;
+    if (t.kind === Kind.KW_LET || t.kind === Kind.KW_VAR) {
+      const [name, eq] = [inner[i + 1], inner[i + 2]];
+      if (name?.kind !== Kind.IDENT || eq?.kind !== Kind.ASSIGN) {
+        throw new Error('codegen: only `let IDENT = EXPR` and `var IDENT = EXPR` are generated yet');
+      }
+      // The value is emitted before the name is bound, so it cannot see the new binding.
+      const end = intExpr(inner, i + 3, ctx);
+      ctx.code.localSet(bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR));
+      i = end;
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.ASSIGN) {
+      // `IDENT = EXPR` assigns a var. The value is emitted first, then stored in the var's local.
+      const b = lookup(ctx, t.text ?? '');
+      if (b === undefined || !b.isVar) throw new Error('codegen: only a var can be assigned');
+      i = intExpr(inner, i + 2, ctx);
+      ctx.code.localSet(b.index);
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
+      // A call as a statement. A result that is not used is dropped.
+      i = call(inner, i, ctx);
+      if (ctx.unit.fns.get(t.text ?? '')?.result) ctx.code.drop();
+    } else if (t.kind === Kind.KW_RET) {
+      // ret returns from the declaration, from any block that holds it (the parser made it the last item
+      // of its block). Its value, if any, is left on the stack, then the depth is left (TR2), then the
+      // function returns. leave touches no stack value, so the value stays for the return.
+      if (i + 1 === inner.length) {
+        if (ctx.result !== null) throw new Error('codegen: a declaration with a result must return a value');
+      } else {
+        if (ctx.result === null) throw new Error('codegen: a declaration with no result cannot return a value');
+        const end = ctx.result === 'i32' ? boolExpr(inner, i + 1, ctx) : intExpr(inner, i + 1, ctx);
+        if (end !== inner.length) throw new Error('codegen: ret is generated only as the last statement of a block');
+      }
+      ctx.code.call(ctx.unit.leave).return_();
+      returns = true;
+      i = inner.length;
+    } else if (t.kind === Kind.KW_PUT && inner[i + 1]?.kind === Kind.TEXT) {
+      // The text's bytes are placed in memory, and print_text writes them with a LF after.
+      const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
+      const unit = ctx.unit;
+      if (unit.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
+      unit.data.push({ offset: unit.dataEnd, bytes });
+      ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
+      unit.dataEnd += bytes.length;
+      i += 2;
+    } else if (t.kind === Kind.KW_PUT) {
+      // `put EXPR` prints an Int. The expression ends where the next statement starts.
+      const end = intExpr(inner, i + 1, ctx);
+      ctx.code.call(ctx.unit.p.printInt);
+      i = end;
+    } else if (t.kind === Kind.KW_IF) {
+      const r = ifStatement(inner, i, ctx);
+      i = r.next;
+      returns = r.returns;
+    } else if (t.kind === Kind.KW_WH) {
+      i = whileStatement(inner, i, ctx);
+    } else {
+      throw new Error('codegen: this statement is not generated yet');
+    }
+  }
+  return returns;
+}
+
+// `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
+function call(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const name = inner[at].text ?? '';
+  const fn = ctx.unit.fns.get(name);
+  if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
+  let i = at + 2;
+  let argc = 0;
+  if (inner[i]?.kind !== Kind.RPAREN) {
+    for (;;) {
+      // Each argument is the parameter's type: a Bool parameter takes a Bool expression (RFC 0109 E6).
+      i = fn.params[argc] === 'i32' ? boolExpr(inner, i, ctx) : intExpr(inner, i, ctx);
+      argc++;
+      if (inner[i]?.kind !== Kind.COMMA) break;
+      i++;
+    }
+  }
+  if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: a call needs its closing parenthesis');
+  if (argc !== fn.params.length) throw new Error(`codegen: ${name} takes ${fn.params.length} arguments, not ${argc}`);
+  ctx.code.call(fn.index);
+  return i + 1;
+}
+
+// `wh BOOL BLOCK`: a block around a loop that leaves when the condition is false (RFC 0109 E3, E4).
+function whileStatement(inner: readonly Token[], at: number, ctx: Ctx): number {
+  ctx.code.block().loop();
+  countStep(ctx);
+  const open = boolExpr(inner, at + 1, ctx);
+  if (inner[open]?.kind !== Kind.LBRACE) throw new Error('codegen: a wh needs a block');
+  const close = closeOf(inner, open);
+  ctx.code.emit(I32_EQZ).brIf(1);
+  block(inner.slice(open + 1, close), ctx);
+  ctx.code.br(0).end().end();
+  return close + 1;
+}
+
+// One evaluation of a wh condition (RFC 0109 TR3). The frame's counter is tested, and if it has reached
+// MAX_STEPS this evaluation would make it exceed the budget, so the run traps step-exhausted. Otherwise
+// the counter goes up by 1. The counter is a local of the frame, so each call starts it at 0.
+function countStep(ctx: Ctx): void {
+  if (ctx.steps === null) ctx.steps = ctx.nlocals++;
+  const steps = ctx.steps;
+  ctx.code.localGet(steps).i64Const(MAX_STEPS).i64GeS()
+    .if_().i32Const(TRAP_KINDS.indexOf('step-exhausted')).call(ctx.unit.trap).end()
+    .localGet(steps).i64Const(1).i64Add().localSet(steps);
+}
+
+// `if BOOL BLOCK [else BLOCK]`. The condition leaves an i32 that the wasm if consumes. It returns the
+// index after the statement, and whether both arms return (RFC 0109 F3): an if without else never does.
+function ifStatement(inner: readonly Token[], at: number, ctx: Ctx): { next: number; returns: boolean } {
+  const condEnd = boolExpr(inner, at + 1, ctx);
+  if (inner[condEnd]?.kind !== Kind.LBRACE) throw new Error('codegen: an if needs a block');
+  const thenClose = closeOf(inner, condEnd);
+  ctx.code.if_();
+  const thenReturns = block(inner.slice(condEnd + 1, thenClose), ctx);
+  let next = thenClose + 1;
+  let elseReturns = false;
+  let hasElse = false;
+  if (inner[next]?.kind === Kind.KW_ELSE) {
+    if (inner[next + 1]?.kind !== Kind.LBRACE) throw new Error('codegen: `else if` is not generated yet');
+    const elseClose = closeOf(inner, next + 1);
+    ctx.code.else_();
+    elseReturns = block(inner.slice(next + 2, elseClose), ctx);
+    hasElse = true;
+    next = elseClose + 1;
+  }
+  ctx.code.end();
+  return { next, returns: hasElse && thenReturns && elseReturns };
+}
+
+// A Bool expression: `or` over `and` over `not` over an atom (RFC 0109 E4). Leaves an i32, 1 for true,
+// and returns the index after it. The right operand of `or` is generated in the else arm of an if that
+// yields the left operand's truth, so it runs only when the left one does not decide the result.
+function boolExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
+  let end = boolAnd(inner, at, ctx);
+  while (inner[end]?.kind === Kind.KW_OR) {
+    ctx.code.if_('i32').i32Const(1).else_();
+    end = boolAnd(inner, end + 1, ctx);
+    ctx.code.end();
+  }
+  return end;
+}
+
+// `and`: the right operand is generated in the then arm, so it runs only when the left one is true.
+function boolAnd(inner: readonly Token[], at: number, ctx: Ctx): number {
+  let end = boolNot(inner, at, ctx);
+  while (inner[end]?.kind === Kind.KW_AND) {
+    ctx.code.if_('i32');
+    end = boolNot(inner, end + 1, ctx);
+    ctx.code.else_().i32Const(0).end();
+  }
+  return end;
+}
+
+// `not` applies to the atom after it. A comparison is not a valid operand of `not` in any valid
+// program (RFC 0109 Expressions: not binds tighter than the comparisons), so the atom is not parsed as one.
+function boolNot(inner: readonly Token[], at: number, ctx: Ctx): number {
+  if (inner[at]?.kind !== Kind.KW_NOT) return boolAtom(inner, at, ctx);
+  const end = boolNot(inner, at + 1, ctx);
+  ctx.code.emit(I32_EQZ);
+  return end;
+}
+
+// `true`, `false`, a call of a Bool function, or else a comparison of two Int expressions.
+function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const t = inner[at];
+  if (t?.kind === Kind.KW_TRUE || t?.kind === Kind.KW_FALSE) {
+    ctx.code.i32Const(t.kind === Kind.KW_TRUE ? 1 : 0);
+    return at + 1;
+  }
+  if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
+    return call(inner, at, ctx);
+  }
+  // A Bool name that is not compared is a Bool value: its local (a Bool parameter).
+  const b = t?.kind === Kind.IDENT ? lookup(ctx, t.text ?? '') : undefined;
+  if (b?.type === 'i32' && !CMP_OPS.has(inner[at + 1]?.kind ?? -1)) {
+    ctx.code.localGet(b.index);
+    return at + 1;
+  }
+  return comparison(inner, at, ctx);
+}
+
+// `INT_EXPR CMP INT_EXPR`, which leaves an i32 truth value (RFC 0109 E3). Returns the index after it.
+function comparison(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const left = intExpr(inner, at, ctx);
+  const op = CMP_OPS.get(inner[left]?.kind ?? -1);
+  if (op === undefined) {
+    throw new Error('codegen: a Bool expression that is not a comparison, a literal or a call is not generated yet');
+  }
+  const end = intExpr(inner, left + 1, ctx);
+  ctx.code.emit(op);
+  return end;
+}
+
+// An Int expression: + and - over * / % over unary minus over an INT, a let name, a call, or a
+// parenthesized expression. Each operator calls its checked function of kernel/arith.ts, so overflow and
+// division by zero trap (RFC 0109 E1, E2). The literal's range is checked alone, before the minus
+// (RFC 0104 rule 8). Leaves an i64 and returns the index after it.
+function intExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const ar = ctx.unit.ar;
+  let end = term(inner, at, ctx);
+  for (;;) {
+    const kind = inner[end]?.kind;
+    const fn = kind === Kind.PLUS ? ar.add : kind === Kind.MINUS ? ar.sub : undefined;
+    if (fn === undefined) return end;
+    end = term(inner, end + 1, ctx);
+    ctx.code.call(fn);
+  }
+}
+
+// A multiplicative expression. * traps `overflow`; / and % trap `divide-by-zero`, and / traps
+// `overflow` on MIN / -1 (RFC 0109 E2). The functions of kernel/arith.ts make those checks.
+function term(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const ar = ctx.unit.ar;
+  let end = unary(inner, at, ctx);
+  for (;;) {
+    const kind = inner[end]?.kind;
+    const fn = kind === Kind.STAR ? ar.mul : kind === Kind.SLASH ? ar.div : kind === Kind.PERCENT ? ar.rem : undefined;
+    if (fn === undefined) return end;
+    end = unary(inner, end + 1, ctx);
+    ctx.code.call(fn);
+  }
+}
+
+// Unary minus calls the checked negation, which traps `overflow` on the minimum (RFC 0109 E1).
+function unary(inner: readonly Token[], at: number, ctx: Ctx): number {
+  if (inner[at]?.kind !== Kind.MINUS) return primary(inner, at, ctx);
+  const end = unary(inner, at + 1, ctx);
+  ctx.code.call(ctx.unit.ar.neg);
+  return end;
+}
+
+function primary(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const t = inner[at];
+  if (t?.kind === Kind.INT) {
+    ctx.code.i64Const(intValue(t.text ?? ''));
+    return at + 1;
+  }
+  if (t?.kind === Kind.LPAREN) {
+    const end = intExpr(inner, at + 1, ctx);
+    if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: a parenthesis is not closed');
+    return end + 1;
+  }
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN) {
+    const fn = ctx.unit.fns.get(t.text ?? '');
+    if (fn !== undefined && fn.result !== 'i64') throw new Error('codegen: a declaration that does not return an Int is not an Int value');
+    return call(inner, at, ctx);
+  }
+  if (t?.kind === Kind.IDENT) {
+    const b = lookup(ctx, t.text ?? '');
+    if (b === undefined) throw new Error('codegen: `put IDENT` needs a let of that name, which is not generated yet');
+    if (b.type !== 'i64') throw new Error('codegen: a Bool name is not an Int value');
+    ctx.code.localGet(b.index);
+    return at + 1;
+  }
+  throw new Error('codegen: this expression is not generated yet');
+}
+
+// The index of the `}` that closes the `{` at open. The tokens are a block, whose braces balance.
+function closeOf(inner: readonly Token[], open: number): number {
+  let depth = 0;
+  for (let j = open; j < inner.length; j++) {
+    if (inner[j].kind === Kind.LBRACE) depth++;
+    else if (inner[j].kind === Kind.RBRACE && --depth === 0) return j;
+  }
+  throw new Error('codegen: a block is not closed');
+}
+
+// The lexer keeps the digits as written. A value above INT_MAX is the checker's E0500, which does
+// not exist yet, so codegen refuses it rather than wrap it.
+function intValue(text: string): bigint {
+  const value = BigInt(text);
+  if (value > INT_MAX) throw new Error('codegen: integer literal is above the Int range');
+  return value;
+}
+
+// A WASI command module whose `_start` is the function code returns, with the print and trap runtime.
+function wasiModule(code: (p: PrintRuntime) => Op): Uint8Array {
+  const m = new ModuleBuilder();
+  const rt = addTrapRuntime(m);
+  const p = addPrintRuntime(m, rt);
+  m.exportFunc('_start', m.addFunc([], [], code(p)));
+  return m.toBytes();
+}

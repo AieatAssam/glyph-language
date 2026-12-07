@@ -1,0 +1,12 @@
+--- meta
+id: kernel/cmp-ordering
+rfc: 0109
+kind: run
+--- source
+main io{if 2>1{put 1}if 2>=2{put 2}if 1<=2{put 3}if 1>=2{put 9}}
+--- expect-stdout
+1
+2
+3
+--- expect-exit
+0

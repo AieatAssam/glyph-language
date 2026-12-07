@@ -1,6 +1,6 @@
 """Deterministic merge bot. No LLM makes any decision here.
 
-Usage: python -m tools.mergebot <open|ingest|decide|merge|close|verify|bootstrap|bench|fixedpoint|cutover> [args]
+Usage: python -m tools.mergebot <open|ingest|decide|merge|close|close-pr|verify|bootstrap|bench|fixedpoint|cutover> [args]
 Root is $GLYPH_ROOT, else the current directory. Timestamps come from $GLYPH_TS or RUN_DATE.
 """
 import argparse
@@ -73,6 +73,31 @@ def owner_scan(root) -> int:
     return count
 
 
+def issue_sweep(root) -> int:
+    """Close stale and duplicate issues: keep the newest max_open_issues // 2 distinct titles.
+
+    User agents report against one compiler version and nothing closed the reports, so the backlog
+    only grew. An issue that still holds is filed again by the next use phase.
+    """
+    keep = int(R.load_rules(root).get("max_open_issues", 40)) // 2
+    issues = S.load_state(root).get("issues", {})
+    seen, closed = set(), 0
+    for n in sorted((k for k, i in issues.items() if i.get("status") == "open"), key=int, reverse=True):
+        title = re.sub(r"\W+", " ", str(issues[n].get("title")).lower()).strip()
+        if title not in seen and len(seen) < keep:
+            seen.add(title)
+            continue
+        try:
+            gh.run(["issue", "close", n, "--reason", "not planned"], cwd=root)
+        except RuntimeError as e:
+            print(f"issue sweep: {e}", file=sys.stderr)
+            continue
+        _emit(root, "issue_closed", {"issue": int(n)}, {"reason": "stale or duplicate; file again if it still holds"},
+              f"sweep:{n}")
+        closed += 1
+    return closed
+
+
 def cmd_open(root, night=False) -> dict:
     """Verify the chain and record owner changes. A cycle also records its start.
 
@@ -82,6 +107,8 @@ def cmd_open(root, night=False) -> dict:
     if not ok:
         raise SystemExit(f"audit chain broken at seq {bad}")
     out = {"owner_events": owner_scan(root)}
+    if night:
+        out["issues_swept"] = issue_sweep(root)
     if not night:
         cycle = cycle_id()
         _emit(root, "cycle_started", {}, {"cycle": cycle}, f"cycle:{cycle}")
@@ -180,7 +207,13 @@ def _front_matter_file(text: str, status: str, votes: dict) -> str:
     fm, body = {}, text
     if text.startswith("---\n") and "\n---\n" in text[4:]:
         head, body = text[4:].split("\n---\n", 1)
-        fm = yaml.safe_load(head) or {}
+        try:
+            fm = yaml.safe_load(head) or {}
+        except yaml.YAMLError:  # agent-written front matter is not always valid YAML: keep it as plain lines
+            fm = dict(ln.split(":", 1) for ln in head.splitlines() if ":" in ln)
+            fm = {k.strip(): v.strip() for k, v in fm.items()}
+        if not isinstance(fm, dict):
+            fm = {}
     fm["status"] = status
     fm["votes"] = {a: v["vote"] for a, v in sorted(votes.items())}
     return "---\n" + yaml.safe_dump(fm, sort_keys=True) + "---\n" + body
@@ -283,6 +316,18 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
     roster = RO.load_roster(root)
     st = S.load_state(root)
     stab = _stability(root)
+    # A PR's files are judged by the role of the agent that pushed its head, not its opener: a tester
+    # can open a PR that an implementer then extends, and the publisher already checked that push.
+    pushers = {(str((e.get("subject") or {}).get("pr")), e["data"]["head_sha"]): e["actor"]
+               for e in audit.load_events(root)
+               if e["type"] == "pr_updated" and (e.get("data") or {}).get("head_sha")}
+    # Each file is judged by the role of the push that last changed it: a tester who extends a PR that
+    # an implementer already wrote into would otherwise make every implementer file a refused path.
+    last_push = {}
+    for e in audit.load_events(root):
+        if e["type"] == "pr_updated" and (e.get("data") or {}).get("head_sha"):
+            for f in e["data"].get("files") or []:
+                last_push[(str((e.get("subject") or {}).get("pr")), f)] = e["actor"]
     for n in sorted(st["prs"], key=int):
         pr = st["prs"][n]
         if pr["status"] != "open":
@@ -294,15 +339,23 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
             continue
         rfc = st["rfcs"].get(pr["rfc"]) if pr.get("rfc") else None
         bench = _read_json(Path(benchdir) / f"{n}.json") if benchdir else None
+        changed = gitops.changed_files(root, check["base_sha"], check["sha"])
         ctx = {
-            "pr": {"class": pr["class"], "role": RO.role_of(roster, pr["author"]),
+            "pr": {"class": pr["class"], "role": RO.role_of(roster, pushers.get((n, pr["head_sha"]), pr["author"])),
                    "rfc_present": rfc is not None, "rfc_status": rfc["status"] if rfc else None,
-                   "rfc_accepted_super": bool(rfc and rfc.get("accepted_super")),
+                   # A founding RFC redefines the base syntax, so it may rewrite existing tests (rule 6).
+                   "rfc_accepted_super": bool(rfc and (rfc.get("accepted_super") or re.fullmatch(
+                       r"(name|lexical-syntax|kernel|diagnostic-style)(-v\d+)?", rfc.get("slug") or ""))),
                    "breaking": bool(rfc and rfc.get("breaking")),
-                   "changed_files": gitops.changed_files(root, check["base_sha"], check["sha"]),
+                   "changed_files": changed,
+                   "file_roles": {f: RO.role_of(roster, last_push[(n, f)]) for f in changed if (n, f) in last_push},
                    "head_sha": pr["head_sha"], "reviews": pr["reviews"]},
             "check_rules": {k: v.get("ok") for k, v in check.get("rules", {}).items()},
-            "tests_altered": gitops.removed_test_lines(root, check["base_sha"], check["sha"]),
+            "check_details": {k: v.get("detail", "") for k, v in check.get("rules", {}).items()},
+            "tests_altered": gitops.removed_test_lines(
+                root, check["base_sha"], check["sha"],
+                retired=[k for k, r in st["rfcs"].items() if r.get("status") == "superseded"],
+                retired_paths=R.retired_tests(root)),
             "bench": bench,
             "stability": stab,
         }
@@ -328,7 +381,9 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
                            "failures": count},
                           f"stuck:{n}:{count}")
             continue
-        return _merge_one(root, n, pr, rfc, check, rules)
+        res = _merge_one(root, n, pr, rfc, check, rules)
+        if res is not None:
+            return res
     # Nothing merged: still publish the check_run and gate_blocked events (review planning reads them).
     sha = gitops.commit_all(root, "Audit: gate\n\nBot: mergebot", paths=["audit"])
     if sha:
@@ -337,6 +392,7 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
 
 
 UNTICKED = re.compile(r"^\s*- \[ \]", re.M)
+PLAN_FILE_RE = re.compile(r"rfcs/(\d{4})\.plan\.md")
 
 
 def _plan_open(root, rfc, sha) -> bool:
@@ -351,14 +407,34 @@ def _merge_one(root, n, pr, rfc, check, rules) -> dict:
     current = vpath.read_text(encoding="utf-8").strip() if vpath.exists() else "0.0.0"
     files = gitops.changed_files(root, check["base_sha"], sha_head)
     plan_only = bool(files) and all(R.PLAN_RE.fullmatch(f) for f in files)
-    gitops.git(root, "merge", "--squash", sha_head)
+    # A founding branch re-adds plan files that plan PRs merged after it was cut. The branch's copy is
+    # the one with the ticks, so plan-only conflicts go to the branch. Any other conflict stops the merge.
+    probe = gitops.git(root, "merge-tree", "--write-tree", "--name-only", "HEAD", sha_head, check=False)
+    clash = [f for f in probe.split("\n\n")[0].splitlines()[1:] if f]
+    if any(not PLAN_FILE_RE.fullmatch(f) for f in clash):
+        # A conflict is a gate block, not a crash: a raise kills the merge job, so no other PR merges
+        # either. The next publisher update merges the base into the branch and clears it.
+        # ponytail: a stale branch is only retried when its agent pushes again, no auto-rebase.
+        _emit(root, "gate_blocked", {"pr": int(n)},
+              {"pr": int(n), "rule": 0, "reason": f"conflicts with base in {clash[:5]}", "subtask": None},
+              f"blocked:{n}:{sha_head}:conflict")
+        return None
+    gitops.git(root, "merge", "--squash", *(["-X", "theirs"] if clash else []), sha_head)
     # Implemented once a non-plan PR lands with every subtask of the plan ticked.
     plan = Path(root) / "rfcs" / f"{pr.get('rfc')}.plan.md"
     rfc_implemented = (bool(pr.get("rfc")) and not plan_only and plan.exists()
                        and not UNTICKED.search(plan.read_text(encoding="utf-8")))
+    # Several founding RFCs share one PR: every plan it touches that is fully ticked is implemented too.
+    touched = {m.group(1) for f in files if (m := PLAN_FILE_RE.fullmatch(f))}
+    if pr.get("rfc"):
+        touched.add(str(pr["rfc"]))
+    rfcs_implemented = [] if plan_only else sorted(
+        k for k in touched if (Path(root) / "rfcs" / f"{k}.plan.md").exists()
+        and not UNTICKED.search((Path(root) / "rfcs" / f"{k}.plan.md").read_text(encoding="utf-8")))
     new_version = current
     if not plan_only:  # a plan changes no language artefact
-        new_version = _bump(current, rfc_implemented and pr["class"] in ("language", "stdlib"))
+        new_version = _bump(current, (rfc_implemented or bool(rfcs_implemented))
+                            and pr["class"] in ("language", "stdlib"))
         vpath.parent.mkdir(parents=True, exist_ok=True)
         vpath.write_text(new_version + "\n", encoding="utf-8")
     trailers = ["Bot: mergebot", "Gate: rules 1-14 pass", f"PR: {n}", f"Check-Sha: {sha_head}"]
@@ -377,7 +453,8 @@ def _merge_one(root, n, pr, rfc, check, rules) -> dict:
     merge_sha = gitops.git(root, "rev-parse", "HEAD").strip()
     _emit(root, "merged", {"pr": int(n)},
           {"sha": merge_sha, "class": pr["class"], "spec_after": new_version,
-           "rfc_implemented": rfc_implemented, "breaking": bool(rfc and rfc.get("breaking"))},
+           "rfc_implemented": rfc_implemented, "rfcs_implemented": rfcs_implemented,
+           "breaking": bool(rfc and rfc.get("breaking"))},
           f"merged:{n}:{merge_sha}")
     gitops.commit_all(root, "Audit: merged PR\n\nBot: mergebot", paths=["audit"])
     gitops.remote_sync(root)
@@ -387,6 +464,20 @@ def _merge_one(root, n, pr, rfc, check, rules) -> dict:
 
 
 # ---- close: daily digest, transcripts to orphan branch, tag ------------------
+
+def close_pr(root, n: int, reason: str) -> dict:
+    """Close an agent PR on GitHub and record pr_closed. A repeat call for the same PR does nothing."""
+    ok, bad = audit.verify_chain(root)
+    if not ok:
+        raise SystemExit(f"audit chain broken at seq {bad}")
+    if any(e.get("idem") == f"close:{n}" for e in audit.load_events(root)):
+        return {"pr": n, "closed": False}
+    gh.pr_close(int(n), reason, cwd=root)
+    _emit(root, "pr_closed", {"pr": int(n)}, {"reason": reason}, f"close:{n}")
+    gitops.commit_all(root, f"Audit: close PR {n}\n\nBot: mergebot", paths=["audit"])
+    gitops.remote_sync(root)
+    return {"pr": n, "closed": True}
+
 
 def cmd_close(root) -> dict:
     ok, bad = audit.verify_chain(root)
@@ -518,8 +609,8 @@ def _bench_nightly(root, res: Path, heldout) -> dict:
     if heldout and totals is None:
         raise SystemExit(f"held-out totals not readable: {heldout}")
     out = Path(root) / "audit" / "bench" / day
-    if (out / "findings.md").exists():
-        raise SystemExit(f"{day} already recorded")
+    if (out / "findings.md").exists():  # a later run the same day: nothing to add, not a failure
+        return {"scope": "nightly", "day": day, "skipped": "already recorded"}
     out.mkdir(parents=True, exist_ok=True)
     shutil.copytree(res, out / "dev", dirs_exist_ok=True)
     (out / "dev.json").write_text(json.dumps(dev, sort_keys=True, indent=1) + "\n", encoding="utf-8")
@@ -626,6 +717,9 @@ def main(argv=None) -> int:
     mg.add_argument("checkdir")
     mg.add_argument("benchdir", nargs="?")
     sub.add_parser("close")
+    cp = sub.add_parser("close-pr")
+    cp.add_argument("pr", type=int)
+    cp.add_argument("--reason", required=True)
     sub.add_parser("verify")
     bs = sub.add_parser("bootstrap")
     bs.add_argument("wasm")
@@ -651,6 +745,8 @@ def main(argv=None) -> int:
         out = cmd_merge(root, a.checkdir, a.benchdir)
     elif a.cmd == "close":
         out = cmd_close(root)
+    elif a.cmd == "close-pr":
+        out = close_pr(root, a.pr, a.reason)
     elif a.cmd == "bench":
         out = cmd_bench(root, a.resultsdir, a.scope, a.heldout)
     elif a.cmd == "fixedpoint":

@@ -51,6 +51,27 @@ if [ "$role" = user ]; then
 fi
 mkdir -p "$scratch/repo"
 rsync -a "${excludes[@]}" "$root/" "$scratch/repo/"
+# A subtask on an existing PR works on that PR's tree, not the base: overlay the branch's files.
+branch="$(python3 -c 'import json,re,sys; m=re.search(r"<!-- assignment (.*?) -->", open(sys.argv[1]).read()); print(json.loads(m.group(1)).get("branch","") if m else "")' "$assignment")"
+if [[ "$branch" =~ ^agent/[A-Za-z0-9._/-]+$ ]] && git -C "$root" fetch -q origin "$branch" 2>/dev/null; then
+  git -C "$root" archive FETCH_HEAD | tar -x -C "$scratch/repo" --exclude=audit --exclude=.work --exclude=bench/heldout.tar.age
+  # An archive only adds files, so a file the branch deleted would stay here from the base copy (run 46651087786:
+  # PR 586 deleted kernel/print-one.test, the implementer's copy still had it, so its gate showed rule 10 green
+  # while the real gate was red, and it did nothing for five cycles). Protected paths are restored just below.
+  mb="$(git -C "$root" merge-base HEAD FETCH_HEAD 2>/dev/null || true)"
+  if [ -n "$mb" ]; then
+    git -C "$root" diff --no-renames --name-only -z --diff-filter=D "$mb" FETCH_HEAD -- . ':!audit' \
+      | (cd "$scratch/repo" && xargs -0 rm -f --)
+  fi
+  # Protected paths are never an agent's to change, so the base's copy wins over the branch's. A branch cut from
+  # an old base otherwise brings back stale tooling (run 46269505428: PR 586's branch, 828 commits behind, carried
+  # the conformance runner that appended an LF, so implementers saw failures the gate does not have and did nothing).
+  (cd "$root" && python3 -c 'from tools.publisher import PROTECTED; print("\n".join(PROTECTED))') | while IFS= read -r p; do
+    [[ "$p" == audit/ || ! -e "$root/$p" ]] && continue
+    if [[ "$p" == */ ]]; then rsync -aI --delete --exclude=/heldout.tar.age "$root/$p" "$scratch/repo/$p"
+    else cp -p "$root/$p" "$scratch/repo/$p"; fi
+  done
+fi
 mkdir -p "$scratch/repo/out"
 
 # Prompt, in contract order: constitution, base, role, persona, memory, assignment.
@@ -89,7 +110,9 @@ else
   out_src="$scratch/repo/out"
   budget="$(grep -m1 'max_budget_usd' "$root/governance/RULES.md" | awk '{print $2}')"
   budget="${budget:-2.0}"
-  # Auto-compact at about 300k tokens: cheaper, and it keeps sessions out of the long-context zone.
+  # Auto-compact early: cheaper, and it keeps sessions out of the long-context zone.
+  # 200k tokens for Haiku, 300k for every other model (Opus). AGENT_COMPACT_WINDOW overrides both.
+  case "$model" in *haiku*) compact=200000 ;; *) compact=300000 ;; esac
   # The agent's only shell command is sbx, which runs in the no-network glyph-sandbox container.
   # Claude Code's own Bash sandbox cannot start on GitHub-hosted runners (nested user namespaces),
   # so it is off. The web tools are disallowed.
@@ -98,11 +121,11 @@ else
   [ -n "$effort" ] && effort_flag=(--effort "$effort")
   (cd "$scratch/repo" && run_limited "$secs" env -u GH_TOKEN -u GITHUB_TOKEN -u HELDOUT_KEY \
      SBX_REPO="$scratch/repo" PATH="$root/tools/agent-bin:$PATH" \
-     CLAUDE_CODE_AUTO_COMPACT_WINDOW="${AGENT_COMPACT_WINDOW:-300000}" \
+     CLAUDE_CODE_AUTO_COMPACT_WINDOW="${AGENT_COMPACT_WINDOW:-$compact}" \
      claude -p --model "$model" "${effort_flag[@]}" \
      --output-format stream-json --verbose --no-session-persistence \
      --permission-mode acceptEdits \
-     --allowedTools Read Write Edit Glob Grep "Bash(sbx bin/glyphc:*)" "Bash(sbx node --test:*)" "Bash(sbx python3 -m tools.check.run:*)" "Bash(sbx python3 -m tools.check_actions:*)" \
+     --allowedTools Read Write Edit Glob Grep "Bash(sbx bin/glyphc:*)" "Bash(sbx node --test:*)" "Bash(sbx python3 -m tools.check.run:*)" "Bash(sbx python3 -m tools.check_actions:*)" "Bash(sbx python3 -m tools.check.tokens:*)" "Bash(sbx wc -c:*)" \
      --disallowedTools WebFetch WebSearch \
      --max-budget-usd "$budget" \
      --settings "$sandbox" \
@@ -112,10 +135,10 @@ fi
 # Copy what the agent produced. The runner owns session.json; the agent never writes it.
 if [ -d "$out_src" ]; then cp -R "$out_src"/. "$outdir"/; fi
 
-python3 - "$outdir" "$agent" "$session" "$phase" "$rc" "$started" "$root" <<'PY'
-import json, sys
+python3 - "$outdir" "$agent" "$session" "$phase" "$rc" "$started" "$root" "$assignment" <<'PY'
+import json, re, sys
 from pathlib import Path
-outdir, agent, session, phase, rc, started, root = sys.argv[1:]
+outdir, agent, session, phase, rc, started, root, assignment = sys.argv[1:]
 out = Path(outdir)
 rc = int(rc)
 outcome = "timeout" if rc in (124, 142) else ("ok" if rc == 0 else "failed")
@@ -137,6 +160,10 @@ if outcome == "ok":
         (out / "stderr.log").open("a", encoding="utf-8").write(f"actions.json invalid: {exc}\n")
 doc = {"agent": agent, "session": session, "phase": phase, "outcome": outcome, "usage": usage,
        "started": started, "ended": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+# The assignment header says what the session was for; the publisher reads kind, rfc, subtask and pr from here.
+m = re.search(r"<!-- assignment (.*?) -->", Path(assignment).read_text(encoding="utf-8"))
+head = json.loads(m.group(1)) if m else {}
+doc.update({k: head[k] for k in ("kind", "rfc", "subtask", "pr") if k in head})
 (out / "session.json").write_text(json.dumps(doc, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 PY
 

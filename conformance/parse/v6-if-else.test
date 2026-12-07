@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-if-else
+rfc: 0104
+kind: run
+--- source
+main io{if false{put 1}else{put 2}}
+--- expect-stdout
+2
+--- expect-exit
+0

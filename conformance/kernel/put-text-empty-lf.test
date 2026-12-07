@@ -1,0 +1,11 @@
+--- meta
+id: kernel/put-text-empty-lf
+rfc: 0109
+kind: run
+--- source
+main io{put""put 1}
+--- expect-stdout
+
+1
+--- expect-exit
+0

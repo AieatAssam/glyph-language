@@ -1,0 +1,11 @@
+--- meta
+id: kernel/print-int-max-lf
+rfc: 0109
+kind: run
+--- source
+main io{put 9223372036854775807 put-9223372036854775807-1}
+--- expect-stdout
+9223372036854775807
+-9223372036854775808
+--- expect-exit
+0

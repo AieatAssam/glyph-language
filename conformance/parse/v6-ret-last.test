@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-ret-last
+rfc: 0104
+kind: run
+--- source
+f(n Int)Int{ret n+1}main io{put f(1)}
+--- expect-stdout
+2
+--- expect-exit
+0

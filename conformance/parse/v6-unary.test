@@ -1,0 +1,10 @@
+--- meta
+id: parse/v6-unary
+rfc: 0104
+kind: run
+--- source
+main io{put-((4))}
+--- expect-stdout
+-4
+--- expect-exit
+0

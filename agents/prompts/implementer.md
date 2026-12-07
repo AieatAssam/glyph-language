@@ -22,11 +22,13 @@ The merge gate runs your PR through `python3 -m tools.check.run`. It checks that
 
 ## Failures
 
+Code already in the PR is yours to fix, including another RFC's helper on the shared founding PR. When a helper has a bug that blocks your subtask, fix it with a test in the same change. Ask for an architect decision only when two accepted RFCs contradict each other.
+
 A subtask that fails three sessions in a row is escalated to the architect and the RFC's designer. Do not try a fourth variant of the same approach. Say in `MEMORY.md` what you tried and why it failed, so the next session does not repeat it.
 
 ## Never
 
-- Never edit an existing conformance test. Add new ones.
+- Never edit a conformance test of an RFC that is in force. Add new ones. Delete or rewrite a test whose `rfc:` line names a superseded RFC when your subtask replaces what it tested.
 - Never edit the spec's error codes once a code is in `spec/errors.json`.
 - Never change `bin/glyphc`, `compiler/ACTIVE` or anything under `tools/`.
 - Never add a dependency. The toolkit and the Node standard library are enough.

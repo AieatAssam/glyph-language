@@ -51,7 +51,7 @@ ALLOWED = {
     "reviewer": {"review", "comment"},
     "user": {"open_issue", "comment", "vote", "open_pr"},
     "scribe": {"digest", "comment", "open_pr"},
-    "architect": {"comment", "open_issue", "open_pr"},
+    "architect": {"comment", "open_issue", "close_issue", "open_pr", "update_pr"},
     "architect-weekly": {"open_rfc", "revise_rfc", "comment", "open_issue", "open_pr", "update_pr"},
 }
 
@@ -79,7 +79,7 @@ WRITE = {
     "tester": {"open_pr": [CONF], "update_pr": [CONF]},
     "user": {"open_pr": [EXAMPLES]},  # open_pr is class docs only, checked in _h_open_pr
     "scribe": {"open_pr": [CHANGELOG]},
-    "architect": {"open_pr": [ARCH]},
+    "architect": {"open_pr": [ARCH], "update_pr": [ARCH]},
     "architect-weekly": {"open_rfc": [RFC], "revise_rfc": [RFC],
                          "open_pr": IMPL + [ARCH], "update_pr": IMPL + [ARCH]},
 }
@@ -88,6 +88,9 @@ SCHEMA_DIR = HERE / "schemas"
 TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T")
 _VALIDATORS: dict = {}
 ITEM_JQ = '.[] | {number, body: (.body // ""), head: (.head.ref // "")} | tojson'
+
+
+HARNESS_FILES = {"transcript.jsonl", "stderr.log", "session.json"}  # written by run_agent.sh
 
 
 class PublishError(Exception):
@@ -329,13 +332,16 @@ class Publisher:
             raise PublishError(f"git {args[0]} failed: {res.stderr.decode(errors='replace').strip()[:300]}")
         return res.stdout.decode().strip()
 
-    def _base_bytes(self, path: str) -> bytes:
-        """The file as it is on the base branch; b"" when the base has no such file."""
-        if self.git_real:
-            self._git(["fetch", "--quiet", "origin", f"refs/heads/{self.base}"])
+    def _base_bytes(self, path: str, branch: str | None = None) -> bytes:
+        """The file as it is on `branch` (default: the base branch); b"" when it has no such file."""
+        branch = branch or self.base
+        # A live run checks out only the base: an agent/* branch exists only on origin, so fetch it.
+        # Reading the bare name there failed, every file counted as new, and updates hit the line cap.
+        if self.git_real or not self.dry:
+            self._git(["fetch", "--quiet", "origin", f"refs/heads/{branch}"])
             ref = "FETCH_HEAD"
         else:
-            ref = self.base
+            ref = branch
         res = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=self.root, capture_output=True)
         return res.stdout if res.returncode == 0 else b""
 
@@ -358,6 +364,49 @@ class Publisher:
         try:
             self._git(["fetch", "--quiet", "origin", f"refs/heads/{base_branch}"])
             parent = self._git(["rev-parse", "FETCH_HEAD"])
+            who = dict(gitops.git_env(), GIT_AUTHOR_NAME=agent,
+                       GIT_AUTHOR_EMAIL=f"{agent}@agents.glyph-language.invalid",
+                       GIT_COMMITTER_NAME="glyph-publisher",
+                       GIT_COMMITTER_EMAIL="glyph-publisher@users.noreply.github.com")
+            if base_branch == branch:
+                # An update first merges what the base gained since, because the agent worked on the base:
+                # else a stale branch misses files its new code uses.
+                if self._git(["rev-parse", "--is-shallow-repository"]) == "true":
+                    # The publish job's depth-1 checkout has no merge base: merge-tree failed ("unrelated
+                    # histories"), the failure went unseen, and PR 605's updates never merged main.
+                    self._git(["fetch", "--quiet", "--unshallow", "origin"])
+                self._git(["fetch", "--quiet", "origin", f"refs/heads/{self.base}"])
+                base_tip = self._git(["rev-parse", "FETCH_HEAD"])
+                res = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", parent, base_tip],
+                                     cwd=self.root, env=gitops.git_env(), capture_output=True)
+                if res.returncode > 1:
+                    raise PublishError(f"git merge-tree failed: {res.stderr.decode(errors='replace').strip()[:300]}")
+                clash = res.stdout.decode().split("\n\n")[0].splitlines()[1:]
+                if clash and all(PLAN.fullmatch(f) for f in clash):
+                    # Plan files that the base merged after the branch was cut: the branch's copy keeps its ticks.
+                    res = subprocess.run(["git", "merge-tree", "--write-tree", "-X", "ours", parent, base_tip],
+                                         cwd=self.root, env=gitops.git_env(), capture_output=True)
+                elif clash:
+                    # Other clashes: keeping the old parent left PR 605 stale for good (its code imported files only
+                    # main had; rule 4 failed every run). Clashing hunks take the base's side, files that still clash
+                    # (modify/delete) take the base's whole file, plan files keep the branch's copy.
+                    res = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "-X", "theirs",
+                                          "-X", "no-renames", parent, base_tip],
+                                         cwd=self.root, env=gitops.git_env(), capture_output=True)
+                    out = res.stdout.decode().split("\n\n")[0].splitlines()
+                    self._git(["read-tree", out[0]], env=env)
+                    for f in set(out[1:]) | {f for f in clash if PLAN.fullmatch(f)}:
+                        ent = self._git(["ls-tree", parent if PLAN.fullmatch(f) else base_tip, "--", f])
+                        if ent:
+                            mode, _, blob = ent.split("\t")[0].split()
+                            self._git(["update-index", "--add", "--cacheinfo", f"{mode},{blob},{f}"], env=env)
+                        else:
+                            self._git(["update-index", "--force-remove", f], env=env)
+                    res = subprocess.CompletedProcess(res.args, 0, self._git(["write-tree"], env=env).encode())
+                merged = res.stdout.decode().split("\n")[0].strip()
+                if res.returncode == 0 and merged != self._git(["rev-parse", f"{parent}^{{tree}}"]):
+                    parent = self._git(["commit-tree", merged, "-p", parent, "-p", base_tip,
+                                        "-m", f"Merge {self.base} into {branch}"], env=who)
             self._git(["read-tree", parent], env=env)
             for path, data in changes:
                 if data is None:
@@ -366,10 +415,6 @@ class Publisher:
                     blob = self._git(["hash-object", "-w", "--stdin"], env=env, stdin=data)
                     self._git(["update-index", "--add", "--cacheinfo", f"100644,{blob},{path}"], env=env)
             tree = self._git(["write-tree"], env=env)
-            who = dict(gitops.git_env(), GIT_AUTHOR_NAME=agent,
-                       GIT_AUTHOR_EMAIL=f"{agent}@agents.glyph-language.invalid",
-                       GIT_COMMITTER_NAME="glyph-publisher",
-                       GIT_COMMITTER_EMAIL="glyph-publisher@users.noreply.github.com")
             sha = self._git(["commit-tree", tree, "-p", parent, "-m", message], env=who)
             # A new PR starts from base. A same-named branch left by a merged or closed PR is dead
             # (callers only create when no open PR uses it), so replace it; updates fast-forward.
@@ -438,16 +483,18 @@ class Publisher:
                 if bad:
                     raise PublishError(f"{p}: {bad}")
 
-    def _items(self, ses: Session, action: str, files, delete) -> list:
+    def _items(self, ses: Session, action: str, files, delete, against: str | None = None) -> list:
+        """`against`: the branch the changed-line cap is measured from. An update is one subtask on top of
+        its PR branch, so it is measured from that branch, not from the base the whole PR started at."""
         items = [(validate_repo_path(p), self._src(ses, p)) for p in files]
         items += [(validate_repo_path(p), None) for p in delete]
         if not items:
             raise PublishError("no files to change")
         self._check_write(ses, action, items)
-        total = sum(changed_lines(self._base_bytes(p), d or b"") for p, d in items)
+        total = sum(changed_lines(self._base_bytes(p, against), d or b"") for p, d in items)
         limit = self.rules["subtask_max_changed_lines"]
         if total > limit:
-            raise PublishError(f"{total} changed lines against {self.base}, over the {limit} limit")
+            raise PublishError(f"{total} changed lines against {against or self.base}, over the {limit} limit")
         return items
 
     # ----- action handlers -----------------------------------------------
@@ -596,7 +643,7 @@ class Publisher:
         head = self._gh(["pr", "view", str(pr), "--json", "headRefName", "--jq", ".headRefName"])
         if not head.startswith("agent/"):
             raise PublishError(f"PR {pr} head {head} is not an agent/* branch")
-        items = self._items(ses, "update_pr", a["files"], a.get("delete", []))
+        items = self._items(ses, "update_pr", a["files"], a.get("delete", []), against=head)
         return self._update_branch(ses, i, pr, head, items, a, body=a.get("body"))
 
     def _h_review(self, ses, i, a):
@@ -609,21 +656,26 @@ class Publisher:
             self._gh(["pr", "review", str(pr), "--comment", "--body-file", "-"],
                      stdin=self._text(ses, key, f"**Verdict: {verdict}**\n\n{a['body']}"))
         sha = self._gh(["pr", "view", str(pr), "--json", "headRefOid", "--jq", ".headRefOid"])
-        self._event(ses, i, "review_posted", {"pr": pr}, {"verdict": a["verdict"], "sha": sha})
+        self._event(ses, i, "review_posted", {"pr": pr}, {"verdict": a["verdict"], "sha": sha, "body": str(a.get("body") or "")[:1500]})
         return {"pr": pr, "verdict": a["verdict"]}
 
     def _h_open_issue(self, ses, i, a):
         key = self._key(ses, i)
         prev = self._find(key, self._issues_ep())
+        norm = lambda t: re.sub(r"\W+", " ", str(t).lower()).strip()
+        same = [x["number"] for x in ((self.state or {}).get("issues") or {}).values()
+                if x.get("status") == "open" and norm(x.get("title")) == norm(a["title"])]
         if prev:
             n = prev["number"]
+        elif same:
+            return {"issue": min(same), "duplicate": True}  # same title already open: file nothing
         else:
             args = ["issue", "create", "--title", a["title"], "--body-file", "-"]
             for lab in a["labels"]:
                 args += ["--label", lab]
             n = pr_number(self._gh(args, stdin=self._text(ses, key, a["body"])))
         self._event(ses, i, "issue_opened", {"issue": n},
-                    {"title": a["title"], "author": ses.agent, "labels": a["labels"]})
+                    {"title": a["title"], "author": ses.agent, "labels": a["labels"], "body": a["body"][:4000]})
         return {"issue": n}
 
     def _h_close_issue(self, ses, i, a):
@@ -653,7 +705,7 @@ class Publisher:
                 rel = p.relative_to(sdir).as_posix()
                 if p.is_symlink():
                     raise PublishError(f"symlink in output: {rel}")
-                if name in files:
+                if name in files and rel not in HARNESS_FILES:  # the cap is on what the agent wrote
                     total += p.stat().st_size
         if total > self.rules["max_out_bytes"]:
             raise PublishError(f"output is {total} bytes, over the {self.rules['max_out_bytes']} limit")
@@ -666,7 +718,9 @@ class Publisher:
                     if is_protected(rel):
                         raise PublishError(f"output touches protected path {rel}")
 
-    def _run(self, ses: Session, meta: dict):
+    def _run(self, ses: Session, meta: dict) -> bool:
+        """Apply the session's actions. True when at least one open_pr/update_pr added files."""
+        changed = False
         if meta.get("outcome") != "ok":
             raise PublishError(f"session outcome is {meta.get('outcome')}, no actions applied")
         self._tree_check(ses.sdir)
@@ -714,6 +768,21 @@ class Publisher:
                 continue
             self.published.append({"agent": ses.agent, "session": ses.session, "action": t,
                                    "index": i, "result": res})
+            if t in ("open_pr", "update_pr") and a.get("files"):
+                changed = True
+        return changed
+
+    def _noop(self, ses: Session, meta: dict):
+        """A subtask session that changed no files counts toward escalation (subtask_noop)."""
+        rfc = meta.get("rfc")
+        if meta.get("kind") != "subtask" or not isinstance(rfc, str) or not re.fullmatch(r"[0-9]{4}", rfc):
+            return
+        if not isinstance(ses.session, str) or not ses.session or not TS_RE.match(ses.ts or ""):
+            return  # the event would be unusable in the audit log
+        self._event(ses, "noop", "subtask_noop", {"rfc": rfc},
+                    {"rfc": rfc, "subtask": meta.get("subtask"), "pr": meta.get("pr"),
+                     # why nothing landed: the next brief quotes these so the agent can fix them
+                     "refused": [str(r["reason"])[:300] for r in self.refused if r.get("session") == ses.session][:3]})
 
     def process_session(self, sdir) -> None:
         sdir = Path(sdir)
@@ -733,16 +802,19 @@ class Publisher:
             self._copy_artifacts(sdir, f"unknown-{sdir.name}")
             return
         ses = Session(sdir, agent, session, self.roster[agent]["role"], ts or "")
+        changed = False
         try:
             if not isinstance(ts, str) or not TS_RE.match(ts):
                 raise PublishError("session.json has no usable timestamp")
             if not isinstance(session, str) or not session:
                 raise PublishError("session.json has no session id")
-            self._run(ses, meta)
+            changed = self._run(ses, meta)
         except PublishError as e:
             self._refuse(agent, session, None, None, str(e))
         except Exception as e:  # never let one session abort the batch
             self._refuse(agent, session, None, None, f"internal error: {type(e).__name__}: {e}")
+        if not changed:
+            self._noop(ses, meta)
         self._copy_artifacts(sdir, agent)
 
     def _copy_artifacts(self, sdir: Path, agent: str):

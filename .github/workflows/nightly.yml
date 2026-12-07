@@ -1,13 +1,19 @@
 name: nightly
 
 # The nightly run. Order: open (merge bot), architect, cycles 1 to 6 (each guarded by
-# cycles_per_night from RULES.md, capped at 6), then bench-nightly, scribe, close, release, site.
+# cycles_per_night from RULES.md, capped at 6), then bench-nightly, scribe, close, release. site.yml deploys
+# the site after the run, in a run of its own: deploy-pages cannot find its artifact among
+# the >100 session artifacts a nightly run uploads.
 # Secrets reach cycle.yml and below only through `secrets: inherit`. Every call job sets the
 # permission ceiling for its callee. Nothing here sets `environment` on a call job.
 
 on:
   schedule:
     - cron: "17 3 * * *"
+    # Fast runs: every hour until main holds fast_until_conformance_tests (RULES.md) conformance
+    # tests (setup then skips them).
+    # A run takes about 50 minutes and the concurrency group queues at most one more.
+    - cron: "17 0-2,4-23 * * *"
   workflow_dispatch:
     inputs:
       base_branch:
@@ -48,6 +54,7 @@ jobs:
       agent_mode: ${{ steps.vars.outputs.agent_mode }}
       nightly_bench: ${{ steps.vars.outputs.nightly_bench }}
       fixed_point: ${{ steps.vars.outputs.fixed_point }}
+      skip: ${{ steps.vars.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,9 +67,10 @@ jobs:
           CYCLES_IN: ${{ inputs.cycles }}
           BASE_IN: ${{ inputs.base_branch || 'main' }}
           MODE_IN: ${{ inputs.agent_mode || 'live' }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           python3 - <<'PY'
-          import datetime, os, pathlib, re, yaml
+          import datetime, json, os, pathlib, re, yaml
           text = pathlib.Path("governance/RULES.md").read_text(encoding="utf-8")
           block = re.search(r"^```yaml rules\n(.*?)^```", text, re.S | re.M).group(1)
           rules = yaml.safe_load(block)
@@ -73,9 +81,30 @@ jobs:
           run_date = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
           bench_on = "true" if rules.get("gates", {}).get("bench") else "false"
           card_ok = os.path.exists("spec/card.md") and os.path.exists("bin/glyphc")
-          nightly_bench = "true" if rules.get("gates", {}).get("bench") or card_ok else "false"
+          # Ungated tracking bench: once a day only, not on every fast run.
+          # A dispatch with cycles=0 is a bench-only run.
+          # GitHub delays and drops scheduled runs, and the 03:17 one often never fires. So the first
+          # scheduled run of a UTC day that finds no audit event dated today is the daily run too.
+          try:
+              with open("audit/events.jsonl", "rb") as f:
+                  f.seek(0, 2)
+                  f.seek(max(0, f.tell() - 262144))
+                  last = f.read().decode("utf-8", "ignore").rstrip().rsplit("\n", 1)[-1]
+              idle_today = json.loads(last)["ts"][:10] != run_date
+          except (OSError, ValueError, KeyError):
+              idle_today = False
+          sched = os.environ.get("SCHEDULE", "")
+          daily = sched == "17 3 * * *" or (sched != "" and idle_today) or os.environ["CYCLES_IN"].strip() == "0"
+          nightly_bench = "true" if rules.get("gates", {}).get("bench") or (card_ok and daily) else "false"
           fixed_point = "true" if rules.get("gates", {}).get("fixed_point") else "false"
+          # A fast run (any schedule but the 03:17 one, or the first of the day) does nothing once the implementation is far enough
+          # along: the conformance suite on this branch has reached the owner's target.
+          skip = "false"
+          if sched not in ("", "17 3 * * *") and not idle_today:
+              have = len(list(pathlib.Path("conformance").rglob("*.test")))
+              skip = "true" if have >= int(rules.get("fast_until_conformance_tests", 0)) else "false"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"skip={skip}\n")
               out.write(f"run_date={run_date}\n")
               out.write(f"cycles={cycles}\n")
               out.write(f"bench_on={bench_on}\n")
@@ -87,10 +116,12 @@ jobs:
 
   open:
     needs: setup
+    if: needs.setup.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       BASE_BRANCH: ${{ needs.setup.outputs.base_branch }}
@@ -226,7 +257,7 @@ jobs:
 
   bench-nightly:
     needs: [setup, cycle-1, cycle-2, cycle-3, cycle-4, cycle-5, cycle-6]
-    if: always() && needs.setup.outputs.nightly_bench == 'true'
+    if: always() && needs.setup.outputs.nightly_bench == 'true' && needs.setup.outputs.skip != 'true'
     uses: ./.github/workflows/bench.yml
     permissions:
       contents: write
@@ -302,7 +333,7 @@ jobs:
 
   close:
     needs: [setup, scribe]
-    if: always() && needs.setup.result == 'success'
+    if: always() && needs.setup.result == 'success' && needs.setup.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -340,34 +371,3 @@ jobs:
       base_branch: ${{ needs.setup.outputs.base_branch }}
       run_date: ${{ needs.setup.outputs.run_date }}
     secrets: inherit
-
-  site:
-    needs: [setup, close]
-    if: always() && needs.setup.outputs.base_branch == 'main' && needs.close.result != 'skipped'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.setup.outputs.base_branch }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup-tools
-      - name: Build site data
-        run: python site/build_data.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site/public
-      - name: Deploy to Pages
-        id: deploy
-        uses: actions/deploy-pages@v4

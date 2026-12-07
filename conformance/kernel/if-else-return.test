@@ -1,0 +1,11 @@
+--- meta
+id: kernel/if-else-return
+rfc: 0109
+kind: run
+--- source
+f(n Int)Int{if n==0{ret 1}else{ret 2}}main io{put f(0)put f(1)}
+--- expect-stdout
+1
+2
+--- expect-exit
+0
