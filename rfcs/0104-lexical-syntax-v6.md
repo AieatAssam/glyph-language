@@ -213,9 +213,7 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-lf` | `main io{put"a` LF `b"}` (LF is raw inside the text) | `a` LF `b` | raw LF is content (rule 9) |
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
-| `v6-fmt-canon` | `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}` | `55` | canonical layout compiles and runs; `fail` on the recursive caller |
-
-`v6-fmt-canon` is a run test, not a formatter test. Canonical layout is checked by the `v6-fmt-*` compile-error tests below, each of which gives the exact canonical replacement for one non-canonical gap. This RFC defines no formatter.
+| `v6-canon-fib` | `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}` | `55` | canonical layout accepted as written (rules 3 and 4), `if` with a block and `ret` inside it, recursion |
 
 Compile-error tests (one record each; fix `none` unless stated):
 
@@ -254,6 +252,8 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-err-else-if` | `main io{if true{}else if true{}}` | bytes 22 to 24 | E0100 |
 | `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
 | `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
+
+The run test `v6-canon-fib` is the canonical-layout program. Its layout is the one rule 4 defines, so it compiles as written. Layout errors are tested by the `v6-fmt-*` compile-error tests above. No formatter is required by this RFC.
 
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
