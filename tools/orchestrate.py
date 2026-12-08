@@ -917,6 +917,16 @@ def plan_architect(ctx) -> list[Asg]:
                  f"a Pending item, and put `RFC <n> subtask <k>` in the ruling's heading (read `rfcs/<n>.plan.md` for the "
                  "conflict the line names). A `retire:` line is the confirmation a retirement waits for.\n"
                  + "\n".join(waiting) + "\n")
+    # The owner supersedes by commit trailer; the RFC file's `status:` is written at the vote and never updated.
+    # The 2026-12-07 ruling read RFC 0020's stale front matter and kept PR 1136 red on rule 5 for runs.
+    owner = {str((e.get("data") or {}).get("rfc")): (e.get("data") or {}).get("commit", "")[:8]
+             for e in ctx.events if e.get("type") == "rfc_superseded"}
+    dead = [f"- RFC {n} ({rfcs[n]['slug']}): superseded by owner commit {owner[n]}"
+            for n in by_num(rfcs) if n in owner and rfcs[n]["status"] == "superseded"]
+    if dead:
+        body += ("\n## RFCs the owner superseded (audit log; this overrides `status:` in the RFC file)\n"
+                 + "\n".join(dead) + "\nThese are superseded under RULES rule 8. Revise any ruling below that treats "
+                 "one of them as in force.\n")
     body += ("\n" + (rulings_block(repo) or "## Architect rulings (binding)\n(no file yet)\n\n") + "## Rulings\n"
              "Rule first on every item under `## Pending` in the rulings file above, and delete the item from "
              "Pending in the same PR. Then, for each open issue above that reports two accepted RFCs, or an accepted RFC and in-force conformance "

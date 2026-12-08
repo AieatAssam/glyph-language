@@ -837,6 +837,13 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertIn("\n- #5 Brackets confuse me", body)
         self.assertIn("close_issue", body)
 
+    def test_architect_brief_names_owner_superseded_rfcs(self):
+        st = {"rfcs": {"0020": {"slug": "kernel-v8", "status": "superseded"}}, "issues": {}}
+        ev = [{"seq": 1, "ts": "t", "type": "rfc_superseded", "actor": "mergebot", "subject": {"rfc": "0020"},
+               "data": {"rfc": "0020", "commit": "3f1aaaec0000", "reason": "owner"}}]
+        body = run("architect", state=st, events=ev)[0].body
+        self.assertIn("- RFC 0020 (kernel-v8): superseded by owner commit 3f1aaaec", body)
+
     def test_architect_is_asked_to_revise_its_own_sent_back_pr(self):
         st = {"rfcs": {}, "issues": {}, "prs": {"7": {"number": 7, "status": "open", "author": "architect",
                                                       "class": "docs", "branch": "agent/docs-x", "head_sha": "h"}}}
