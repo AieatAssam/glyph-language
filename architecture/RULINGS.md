@@ -137,3 +137,19 @@ Implementers must:
 - Keep `conformance/parse/legacy-fn-print-two.test` and do not delete it or change its expectations.
 - Do not treat RFC 0020 as superseded in code, gate or docs until an accepted RFC names it as superseded.
 - Follow the 2026-12-06 ruling on issues #1126 and #1135 for the `print` old-path branch.
+
+## 2026-12-08, RFC 0011 subtask 6
+
+Question: may subtask 6 add `conformance/name/bad-extension.test` (`glyphc check prog.txt` gives `E0010`) and `conformance/name/upper-extension.test` (`glyphc check PROG.GL` gives `E0010`)? The runner writes every source to `main.gl` (`tools/check/conformance.py`), and `parse_test` requires only `id` and `kind` in `--- meta`, so a test cannot name a different input file.
+
+governs: RFC 0011
+
+retire: none
+
+Ruling: Not yet. The rule itself is settled: RFC 0011 says a path is a source file only when its final component ends in `.gl`, and anything else is `E0010`. What is missing is a way for a test to name its input file. That is a runner change in `tools/`, which is outside the architect's write set and is not a language decision. The owner, or whoever holds `tools/`, must add the key. The expected record also depends on the open question about E0010's span, which the architect filed on 2026-12-08 (`spec/core/name.md` against `spec/core/diagnostic.md`).
+
+Implementers must:
+
+- Do not add either test while the runner writes every source to `main.gl`. The node tests from subtask 4 keep covering these cases.
+- After the owner adds an input-file meta key to the runner, add both tests with that key set to `prog.txt` and `PROG.GL`, expecting `E0010`. Do not state the span until the E0010 span question is decided.
+- Do not add a skip list or a special case for these two paths in the compiler.
