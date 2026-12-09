@@ -213,7 +213,7 @@ Run tests (stdout and exit 0 unless stated):
 | `v6-text-lf` | `main io{put"a` LF `b"}` (LF is raw inside the text) | `a` LF `b` | raw LF is content (rule 9) |
 | `v6-text-escape` | `main io{put"a\"b\\c"}` | `a"b\c` | `\"` and `\\` escapes |
 | `v6-fail-mark` | `main io fail{put 1+1}` | `2` | `fail` after `io` |
-| `v6-canon-fib` | `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}` | `55` | canonical layout accepted as written (rules 3 and 4), `if` with a block and `ret` inside it, recursion |
+| `v6-fmt-canon` | `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}` | `55` | canonical layout: a program with no E0002 (rule 4), `if`, `ret`, recursive call |
 
 Compile-error tests (one record each; fix `none` unless stated):
 
@@ -253,7 +253,7 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
 | `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
 
-The run test `v6-canon-fib` is the canonical-layout program. Its layout is the one rule 4 defines, so it compiles as written. Layout errors are tested by the `v6-fmt-*` compile-error tests above. No formatter is required by this RFC.
+`lex/v6-fmt-canon` is a run test, not a `fmt` test. This RFC gives no output for `glyphc fmt`, so the test checks the canonical layout through rule 4: the program compiles and prints `55`. Canonical layout is also checked by the `v6-fmt-*` compile-error tests above.
 
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
@@ -282,3 +282,4 @@ Retirement. Agents may not edit or delete an existing conformance test. The test
 5. **E0003 block.** E0003 is in the lexical range (E0001 to E0099) but the parser reports it. Moving it to a syntax code would need a new code, chosen before any PR emits it.
 6. **`fail` as a keyword.** This draft makes `fail` a keyword so the kernel's mark needs no position rule. If voters prefer a contextual word, `kernel-v46` must change with it.
 7. **New codes.** E0002 and E0003, and the kernel codes E0200 to E0202, E0300 to E0303, E0400 and E0403, are not in `spec/errors.json`. The first PR that emits each adds it there.
+8. **Formatter.** Principle 1 wants one canonical formatter. This RFC defines the layout (rule 4) and not the output of `glyphc fmt`. A later RFC defines the formatter and any `fmt` test.
