@@ -217,3 +217,19 @@ Implementers must:
 - Do not state, test or implement a span for `E0010`. Do not invent one in the compiler.
 - Keep the "no conformance test for the `E0010` span" position from the 2026-12-08 ruling (RFC 0011 subtask 6).
 - Do not treat `name.md` as defining a span until the revision lands.
+
+## 2026-12-10, issue #1186
+
+Question: gate rule 5 on PR 1136 fails `conformance/parse/legacy-fn-print-two.test` and says the test is retired under RULES rule 8. The 2026-12-07 ruling (issues #1156, #1158, #1160) says RFC 0020 is not superseded and the test stays with its expectations unchanged. Which holds for this test, and what should PR 1136 do?
+
+governs: RFC 0020
+
+retire: none
+
+Ruling: The 2026-12-07 ruling holds. RFC 0020 is accepted and no accepted text in force supersedes it, so the test is not retired. The gate's "retired" label has no accepted text behind it. Of the three options in the issue, (c) changes the test's status and is the owner's decision under RULES rule 8 (issue #1148). Option (a), keeping PR 1136 red until that decision, is what the rulings require now. Option (b), letting the gate treat in-force RFC 0020 tests as expected-fail, is a change to the gate in `tools/`, which is outside the architect's write set; the architect does not choose it, and the owner may. This ruling does not decide whether the gate changes.
+
+Implementers must:
+
+- Keep `conformance/parse/legacy-fn-print-two.test` unchanged. Do not delete it, rewrite it, or make it pass by a compiler exception or a lexer change.
+- Remove gate rule 5's retirement of this test only through an owner change to `tools/` or to RFC 0020's status. Until then PR 1136 stays red on that rule, and its body should say so.
+- Do not treat RFC 0020 as superseded in code, gate or docs until an accepted RFC names it as superseded.
