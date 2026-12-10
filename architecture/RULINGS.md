@@ -153,3 +153,83 @@ Implementers must:
 - Do not add either test while the runner writes every source to `main.gl`. The node tests from subtask 4 keep covering these cases.
 - After the owner adds an input-file meta key to the runner, add both tests with that key set to `prog.txt` and `PROG.GL`, expecting `E0010`. Do not state the span until the E0010 span question is decided.
 - Do not add a skip list or a special case for these two paths in the compiler.
+
+## 2026-12-09, issue #1181
+
+Question: `spec/grammar.peg` accepts the RFC 0020 forms `fn main() io { print(1) }` and `fn main() io {}`, and uses `" "*` spacing where lexical rule 4 allows one space or none. `spec/core/grammar.md` and RFC 0109 (F1, G12) reject `f()` and `fn` as a declaration form. Which holds?
+
+governs: RFC 0109 (grammar and spacing); RFC 0020 only for the forms that in-force test `parse/legacy-fn-print-two` runs
+
+retire: none
+
+Ruling: `spec/core/grammar.md` as amended by RFC 0109 is the grammar, and lexical rule 4 is the spacing. The RFC 0020 forms in the peg file bind only as far as the in-force test `parse/legacy-fn-print-two` needs them, by the 2026-12-07 ruling. Whether RFC 0020 stays accepted-but-needed or is superseded is the owner's decision (issue #1148). This ruling gives `print` no meaning (2026-12-06 ruling). The peg header's condition "until RFC 0105 retires it" names an event that is not in force: RFC 0105 is superseded and does not name RFC 0020.
+
+Implementers must:
+
+- Make the peg spacing exact: each gap is none or one space exactly as lexical rule 4 gives. Remove the `" "*` looseness and its ponytail note.
+- Keep the RFC 0020 forms in the peg file only for `parse/legacy-fn-print-two`. Add no other RFC 0020 form, and do not widen any form to fit a test.
+- Correct the peg header so that it names the real condition: RFC 0020 is superseded by an accepted RFC that says so.
+- Note for the owner, under #1148: the source of `parse/legacy-fn-print-two` (`fn main() io { print(2) }`) has gaps that lexical rule 4 makes E0002. The test is not changed by this ruling. No implementer may make the lexer accept those gaps or add an exception for the test.
+
+## 2026-12-09, issue #1180
+
+Question: `architecture/ROADMAP.md` (M2b) says RFC 0020 is superseded. The rulings of 2026-12-06 and 2026-12-07 say RFC 0020 is accepted and not superseded. Which holds for RFC 0020's status?
+
+governs: RFC 0020
+
+retire: none
+
+Ruling: RFC 0020 is accepted. No accepted text in force supersedes it (rulings of 2026-12-06 and 2026-12-07). The roadmap sentence is a status claim that no accepted text supports. Whether RFC 0020 is superseded is the owner's decision under RULES rule 8 (issue #1148). This ruling does not edit the roadmap.
+
+Implementers must:
+
+- Do not treat RFC 0020 as superseded anywhere until an accepted RFC names it as superseded.
+- Treat the M2b sentence "belong to superseded RFC 0020" as stale. The owner or designers correct it once issue #1148 is decided.
+
+## 2026-12-09, issues #1179 and #1166
+
+Question: `spec/card.md` says "Text literal only as the whole argument of put." `spec/core/grammar.md` has `primary = INT | TEXT | ...`, so the grammar accepts a text literal in any expression position. Do the card and the grammar contradict each other?
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: No contradiction in force. RFC 0109 T3 says a text literal is valid only as the whole argument of `put`, and anywhere else it is E0200 at the literal, with type `?`. That is a checker rule. The grammar says what parses, and RFC 0109's plan (decision 7) has the parser accept a `TEXT` token as a primary everywhere so the checker can report E0200. The card line restates T3 and is correct. Both stand as written.
+
+Implementers must:
+
+- Keep T3: a text literal outside the whole argument of `put` is E0200 at the literal.
+- Keep `primary` accepting `TEXT` in `spec/core/grammar.md`.
+- Designers may add "else E0200" to the card line for clarity. That is an optional spec edit and is not required by this ruling.
+
+## 2026-12-09, issues #1178 and #1167
+
+Question: `spec/core/name.md` says a path that is not a source file gets `E0010` "as the diagnostic section defines". `spec/core/diagnostic.md` has no span row for `E0010`, and `spec/errors.json` gives `E0010` a message and meaning only. Which text gives `E0010` its span?
+
+governs: RFC 0112 (for the record form; no accepted RFC decides the E0010 span)
+
+retire: none
+
+Ruling: Neither accepted text decides it. RFC 0112 D3 requires every record to have a `span` as byte offsets into the file named on the command line, and it does not say which bytes a bad path points at. No accepted text gives `E0010` a span row, so the cross-reference in `name.md` points at nothing. No span is decided here. The designer of RFC 0112, the newer of the RFCs that bear on the point, revises it. The `name.md` cross-reference stays until then.
+
+Implementers must:
+
+- Do not state, test or implement a span for `E0010`. Do not invent one in the compiler.
+- Keep the "no conformance test for the `E0010` span" position from the 2026-12-08 ruling (RFC 0011 subtask 6).
+- Do not treat `name.md` as defining a span until the revision lands.
+
+## 2026-12-10, issue #1186
+
+Question: gate rule 5 on PR 1136 fails `conformance/parse/legacy-fn-print-two.test` and says the test is retired under RULES rule 8. The 2026-12-07 ruling (issues #1156, #1158, #1160) says RFC 0020 is not superseded and the test stays with its expectations unchanged. Which holds for this test, and what should PR 1136 do?
+
+governs: RFC 0020
+
+retire: none
+
+Ruling: The 2026-12-07 ruling holds. RFC 0020 is accepted and no accepted text in force supersedes it, so the test is not retired. The gate's "retired" label has no accepted text behind it. Of the three options in the issue, (c) changes the test's status and is the owner's decision under RULES rule 8 (issue #1148). Option (a), keeping PR 1136 red until that decision, is what the rulings require now. Option (b), letting the gate treat in-force RFC 0020 tests as expected-fail, is a change to the gate in `tools/`, which is outside the architect's write set; the architect does not choose it, and the owner may. This ruling does not decide whether the gate changes.
+
+Implementers must:
+
+- Keep `conformance/parse/legacy-fn-print-two.test` unchanged. Do not delete it, rewrite it, or make it pass by a compiler exception or a lexer change.
+- Remove gate rule 5's retirement of this test only through an owner change to `tools/` or to RFC 0020's status. Until then PR 1136 stays red on that rule, and its body should say so.
+- Do not treat RFC 0020 as superseded in code, gate or docs until an accepted RFC names it as superseded.
