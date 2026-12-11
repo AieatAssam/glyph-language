@@ -1,15 +1,9 @@
-# Grammar for the programs the conformance run tests use. Two spellings of the program are accepted:
-#
-#   RFC 0104 (lexical-syntax-v6), the declaration form (RFC 0105 kernel-v46 forms included):
+# Grammar for the programs the conformance run tests use, in the RFC 0104 declaration form (RFC 0105
+# and RFC 0109 forms included):
 #     main io{put 1}
 #     g(n Int)io{put n}main io{g(4)}
 #     h Int{ret 1}ex h()==1 main io{put h()}
-#   RFC 0020 (kernel-v8), kept only for conformance parse/legacy-fn-print-two (rfc 0020, in force). The
-#   compiler no longer reads these forms (compile.ts has no fallback), so that test fails until RFC 0020 is superseded:
-#     fn main() io { print(1) }
-#     fn main() io {}
-#     fn main() io {
-#     }
+# RFC 0020 (kernel-v8) is superseded (owner note, 2026-12-11): none of its forms is in this grammar.
 #
 # Each production follows the RFC 0104 production of the same name (RFC 0104 Grammar section), with
 # the kernel forms of RFC 0105 and RFC 0109 that the run tests use. RFC 0109 L1 removes the `fail` mark
@@ -25,7 +19,7 @@
 # ponytail: the keyword check in `ident` lists the words of RFC 0104 rule 7 inline, because a named
 # rule inside `!` records no hit for the coverage check. Ceiling: none known. Upgrade path: none needed.
 
-program    <- fn_decl "\n"? !. / decls "\n"? !.
+program    <- decls "\n"? !.
 decls      <- ( " "* decl )* " "*
 decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? " "* block ( " "* "ex" " "* expr )*
 param      <- ident " "+ ptype
@@ -53,8 +47,5 @@ unary      <- ( "-" / "not" ) " "* unary / primary
 primary    <- int / text / "true" / "false" / call_expr / ident / "(" " "* expr " "* ")"
 text       <- "\"" text_char* "\""
 text_char  <- "\\\\" / "\\\"" / [^"\\]
-fn_decl    <- "fn " ident "() io " fn_block
-fn_block   <- "{" [ \n]* "}" / "{ " fn_call " }"
-fn_call    <- ident "(" int ")"
 ident      <- !( ( "let" / "var" / "if" / "else" / "wh" / "ret" / "true" / "false" / "and" / "or" / "not" / "ex" / "io" / "put" / "fail" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
 int        <- [0-9]+
