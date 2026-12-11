@@ -48,6 +48,17 @@ def _emit(root, type, subject, data, idem, actor="mergebot"):
 
 # ---- open: owner changes and the cycle marker --------------------------------
 
+def mark_superseded(root, n: str) -> None:
+    """Write `status: superseded` into the RFC file. The event alone left rfcs/0020-kernel-v8.md saying
+    `accepted` for 18 days; the architect read the file and ruled its test in force (PR 1136, issue 1148)."""
+    for f in (Path(root) / "rfcs").glob(f"{n}-*.md"):
+        text = f.read_text(encoding="utf-8")
+        if text.startswith("---\n"):
+            head, sep, body = text.partition("\n---\n")
+            f.write_text(re.sub(r"^status:.*$", "status: superseded", head, count=1, flags=re.M) + sep + body,
+                         encoding="utf-8")
+
+
 def owner_scan(root) -> int:
     """Record protected-path commits made by the owner since the last owner event. Returns count."""
     owner = [e for e in audit.load_events(root) if e["type"] in set(OWNER_KINDS.values())
@@ -64,6 +75,7 @@ def owner_scan(root) -> int:
             if _emit(root, "rfc_superseded", {"rfc": n}, {"rfc": n, "commit": sha, "reason": "owner"},
                      f"owner:{sha}:supersede:{n}"):
                 count += 1
+                mark_superseded(root, n)
         for path in gitops.git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).split():
             if not R.is_protected(path):
                 continue
@@ -113,7 +125,7 @@ def cmd_open(root, night=False) -> dict:
         cycle = cycle_id()
         _emit(root, "cycle_started", {}, {"cycle": cycle}, f"cycle:{cycle}")
         out["cycle"] = cycle
-    out["commit"] = gitops.commit_all(root, "Audit: open\n\nBot: mergebot", paths=["audit"])
+    out["commit"] = gitops.commit_all(root, "Audit: open\n\nBot: mergebot", paths=["audit", "rfcs"])
     gitops.remote_sync(root)
     return out
 
