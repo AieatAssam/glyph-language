@@ -233,3 +233,21 @@ Implementers must:
 - Keep `conformance/parse/legacy-fn-print-two.test` unchanged. Do not delete it, rewrite it, or make it pass by a compiler exception or a lexer change.
 - Remove gate rule 5's retirement of this test only through an owner change to `tools/` or to RFC 0020's status. Until then PR 1136 stays red on that rule, and its body should say so.
 - Do not treat RFC 0020 as superseded in code, gate or docs until an accepted RFC names it as superseded.
+
+## 2026-12-11, owner note: RFC 0020 is superseded (issue #1148, RFC 0109 subtask 22, PR 1136)
+
+Question: is RFC 0020 (kernel-v8) in force, and is `parse/legacy-fn-print-two` retired?
+
+governs: RFC 0109
+
+retire: parse/legacy-fn-print-two
+
+Owner note, not an architect ruling. The owner superseded RFC 0020 on 2026-11-23 (commit 3f1aaaec, `Owner-Supersedes-RFC: 0020`, audit event `rfc_superseded`). The file `rfcs/0020-kernel-v8.md` went on saying `status: accepted` because the tooling did not write the status back; that was a tooling fault, fixed on 2026-12-11. The same holds for RFCs 0004, 0014, 0024, 0035, 0037, 0048, 0050, 0085, 0086, 0093 and 0105: all superseded by the owner, all now marked so in their files. The gate was right to call the test retired.
+
+Every earlier ruling above that rests on "RFC 0020 is accepted" is withdrawn on that point (the rulings of 2026-12-07 and later on `print-one`, `parse/legacy-fn-print-two` and the RFC 0020 forms in `spec/grammar.peg`). This note replaces them.
+
+Implementers must:
+
+- Delete `conformance/parse/legacy-fn-print-two.test` in PR 1136. Gate rule 6 allows it (RULES rule 8 and the `retire:` line above).
+- Keep no RFC 0020 path: no `fn`/`print` fallback in the compiler, and no RFC 0020 forms in `spec/grammar.peg`.
+- Treat RFC 0109 subtask 22 as unblocked: the retirement it waits for is confirmed.
