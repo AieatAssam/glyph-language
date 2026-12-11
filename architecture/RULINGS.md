@@ -251,3 +251,35 @@ Implementers must:
 - Delete `conformance/parse/legacy-fn-print-two.test` in PR 1136. Gate rule 6 allows it (RULES rule 8 and the `retire:` line above).
 - Keep no RFC 0020 path: no `fn`/`print` fallback in the compiler, and no RFC 0020 forms in `spec/grammar.peg`.
 - Treat RFC 0109 subtask 22 as unblocked: the retirement it waits for is confirmed.
+
+## 2026-12-11, issue #1203
+
+Question: `spec/grammar.peg` lines 27 to 57 use `" "*` and `" "+` for gaps. Lexical rule 4 allows exactly one space or none, so the peg accepts gaps that E0002 must reject. Lines 8 to 10 and 55 to 57 (`fn_decl`, `fn_call`, the `print` forms) are RFC 0020 forms that `spec/core/grammar.md` (RFC 0109, rules F1, G9, G12) rejects. Which holds?
+
+governs: RFC 0109
+
+retire: none (`parse/legacy-fn-print-two` is retired by the owner note above; this ruling does not retire it again)
+
+Ruling: `spec/core/grammar.md` as amended by RFC 0109 is the grammar, and lexical rule 4 is the spacing. The peg must agree with both. The 2026-12-09 ruling (issue #1181) already decided the spacing: the peg's gaps are made exact. The owner note of 2026-12-11 (issue #1148) removes the basis for keeping the RFC 0020 forms in the peg, so they go too. This entry does not add or change any language form.
+
+Implementers must:
+
+- Make every gap in `spec/grammar.peg` none or one space, as lexical rule 4 gives. Remove each `" "*` and `" "+` looseness and the `ponytail:` note on line 20.
+- Remove the RFC 0020 forms from `spec/grammar.peg`: the `fn main() io { print(1) }` example in the header, `fn_decl`, `fn_call` and the `print` forms. Keep the remaining productions matching `spec/core/grammar.md`.
+- Do not add an accepting rule for any RFC 0020 form, and do not make the lexer accept a gap that E0002 rejects.
+- Delete `conformance/parse/legacy-fn-print-two.test` in PR 1136 as the owner note says. Its source has gaps that E0002 rejects, so no implementer may add an exception for it.
+
+## 2026-12-11, issue #1199
+
+Question: `spec/card.md` line 32 lists `fn while return example print Int Bool` as identifiers. RFC 0109 rule B5 makes binding `Int`, `Bool`, `Byte`, `byte`, `int` or a function name E0300. Which holds?
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: Same question and same answer as the 2026-12-05 ruling on issue #1101 and the 2026-12-07 ruling on issue #1131. RFC 0109 B5 governs. RFC 0104 rule 6 lexes these words as `IDENT`, and the card line is stale about binding. This entry adds no rule.
+
+Implementers must:
+
+- Lex these words as `IDENT`, not as keywords. Report E0300 at the new name when one is bound (RFC 0109 B5).
+- Designers: reword `spec/card.md` line 32 to say these words lex as identifiers but may not be bound (E0300). That is a spec edit and is not made by this ruling.
