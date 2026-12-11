@@ -2,9 +2,8 @@
 // failure comes back as a reason string. The CLI has no diagnostic records for these yet, so
 // callers decide what to print (see main.ts).
 import type { Buffer } from 'node:buffer';
-import { ExampleError, generate, generateProgram } from './codegen.ts';
+import { ExampleError, generateProgram } from './codegen.ts';
 import { lex } from './lexer/index.ts';
-import { parseLegacy } from './parser/parse.ts';
 import { parse } from './parser/index.ts';
 
 // A reason is a message. An example that is false or traps (RFC 0109 EX3) also carries its code and
@@ -13,27 +12,16 @@ export type Compiled =
   | { wasm: Uint8Array }
   | { reason: string; code?: 'E0202'; span?: { start: number; end: number } };
 
-// ponytail: when the RFC 0104 parser rejects the source, parseLegacy reads the RFC 0020 form
-// `fn main() io { print(1) }`, so conformance kernel/print-one keeps passing. A source with loose gaps
-// (`io {`) is lexed with canonicalGaps off for the same reason, lex/v4-lf-only. Ceiling: those two
-// RFC 0020 shapes. Upgrade path: subtask 22 of rfcs/0109.plan.md retires both tests and this fallback.
+// There is no fallback for the RFC 0020 spelling (`fn main() io { print(1) }`). Its conformance test
+// kernel/print-one is not in the tree, so the RFC 0104 front end alone decides every source.
 export function compile(buf: Buffer): Compiled {
   try {
     const lexed = lex(buf);
     if (lexed.error !== null) {
-      // The legacy lex reads the loose gaps, and parseLegacy accepts only the RFC 0020 shapes.
-      const legacy = lex(buf, false);
-      if (legacy.error === null) {
-        const old = parseLegacy(legacy.tokens);
-        if ('tree' in old) return { wasm: generate(old.tree) };
-      }
       return { reason: `lexical error ${lexed.error.code} at byte ${lexed.error.start}` };
     }
     const parsed = parse(lexed.tokens);
     if ('error' in parsed) {
-      // The same legacy fallback for a canonical-gap source the RFC 0104 parser rejects.
-      const old = parseLegacy(lexed.tokens);
-      if ('tree' in old) return { wasm: generate(old.tree) };
       return { reason: `${parsed.error.code} at byte ${parsed.error.start}` };
     }
     const decls = parsed.tree.decls;
@@ -42,8 +30,8 @@ export function compile(buf: Buffer): Compiled {
   } catch (e) {
     // An example that is false or traps is E0202 with its span (RFC 0109 EX3).
     if (e instanceof ExampleError) return { reason: e.message, code: 'E0202', span: { start: e.start, end: e.end } };
-    // The lexer throws for a text literal, which subtask 6 has not lexed yet, and generate throws
-    // for a shape it does not handle. Both come back as a reason, not a crash.
+    // The parser or codegen may throw for a shape it does not handle. That comes back as a reason,
+    // not a crash.
     return { reason: e instanceof Error ? e.message : String(e) };
   }
 }
