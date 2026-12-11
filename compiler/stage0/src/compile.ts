@@ -30,8 +30,8 @@ export function compile(buf: Buffer): Compiled {
   } catch (e) {
     // An example that is false or traps is E0202 with its span (RFC 0109 EX3).
     if (e instanceof ExampleError) return { reason: e.message, code: 'E0202', span: { start: e.start, end: e.end } };
-    // The lexer throws for a text literal, which subtask 6 has not lexed yet, and generate throws
-    // for a shape it does not handle. Both come back as a reason, not a crash.
+    // The parser or codegen may throw for a shape it does not handle. That comes back as a reason,
+    // not a crash.
     return { reason: e instanceof Error ? e.message : String(e) };
   }
 }
