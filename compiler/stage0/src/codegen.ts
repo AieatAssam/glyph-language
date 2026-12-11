@@ -8,9 +8,8 @@
 // exports `_start` as the function `main`. Each function enters the call-depth counter on entry and
 // leaves it on every exit, so a call that would make the depth 10001 traps stack-exhausted (RFC 0109 TR2).
 //
-// Two entry points. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
+// One entry point. generateProgram reads the declarations of the RFC 0104 parser (parser/index.ts):
 // each body is read from the body's tokens, which the parser has already checked.
-// generate reads the old tree of parser/parse.ts, kept for the `fn main() io { print(1) }` form.
 //
 // Arithmetic traps through the checked functions of kernel/arith.ts (RFC 0109 E1, E2). `and` and `or`
 // short-circuit (E4): the right operand is generated inside a wasm if, so it runs only when the left
@@ -32,7 +31,6 @@ import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
-import type { Program } from './parser/parse.ts';
 
 // Where text literals are placed in memory: at or above the print runtime's reserved area.
 const DATA_START = PRINT_RESERVED_END;
@@ -64,21 +62,6 @@ type Scope = Map<string, Binding>;
 // the number of wasm locals it has made so far (parameters first). steps is the local that counts the
 // frame's wh condition evaluations (RFC 0109 TR3), or null until the first wh makes it.
 interface Ctx { unit: Unit; code: Op; scopes: Scope[]; nlocals: number; result: Result; steps: number | null }
-
-// Returns the bytes of a WASI command module for the old-tree program. Throws an Error for a program
-// outside the walking-skeleton shape.
-export function generate(tree: Program): Uint8Array {
-  const { fn } = tree;
-  if (fn.name.text !== 'main') {
-    throw new Error(`codegen: the function must be main, not ${fn.name.text}`);
-  }
-  if (fn.body === null) return wasiModule(() => new Op());
-  if (fn.body.callee.text !== 'print') {
-    throw new Error(`codegen: only print can be called, not ${fn.body.callee.text}`);
-  }
-  const value = intValue(fn.body.arg.text);
-  return wasiModule((p) => new Op().i64Const(value).call(p.printInt));
-}
 
 // Returns the bytes of a WASI command module for the declarations of one program, with the tokens
 // they were parsed from. main is the entry. Throws an Error for a program outside the shape generated.
@@ -534,13 +517,4 @@ function intValue(text: string): bigint {
   const value = BigInt(text);
   if (value > INT_MAX) throw new Error('codegen: integer literal is above the Int range');
   return value;
-}
-
-// A WASI command module whose `_start` is the function code returns, with the print and trap runtime.
-function wasiModule(code: (p: PrintRuntime) => Op): Uint8Array {
-  const m = new ModuleBuilder();
-  const rt = addTrapRuntime(m);
-  const p = addPrintRuntime(m, rt);
-  m.exportFunc('_start', m.addFunc([], [], code(p)));
-  return m.toBytes();
 }
