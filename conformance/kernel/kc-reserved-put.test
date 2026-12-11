@@ -1,0 +1,8 @@
+--- meta
+id: kernel/kc-reserved-put
+rfc: 0109
+kind: compile-error
+--- source
+main io{let put=1}
+--- expect-errors
+{"code":"E0003","span":{"start":12,"end":15}}

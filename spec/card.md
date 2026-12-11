@@ -29,7 +29,7 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 Source: UTF-8, no BOM. TAB, CR and other control characters: E0001. LF outside text: E0002.
 
-Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (15): let var if else wh ret true false and or not ex io put fail. Other words are identifiers: fn while return example print Int Bool.
+Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (15): let var if else wh ret true false and or not ex io put fail. Other words are identifiers: fn while return example print Byte byte int Int Bool. Binding Int, Bool, Byte, byte or int, or a function name: E0300.
 
 Tokens: `( ) { } , = == != < <= > >= + - * / %`, INT, TEXT, IDENT, EOF.
 
