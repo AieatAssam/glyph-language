@@ -53,7 +53,7 @@ Count tokens with the protected counter. It uses a real tokeniser vocabulary, so
     sbx python3 -m tools.check.tokens path/to/file
     sbx python3 -m tools.check.tokens --text 'fn main()io{put(1)}'
 
-`python3 -m tools.check.run` prints one line per gate rule. A command in any other form (for example `sbx node --version`, or two commands joined in one call) is refused; that means the form is wrong, not that the sandbox is down, so run the exact form above. A conformance `.test` whose `--- meta` block lacks `id`, `rfc` or `kind` makes the publisher refuse your whole update.
+`python3 -m tools.check.run` prints one line per gate rule. A command in any other form (for example `sbx node --version`, or two commands joined in one call) is refused; that means the form is wrong, not that the sandbox is down, so run the exact form above. A conformance `.test` whose `--- meta` block lacks `id`, `rfc` or `kind` makes the publisher refuse your whole update. The `id` must equal the path under `conformance/` without `.test`: `conformance/kernel/kc-fn-word.test` has `id: kernel/kc-fn-word`. A mismatch is refused the same way, so check it before you send.
 
 A change is not done until both pass for the code you touched. If a check fails for a reason outside your change, say so in your PR body and do not work around it.
 
