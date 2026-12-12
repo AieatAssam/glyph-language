@@ -11,8 +11,8 @@ const tok = (kind: number, start: number, end: number) => ({ token: { kind, star
 
 const err = (start: number) => ({ error: { code: 'E0001', start, end: start + 1 } });
 
-test('each of the seventeen punctuation tokens is one token of its own kind', () => {
-  assert.equal(PUNCTUATION.length, 17);
+test('each of the nineteen punctuation tokens is one token of its own kind', () => {
+  assert.equal(PUNCTUATION.length, 19);
   for (const spelling of PUNCTUATION) {
     assert.deepEqual(at(spelling), tok(PUNCTUATION_KIND[spelling], 0, spelling.length), spelling);
   }
@@ -56,7 +56,7 @@ test('a ! followed by something other than = is E0001 at the !', () => {
 });
 
 test('each listed character outside the set is E0001 at that character', () => {
-  for (const ch of [';', ':', '[', ']', '.', '#', "'", '?', '@', '$', '^', '&', '|', '~', '`', '\\']) {
+  for (const ch of [';', ':', '.', '#', "'", '?', '@', '$', '^', '&', '|', '~', '`', '\\']) {
     assert.deepEqual(at(ch), err(0), ch);
   }
 });

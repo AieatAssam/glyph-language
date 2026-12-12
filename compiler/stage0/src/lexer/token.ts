@@ -9,9 +9,10 @@ export const KEYWORDS = [
 
 export type Keyword = (typeof KEYWORDS)[number];
 
-// The seventeen punctuation and operator tokens, in RFC 0104 rule 10 order. There is no `:` or `;`.
+// The nineteen punctuation and operator tokens, in RFC 0104 rule 10 order, then the two brackets
+// added by RFC 0115 (T1). There is no `:` or `;`.
 export const PUNCTUATION = [
-  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%',
+  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '[', ']',
 ] as const;
 
 export type Punctuation = (typeof PUNCTUATION)[number];
@@ -57,6 +58,8 @@ export const Kind = {
   TEXT: 34,
   NEWLINE: 35,
   EOF: 36,
+  LBRACKET: 38,
+  RBRACKET: 39,
 } as const;
 
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -99,6 +102,8 @@ export const PUNCTUATION_KIND: Readonly<Record<Punctuation, Kind>> = {
   '*': Kind.STAR,
   '/': Kind.SLASH,
   '%': Kind.PERCENT,
+  '[': Kind.LBRACKET,
+  ']': Kind.RBRACKET,
 };
 
 // One token. start and end are byte offsets, end exclusive. text is set only where the lexer keeps it.
