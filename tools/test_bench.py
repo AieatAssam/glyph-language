@@ -282,7 +282,7 @@ class PipelineTests(unittest.TestCase):
         (copy / "compiler" / "ACTIVE").unlink(missing_ok=True)
         gen = self.tmp / "glyph-gen"
         (gen / "programs" / "arith-a").mkdir(parents=True)
-        (gen / "programs" / "arith-a" / "s1-w1.glyph").write_text("main", encoding="utf-8")
+        (gen / "programs" / "arith-a" / "s1-w1.gl").write_text("main", encoding="utf-8")
         (gen / "bundle.json").write_text((self.out / "bundle.json").read_text(), encoding="utf-8")
         p = subprocess.run([sys.executable, "-m", "bench.harness.execute", "--in", str(gen),
                             "--out", str(gen / "results"), "--lang", "glyph"],
