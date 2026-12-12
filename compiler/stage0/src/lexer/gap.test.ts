@@ -52,6 +52,22 @@ test('a line feed after the last token is E0002 with empty replacement', () => {
   });
 });
 
+test('no gap beside | is canonical, as with any punctuation (RFC 0116 L2)', () => {
+  assert.equal(checkGap(buf('A|B'), 1, 1), null);
+});
+
+test('a space before | is E0002 with empty replacement (RFC 0116 L2)', () => {
+  assert.deepEqual(checkGap(buf('A |B'), 1, 2), {
+    code: 'E0002', start: 1, end: 2, fix: { start: 1, end: 2, replacement: '' },
+  });
+});
+
+test('a space after | is E0002 with empty replacement (RFC 0116 L2)', () => {
+  assert.deepEqual(checkGap(buf('A| B'), 2, 3), {
+    code: 'E0002', start: 2, end: 3, fix: { start: 2, end: 3, replacement: '' },
+  });
+});
+
 test('an empty file has no gap', () => {
   assert.equal(checkGap(buf(''), 0, 0), null);
 });

@@ -3,7 +3,7 @@ id: records/bool-field
 rfc: 0116
 kind: run
 --- source
-type T{A(Bool)|B}main io{let t=A(true) match t{A(f){if f{print 1}}B{print 2}}}
+type T{A(Bool)|B}main io{let t=A(true)match t{A(f){if f{print 1}}B{print 2}}}
 --- expect-stdout
 1
 --- expect-exit
