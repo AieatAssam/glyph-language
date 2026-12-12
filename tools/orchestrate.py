@@ -552,11 +552,15 @@ def retired_notes(repo, branch, rfcs, failing) -> list[str]:
     return out
 
 
-def last_refusal(events, pr) -> str:
-    """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise."""
+def last_refusal(events, pr, rfc=None, subtask=None) -> str:
+    """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise.
+    With no PR yet, the latest refused session on that RFC subtask counts (its noop event has no pr)."""
     for ev in reversed(events):
-        if ev.get("type") in ("pr_updated", "subtask_noop") and (ev.get("data") or {}).get("pr", (ev.get("subject") or {}).get("pr")) == pr:
-            return "; ".join((ev.get("data") or {}).get("refused") or []) if ev["type"] == "subtask_noop" else ""
+        d = ev.get("data") or {}
+        if ev.get("type") == "subtask_noop" and not pr and rfc and d.get("rfc") == rfc and d.get("subtask") == subtask:
+            return "; ".join(d.get("refused") or [])
+        if pr and ev.get("type") in ("pr_updated", "subtask_noop") and d.get("pr", (ev.get("subject") or {}).get("pr")) == pr:
+            return "; ".join(d.get("refused") or []) if ev["type"] == "subtask_noop" else ""
     return ""
 
 
@@ -772,7 +776,7 @@ def plan_implement(ctx) -> list[Asg]:
                 if failing:  # information only: a later subtask may fix these
                     task += ("Current gate failures on this PR (for information; later subtasks may fix them):\n"
                              + "\n".join(failing) + "\n\n")
-            refused = last_refusal(ctx.events, item["pr"]) if item["pr"] else ""
+            refused = last_refusal(ctx.events, item["pr"], n, item["subtask"])
             if refused:
                 task = (f"Your last update to this PR was refused whole, so nothing was published. The reason: {refused}\n"
                         "Fix that in this session. If the reason is the changed-line limit, the subtask is too big for "

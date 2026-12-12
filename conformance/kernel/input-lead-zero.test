@@ -1,0 +1,13 @@
+--- meta
+id: kernel/input-lead-zero
+rfc: 0114
+kind: run
+--- source
+main io{put input()}
+--- stdin
+007
+
+--- expect-stdout
+7
+--- expect-exit
+0

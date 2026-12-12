@@ -11,7 +11,8 @@ import type { Block, CallExpr, Decl, Expr, Stmt } from '../parser/ast.ts';
 // Returns every E0400 in the declarations, in source order. A function with `io` is not checked: it
 // may call and put freely (F2).
 export function checkEffects(decls: readonly Decl[]): Diagnostic[] {
-  const io = new Set<string>();
+  // input is a built-in with the io effect (RFC 0114 I2).
+  const io = new Set<string>(['input']);
   for (const d of decls) {
     if (d.io !== null) io.add(d.name.text);
   }

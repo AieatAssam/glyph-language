@@ -1,0 +1,11 @@
+--- meta
+id: kernel/input-eof
+rfc: 0114
+kind: trap
+--- source
+main io{put input()}
+--- stdin
+--- expect-exit
+1
+--- expect-stderr
+trap: input

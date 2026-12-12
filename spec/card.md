@@ -9,11 +9,11 @@ Stmts, no separator: let x=e | var x=e | x=e (var only) | f(a) | put e | if e{}e
 Decl: name [(p T,...)] [R] [io] {block} [ex e]. Params: name T. No parameters: no parentheses.
 Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
-Any function may trap. No mark says so.
+Any function may trap, and input() may trap input. No mark says so.
 put e: Int in decimal, or text bytes; then LF.
 Entry: main [io]. No parameters, no result.
-Ex: ex e after a decl; e is Bool; calls no io function.
-Trap: stderr "trap: K" and LF, exit 1. K: overflow, divide-by-zero, stack-exhausted, step-exhausted.
+Ex: ex e after a decl; e is Bool; calls no io function or input.
+Trap: stderr "trap: K" and LF, exit 1. K: overflow, divide-by-zero, stack-exhausted, step-exhausted, input.
 
 # Card: diagnostics
 
@@ -29,7 +29,7 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 Source: UTF-8, no BOM. TAB, CR and other control characters: E0001. LF outside text: E0002.
 
-Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (15): let var if else wh ret true false and or not ex io put fail. Other words are identifiers: fn while return example print Byte byte int Int Bool. Binding Int, Bool, Byte, byte or int, or a function name: E0300.
+Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (15): let var if else wh ret true false and or not ex io put fail. Other words are identifiers: fn while return example print Byte byte int Int Bool. Binding Int, Bool, Byte, byte, int or input, or a function name: E0300.
 
 Tokens: `( ) { } , = == != < <= > >= + - * / %`, INT, TEXT, IDENT, EOF.
 

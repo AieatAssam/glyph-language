@@ -1,4 +1,4 @@
-// Tests for the kernel value types, trap lines and limits (RFC 0020: Types, TR1, TR2, TR3).
+// Tests for the kernel value types, trap lines and limits (RFC 0020: Types, TR1, TR2, TR3; RFC 0114 adds input).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,15 +10,16 @@ import {
   TRAP_LINE,
 } from './types.ts';
 
-test('the four trap lines are exactly the TR1 text', () => {
+test('the five trap lines are exactly the TR1 text, with input from RFC 0114', () => {
   assert.equal(TRAP_LINE.overflow, 'trap: overflow');
   assert.equal(TRAP_LINE['divide-by-zero'], 'trap: divide-by-zero');
   assert.equal(TRAP_LINE['stack-exhausted'], 'trap: stack-exhausted');
   assert.equal(TRAP_LINE['step-exhausted'], 'trap: step-exhausted');
+  assert.equal(TRAP_LINE.input, 'trap: input');
 });
 
-test('there are exactly four trap kinds, in TR1 order', () => {
-  assert.deepEqual(TRAP_KINDS, ['overflow', 'divide-by-zero', 'stack-exhausted', 'step-exhausted']);
+test('there are exactly five trap kinds, in TR1 order with input last', () => {
+  assert.deepEqual(TRAP_KINDS, ['overflow', 'divide-by-zero', 'stack-exhausted', 'step-exhausted', 'input']);
 });
 
 test('every trap kind has a line, and no line exists for any other key', () => {
