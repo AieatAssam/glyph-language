@@ -6,21 +6,22 @@
 // call; print_text makes two, one for the bytes and one for the LF.
 //
 // Memory layout, fixed here. Anything the compiler places in memory must start at or above
-// PRINT_RESERVED_END (rt-trap uses 0 .. 143):
+// PRINT_RESERVED_END (rt-trap uses 0 .. 154, and its fd_write result word NWRITTEN is 48 .. 51):
 //   256 .. 287   digit buffer for print_int, written from the end backwards
 //   288 .. 295   iovec for fd_write (pointer, then length: one entry per call)
 //   304          the LF byte, for print_text
+// Every fd_write call here writes its result count to NWRITTEN, the word rt-trap lays out, so the
+// word is shared by constant, not copied.
 //
 // ponytail: fd_write may write fewer bytes than asked for. Neither function retries a short write.
 // Upgrade path: loop on nwritten until every iovec byte is written.
 import { Op, type ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
-import type { TrapRuntime } from './rt-trap.ts';
+import { NWRITTEN, type TrapRuntime } from './rt-trap.ts';
 
 const DIGITS = 256;
 const DIGITS_END = 288;
 const IOV = 288;
 const LF = 304;
-const NWRITTEN = 40; // same word rt-trap uses for the fd_write result
 const STDOUT = 1;
 
 // First memory address the compiler may use for its own data.

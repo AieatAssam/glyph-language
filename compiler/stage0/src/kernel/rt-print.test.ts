@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { ModuleBuilder, Op } from '../../../../toolkit/wasm-encoder.ts';
 import { run } from '../../../../toolkit/run.ts';
 import { validate } from '../../../../toolkit/validate.ts';
-import { addTrapRuntime } from './rt-trap.ts';
+import { addTrapRuntime, IOVEC, LINES, NWRITTEN, TRAP_LINES_END } from './rt-trap.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './rt-print.ts';
 
 // Where test Text bytes are placed: above the reserved print memory.
@@ -73,4 +73,14 @@ test('print_text and print_int share one stdout in call order', async () => {
     .i32Const(TEXT_AT).i32Const(bytes.length).call(p.printText)
     .i64Const(0).call(p.printInt);
   assert.equal(await stdoutOf(program(body, [{ at: TEXT_AT, bytes }])), '-3\nab\n0\n');
+});
+
+// Print and trap share the fd_write result word (NWRITTEN). rt-trap never reads it: fd_write only
+// writes its count there. The test checks that the one word lies in the gap the trap layout leaves,
+// above its iovec and below the trap lines, and that the print regions start above the trap lines.
+test('the fd_write result word is the one rt-trap lays out, between its iovec and its trap lines', () => {
+  assert.ok(IOVEC + 8 <= NWRITTEN);
+  assert.ok(NWRITTEN + 4 <= LINES);
+  assert.ok(NWRITTEN + 4 <= PRINT_RESERVED_END);
+  assert.ok(TRAP_LINES_END <= PRINT_RESERVED_END);
 });
