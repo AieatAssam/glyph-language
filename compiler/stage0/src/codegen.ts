@@ -30,10 +30,14 @@ import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
+import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 
-// Where text literals are placed in memory: at or above the print runtime's reserved area.
+// Where text literals are placed in memory: at or above the print runtime's reserved area, or above the
+// input runtime's cells when the program calls input (RFC 0114 subtask 6).
 const DATA_START = PRINT_RESERVED_END;
+// The name of the built-in that reads standard input (RFC 0114 I1).
+const INPUT = 'input';
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
@@ -52,7 +56,8 @@ type Result = 'i32' | 'i64' | null;
 interface Fn { index: number; params: Array<'i32' | 'i64'>; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number }
+// readInt is the function index of read_int, or null when the program does not call input (RFC 0114).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null }
 // A name bound by a parameter, let or var: its wasm local, whether it is a var (assignable), and its wasm type.
 interface Binding { index: number; isVar: boolean; type: 'i32' | 'i64' }
 // The names bound by one block. The parameters are the first scope of a body, and the body's own
@@ -72,12 +77,20 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
     throw new Error('codegen: main takes no parameters and has no result');
   }
   const m = new ModuleBuilder();
+  // A program calls input when a token `input(` appears. The checker refuses input in an example (EX2),
+  // so the token scan covers every call. The fd_read import must come before any local function, so it
+  // is added first (RFC 0114 Conflicts 4): a program with no call gets no import and no change.
+  const usesInput = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === INPUT && tokens[i + 1]?.kind === Kind.LPAREN);
+  const input = usesInput ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
   const p = addPrintRuntime(m, rt);
+  const reader = input === null ? null : addByteReader(m, input);
+  const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
   const ar = addArith(m, rt);
   const counters = addCounters(m, rt);
   const unit: Unit = {
-    fns: new Map(), data: [], dataEnd: DATA_START, p, ar, trap: rt.trap, enter: counters.enter, leave: counters.leave,
+    fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START, p, ar, trap: rt.trap,
+    enter: counters.enter, leave: counters.leave, readInt,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -261,7 +274,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
     } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
       // A call as a statement. A result that is not used is dropped.
       i = call(inner, i, ctx);
-      if (ctx.unit.fns.get(t.text ?? '')?.result) ctx.code.drop();
+      if (t.text === INPUT || ctx.unit.fns.get(t.text ?? '')?.result) ctx.code.drop();
     } else if (t.kind === Kind.KW_RET) {
       // ret returns from the declaration, from any block that holds it (the parser made it the last item
       // of its block). Its value, if any, is left on the stack, then the depth is left (TR2), then the
@@ -306,6 +319,16 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
 // `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
 function call(inner: readonly Token[], at: number, ctx: Ctx): number {
   const name = inner[at].text ?? '';
+  // input() takes no arguments and leaves an Int: it is read_int (RFC 0114 I1, I4). The checker has
+  // already refused a call with arguments (E6), so only the empty call reaches here.
+  if (name === INPUT) {
+    if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) {
+      throw new Error('codegen: input takes no arguments');
+    }
+    if (ctx.unit.readInt === null) throw new Error('codegen: input is called but its runtime was not added');
+    ctx.code.call(ctx.unit.readInt);
+    return at + 3;
+  }
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
   let i = at + 2;
