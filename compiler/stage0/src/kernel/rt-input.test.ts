@@ -1,23 +1,38 @@
-// Tests for the byte reader (RFC 0114, I3, I5a, I7). Each test builds the real module, then runs
-// read_byte and unread in Node. A fake fd_read serves a fixed stdin one byte per call, and a fake
-// proc_exit throws, so any trap fails the test.
+// Tests for the byte reader (RFC 0114, I3, I5a, I7) and the integer reader (I3, I4, I5). Each test
+// builds the real module, then runs read_byte, unread and read_int in Node. A fake fd_read serves a
+// fixed stdin one byte per call. A fake fd_write records what the trap writes to standard error. A
+// fake proc_exit throws, so a trap ends the call with an exception that carries the status.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
 import { validate } from '../../../../toolkit/validate.ts';
 import { addTrapRuntime } from './rt-trap.ts';
 import { PRINT_RESERVED_END } from './rt-print.ts';
-import { addInputRuntime, addByteReader, IN_IOV, NREAD, BYTE, LOOK, INPUT_RESERVED_END } from './rt-input.ts';
+import { TRAP_KINDS } from './types.ts';
+import {
+  addInputRuntime, addByteReader, addReadInt, IN_IOV, NREAD, BYTE, LOOK, INPUT_RESERVED_END,
+} from './rt-input.ts';
 
 const WASI = 'wasi_snapshot_preview1';
+
+// The exception a fake proc_exit throws. The status is kept on the object.
+class ProcExit extends Error {
+  code: number;
+  constructor(code: number) {
+    super(`proc_exit(${code})`);
+    this.code = code;
+  }
+}
 
 function moduleBytes(): Uint8Array {
   const m = new ModuleBuilder();
   const input = addInputRuntime(m);
-  addTrapRuntime(m);
+  const trap = addTrapRuntime(m);
   const r = addByteReader(m, input);
+  const ints = addReadInt(m, trap, r);
   m.exportFunc('read_byte', r.readByte);
   m.exportFunc('unread', r.unread);
+  m.exportFunc('read_int', ints.readInt);
   return m.toBytes();
 }
 
@@ -30,8 +45,12 @@ interface Stdin {
 interface Reader {
   readByte: () => number;
   unread: (b: number) => void;
+  // Returns the value read, as a BigInt because the result is an i64.
+  readInt: () => bigint;
   // How many fd_read calls have been made.
   freads: () => number;
+  // Everything written to standard error so far.
+  stderr: () => string;
 }
 
 function reader(stdin: Stdin): Reader {
@@ -40,7 +59,7 @@ function reader(stdin: Stdin): Reader {
   assert.ok(check.ok, check.errors.join('; '));
   assert.ok(check.imports.some((i) => i.module === WASI && i.name === 'fd_read'));
 
-  const host = { memory: undefined as unknown as WebAssembly.Memory, pos: 0, calls: 0 };
+  const host = { memory: undefined as unknown as WebAssembly.Memory, pos: 0, calls: 0, err: '' };
   const imports = {
     [WASI]: {
       fd_read: (fd: number, iovs: number, iovsLen: number, nread: number): number => {
@@ -59,9 +78,18 @@ function reader(stdin: Stdin): Reader {
         view.setUint32(nread, n, true);
         return 0;
       },
-      fd_write: (): number => 0,
+      fd_write: (fd: number, iovs: number, iovsLen: number, nwritten: number): number => {
+        assert.equal(iovsLen, 1);
+        const view = new DataView(host.memory.buffer);
+        const buf = view.getUint32(iovs, true);
+        const len = view.getUint32(iovs + 4, true);
+        const text = new TextDecoder().decode(new Uint8Array(host.memory.buffer, buf, len));
+        if (fd === 2) host.err += text;
+        view.setUint32(nwritten, len, true);
+        return 0;
+      },
       proc_exit: (code: number): void => {
-        throw new Error(`unexpected proc_exit(${code})`);
+        throw new ProcExit(code);
       },
     },
   };
@@ -70,8 +98,23 @@ function reader(stdin: Stdin): Reader {
   return {
     readByte: exports.read_byte as () => number,
     unread: exports.unread as (b: number) => void,
+    readInt: exports.read_int as () => bigint,
     freads: () => host.calls,
+    stderr: () => host.err,
   };
+}
+
+// Reads `calls` integers from stdin, in order.
+function intsOf(stdin: string, calls = 1): bigint[] {
+  const r = reader({ bytes: [...new TextEncoder().encode(stdin)] });
+  return Array.from({ length: calls }, () => r.readInt());
+}
+
+// Asserts that one read_int on this stdin traps input: status 1, and the one trap line.
+function trapsInput(stdin: string): void {
+  const r = reader({ bytes: [...new TextEncoder().encode(stdin)] });
+  assert.throws(() => r.readInt(), (e: unknown) => e instanceof ProcExit && e.code === 1);
+  assert.equal(r.stderr(), 'trap: input\n');
 }
 
 test('the layout regions are disjoint and start above the print runtime', () => {
@@ -140,4 +183,71 @@ test('after a pushed byte is returned, the cell is empty again', () => {
   r.unread(0x30);
   assert.equal(r.readByte(), 0x30);
   assert.equal(r.readByte(), 0x41);
+});
+
+test('the trap kind input is at index 4 of TRAP_KINDS', () => {
+  assert.equal(TRAP_KINDS.indexOf('input'), 4);
+});
+
+test('separators: space, tab, CR and LF are skipped before a value', () => {
+  assert.deepEqual(intsOf(' \t\r\n42'), [42n]);
+  assert.deepEqual(intsOf('\n\n 1\t2\r\n', 2), [1n, 2n]);
+});
+
+test('sign: a leading minus gives a negative value, and a value ends at the next non-digit', () => {
+  assert.deepEqual(intsOf('-7'), [-7n]);
+  assert.deepEqual(intsOf('-0'), [0n]);
+  assert.deepEqual(intsOf('12x'), [12n]);
+});
+
+test('leading zeros are allowed, with or without a sign', () => {
+  assert.deepEqual(intsOf('007'), [7n]);
+  assert.deepEqual(intsOf('000'), [0n]);
+  assert.deepEqual(intsOf('-007'), [-7n]);
+  assert.deepEqual(intsOf('00000000000000000000009'), [9n]);
+});
+
+test('min: -9223372036854775808 is read', () => {
+  assert.deepEqual(intsOf('-9223372036854775808'), [-9223372036854775808n]);
+});
+
+test('max: 9223372036854775807 is read', () => {
+  assert.deepEqual(intsOf('9223372036854775807'), [9223372036854775807n]);
+});
+
+test('-9223372036854775809 traps input (below the minimum)', () => {
+  trapsInput('-9223372036854775809\n');
+});
+
+test('9223372036854775808 traps input (above the maximum)', () => {
+  trapsInput('9223372036854775808\n');
+});
+
+test('a value with too many digits traps input before it wraps', () => {
+  trapsInput('-92233720368547758080\n');
+  trapsInput('92233720368547758080\n');
+});
+
+test('a minus then LF traps input', () => {
+  trapsInput('-\n');
+});
+
+test('a minus then EOF traps input', () => {
+  trapsInput('-');
+});
+
+test('x traps input', () => {
+  trapsInput('x\n');
+});
+
+test('only spaces then EOF traps input', () => {
+  trapsInput('   ');
+});
+
+test('empty input traps input', () => {
+  trapsInput('');
+});
+
+test('1-2 gives 1, then -2, across two calls', () => {
+  assert.deepEqual(intsOf('1-2', 2), [1n, -2n]);
 });
