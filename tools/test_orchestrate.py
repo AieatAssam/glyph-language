@@ -746,6 +746,13 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertIn("Implement subtask 2", self.subtasks(st, [check] + even + [gate] * 2)[0].body)
         self.assertIn("merge early", self.subtasks(st, [check] + even + [gate] * 3)[0].body)
 
+    def test_a_refusal_is_quoted_when_the_subtask_has_no_pr_yet(self):
+        st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="kernel", status="implementing")}, "prs": {}}
+        noop = {"type": "subtask_noop", "subject": {"rfc": "0004"},
+                "data": {"rfc": "0004", "subtask": 2, "pr": None, "refused": ["meta id x does not match path y"]}}
+        body = self.subtasks(st, [noop], repo=FakeRepo(files={"rfcs/0004.plan.md": self.PLAN}))[0].body
+        self.assertIn("meta id x does not match path y", body)
+
     def test_a_refused_update_is_quoted_in_the_next_brief(self):
         st, check = self.state({"3"})
         noop = {"type": "subtask_noop", "subject": {"rfc": "0004"},
