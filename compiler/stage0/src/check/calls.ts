@@ -18,6 +18,10 @@ export interface Sig {
 
 export type Sigs = ReadonlyMap<string, Sig>;
 
+// The built-in input() (RFC 0114 I1, I4): no parameters, result Int. It is not a declaration, and its
+// name is reserved (B5), so no declaration can shadow it. Its io effect is checked in effects.ts (I2).
+const INPUT: Sig = { params: [], result: 'Int' };
+
 export type CallExpr = Extract<Expr, { kind: 'call' }>;
 
 // The signatures of a file's functions. A name declared twice keeps its first signature; the second
@@ -46,7 +50,7 @@ export function callType(
 ): Ty {
   const argTys = e.args.map(argType);
   const callee = { start: e.callee.start, end: e.callee.end };
-  const sig = sigs.get(e.callee.text);
+  const sig = e.callee.text === 'input' ? INPUT : sigs.get(e.callee.text);
   if (sig === undefined) {
     out.push(record('E0301', callee.start, callee.end));
     return '?';

@@ -9,8 +9,8 @@ import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 import type { Ty } from './ops.ts';
 
-// Names no binding or parameter may take (B5).
-const RESERVED = new Set(['Int', 'Bool', 'Byte', 'byte', 'int']);
+// Names no binding or parameter may take (B5). input is the built-in of RFC 0114 (I1).
+const RESERVED = new Set(['Int', 'Bool', 'Byte', 'byte', 'int', 'input']);
 
 // A name with its span, as the parser gives an identifier.
 export interface Named {
