@@ -1,0 +1,13 @@
+--- meta
+id: kernel/input-no-consume
+rfc: 0114
+kind: run
+--- source
+main io{put input()put input()}
+--- stdin
+1-2
+--- expect-stdout
+1
+-2
+--- expect-exit
+0

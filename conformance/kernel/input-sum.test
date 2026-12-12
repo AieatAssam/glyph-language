@@ -1,0 +1,16 @@
+--- meta
+id: kernel/input-sum
+rfc: 0114
+kind: run
+--- source
+main io{var n=input()var s=0 var i=0 wh i<n{s=s+input()i=i+1}put s}
+--- stdin
+3
+10
+20
+-5
+
+--- expect-stdout
+25
+--- expect-exit
+0

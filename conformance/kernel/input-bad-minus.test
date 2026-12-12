@@ -1,0 +1,13 @@
+--- meta
+id: kernel/input-bad-minus
+rfc: 0114
+kind: trap
+--- source
+main io{put input()}
+--- stdin
+-
+
+--- expect-exit
+1
+--- expect-stderr
+trap: input
