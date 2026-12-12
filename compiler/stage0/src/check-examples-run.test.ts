@@ -46,3 +46,17 @@ test('compile reports the E0202 code and span of a false example', () => {
 test('a program with no example that fails gives no E0202 record from the example run', () => {
   assert.equal(recordOf('main io{put 1}'), null);
 });
+
+// RFC 0114 subtask 8: an example never reaches codegen with input(), so no example module imports fd_read.
+// The checker refuses input() in an example (EX2, I2) before compile runs, so the example run never sees it.
+test('an example that calls input is E0400 at input, before any example module is built (EX2, I2)', () => {
+  // f Int{ret 1}ex input()==1 main io{put f()}: input at bytes 15 to 20.
+  assert.deepEqual(recordOf('f Int{ret 1}ex input()==1 main io{put f()}'), { code: 'E0400', span: { start: 15, end: 20 } });
+});
+
+// A program that calls input in main still runs its examples. Its module imports fd_read, so the example
+// run must supply fd_read too, or the instance fails to link and the false example goes unreported.
+test('a false example in a program that calls input in main is E0202 (RFC 0114 subtask 6, EX3)', () => {
+  // f Int{ret 0}ex f()==1: the span runs from ex (byte 12) to the end of the expression (byte 21).
+  assert.deepEqual(recordOf('f Int{ret 0}ex f()==1 main io{put input()}'), { code: 'E0202', span: { start: 12, end: 21 } });
+});

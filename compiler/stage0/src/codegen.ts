@@ -136,9 +136,11 @@ function tokensWithin(tokens: readonly Token[], start: number, end: number): Tok
 
 // Runs each example's function in Node's WebAssembly (RFC 0109 EX3). A false result, or a trap, is
 // E0202 at the example's `ex`. A Bool expression writes nothing, so fd_write is a stub, and proc_exit
-// marks the trap and stops the call. A loop inside a called function is bounded by its frame's step
-// budget (TR3), so an example cannot hang the build. The failure is an ExampleError, which carries the
-// span from `ex` to the end of the expression, so check.ts can write the E0202 record (RFC 0109 EX3).
+// marks the trap and stops the call. fd_read is a stub too: a program that calls input imports it, and an
+// example never calls it (EX2), so the stub only lets the instance link (RFC 0114 subtask 8).
+// A loop inside a called function is bounded by its frame's step budget (TR3), so an example cannot hang
+// the build. The failure is an ExampleError, which carries the span from `ex` to the end of the
+// expression, so check.ts can write the E0202 record (RFC 0109 EX3).
 export class ExampleError extends Error {
   readonly start: number;
   readonly end: number;
@@ -156,6 +158,7 @@ function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: 
   const imports = {
     [WASI]: {
       fd_write: () => 0,
+      fd_read: () => 0,
       proc_exit: () => {
         trapped = true;
         throw new Error('trap');
