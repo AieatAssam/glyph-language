@@ -1,0 +1,8 @@
+--- meta
+id: spell/err-example-block
+rfc: 0113
+kind: compile-error
+--- source
+main io{example 1}
+--- expect-errors
+{"code":"E0100","span":{"start":8,"end":15}}
