@@ -10,7 +10,9 @@ A record has these keys, in this order: `code`, `span`, then `fix` when present.
 - `span`: `{start,end}`, byte offsets into the one file named on the command line. `end` is exclusive.
 - `fix`: optional `{span,replacement}`. Replacing the bytes at `span` with the UTF-8 string `replacement`, which may be empty, makes the code valid without changing meaning the author could not infer. Present only when one edit does that.
 
-A program with no errors writes no diagnostic lines and exits with status 0.
+## Exit status
+
+A program with no errors writes no diagnostic lines and exits with status 0. A run that writes one or more records with severity `error` exits with status 1.
 
 ## Order
 
