@@ -33,7 +33,9 @@ param      <- ident " "+ ptype
 ptype      <- ident
 rtype      <- ident
 block      <- "{" " "* ( stmt " "* )* ( ret_stmt " "* )? "}"
-stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt
+stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt / matchst
+matchst    <- "match" " "* expr " "* "{" ( arm " "* )+ "}"
+arm        <- ident ( "(" " "* ident ( " "* "," " "* ident )* " "* ")" )? " "* block
 let_stmt   <- "let" " "+ ident " "* "=" " "* expr
 var_stmt   <- "var" " "+ ident " "* "=" " "* expr
 assign_stmt <- ident " "* "=" " "* expr
