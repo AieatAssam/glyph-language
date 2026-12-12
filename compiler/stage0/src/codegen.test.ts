@@ -75,3 +75,32 @@ test('put of a text literal prints its value and a LF (RFC 0104 rule 9)', async 
 test('let then put of a name prints the value', async () => {
   assert.equal((await run(wasmOf('main io{let _a9=2 put _a9}'))).stdout, '2\n');
 });
+
+// RFC 0114 subtask 6: input() lowers to read_int, and only a program that calls input imports fd_read.
+test('a program that calls input imports fd_read (RFC 0114 I3)', () => {
+  const imports = validate(wasmOf('main io{put input()}')).imports;
+  assert.ok(imports.some((i) => i.module === 'wasi_snapshot_preview1' && i.name === 'fd_read'));
+});
+
+test('a program with no input call imports no fd_read (RFC 0114 Conflicts 4)', () => {
+  const imports = validate(wasmOf('main io{put 1}')).imports;
+  assert.equal(imports.some((i) => i.name === 'fd_read'), false);
+});
+
+test('main io{put input()} echoes one integer from stdin (RFC 0114 input-echo)', async () => {
+  const r = await run(wasmOf('main io{put input()}'), { stdin: '42\n' });
+  assert.equal(r.stdout, '42\n');
+  assert.equal(r.exitCode, 0);
+});
+
+test('input() at end of input traps input with status 1 (RFC 0114 I5a)', async () => {
+  const r = await run(wasmOf('main io{put input()}'), { stdin: '' });
+  assert.equal(r.stderr, 'trap: input\n');
+  assert.equal(r.exitCode, 1);
+});
+
+test('input() as a statement drops its value and leaves the stack balanced', async () => {
+  const r = await run(wasmOf('main io{input()put 2}'), { stdin: '5\n' });
+  assert.equal(r.stdout, '2\n');
+  assert.equal(r.exitCode, 0);
+});

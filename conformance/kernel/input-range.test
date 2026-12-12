@@ -1,0 +1,13 @@
+--- meta
+id: kernel/input-range
+rfc: 0114
+kind: trap
+--- source
+main io{put input()}
+--- stdin
+9223372036854775808
+
+--- expect-exit
+1
+--- expect-stderr
+trap: input
