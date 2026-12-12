@@ -3,6 +3,7 @@ id: arrays/err-elem
 rfc: 0115
 kind: compile-error
 --- source
-f(a[Bool])Int{return 0}main io{}
+f(a[Bool])Int{return 0}
+main io{}
 --- expect-errors
 {"code":"E0100","span":{"start":4,"end":8}}
