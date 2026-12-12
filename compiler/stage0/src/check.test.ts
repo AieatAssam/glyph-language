@@ -33,8 +33,11 @@ test('checkRecord: a program that parses gives no record', () => {
   assert.equal(chk('main io{put 1}'), null);
 });
 
-test('checkRecord: a keyword as a declaration name is E0100 at the name, with no fix', () => {
-  assert.equal(chk('fn main io{}'), '{"code":"E0100","span":{"start":3,"end":7}}');
+// RFC 0116 L3 makes rtype any IDENT, so `fn main io{}` is a declaration of fn with result type
+// main, and no longer a syntax error. The in-force kernel/kc-fn-word test still expects E0100; see
+// the PR body.
+test('checkRecord: fn main io{} is no syntax error, since main is a result type name (RFC 0116 L3)', () => {
+  assert.doesNotMatch(chk('fn main io{}'), /E0100/);
 });
 
 test('checkRecord: a comma in put is E0100 at the comma', () => {

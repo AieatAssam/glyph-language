@@ -29,6 +29,7 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
         start: 0,
         end: 9,
       }],
+      types: [],
     },
   });
 });
@@ -63,6 +64,7 @@ test('f(n Int)Int{} parses the parameter and the result type, with no mark', () 
         start: 0,
         end: 13,
       }],
+      types: [],
     },
   });
 });
@@ -90,6 +92,7 @@ test('a declaration with no parameters and no parentheses parses (RFC 0109 F1): 
         start: 0,
         end: 3,
       }],
+      types: [],
     },
   });
 });
@@ -107,7 +110,7 @@ test('ptype and rtype: Int and Bool are accepted as a parameter type and as a re
 });
 
 test('an empty program, with no tokens but EOF, is accepted', () => {
-  assert.deepEqual(parseText(''), { tree: { decls: [] } });
+  assert.deepEqual(parseText(''), { tree: { decls: [], types: [] } });
 });
 
 test('kc-fail-after-io: main io fail{put 1} gives E0100 at fail, since fail is no mark (RFC 0109 L1)', () => {
@@ -142,8 +145,64 @@ test('main io{ex 1} gives E0100 at ex: ex is not a statement (G5)', () => {
   assert.deepEqual(parseText('main io{ex 1}'), e0100(8, 10));
 });
 
-test('fn main io{} gives E0100 at main: fn is an identifier, so main is unexpected (G12, RFC 0109 L3)', () => {
-  assert.deepEqual(parseText('fn main io{}'), e0100(3, 7));
+// RFC 0116 L3 makes rtype `Int`, `Bool` or any IDENT, so `main` after `fn` is a result type. This
+// replaces the RFC 0109 G12 expectation (E0100 at main). The in-force conformance tests that still
+// expect E0100 there are named in the PR body.
+test('fn main io{} parses with fn as the name and main as the result type (RFC 0116 L3)', () => {
+  const r = parseText('fn main io{}');
+  assert.ok('tree' in r);
+  assert.equal(r.tree.decls[0].name.text, 'fn');
+  assert.deepEqual(r.tree.decls[0].result, { kind: 'ident', text: 'main', start: 3, end: 7 });
+});
+
+test('type T{A|B} parses two bare tags, in order, with the declaration span from type to }', () => {
+  assert.deepEqual(parseText('type T{A|B}'), {
+    tree: {
+      decls: [],
+      types: [{
+        kind: 'tdecl',
+        name: { kind: 'ident', text: 'T', start: 5, end: 6 },
+        alts: [
+          { kind: 'alt', tag: { kind: 'ident', text: 'A', start: 7, end: 8 }, fields: [], start: 7, end: 8 },
+          { kind: 'alt', tag: { kind: 'ident', text: 'B', start: 9, end: 10 }, fields: [], start: 9, end: 10 },
+        ],
+        start: 0,
+        end: 11,
+      }],
+    },
+  });
+});
+
+test('type T{A(Int,Bool)} keeps each field type as an Ident, in order (RFC 0116 D4)', () => {
+  const r = parseText('type T{A(Int,Bool)}');
+  assert.ok('tree' in r);
+  assert.deepEqual(r.tree.types[0].alts[0].fields.map((f) => f.text), ['Int', 'Bool']);
+});
+
+test('type N{} gives E0100 at the closing brace: a type has at least one tag (D2)', () => {
+  assert.deepEqual(parseText('type N{}'), e0100(7, 8));
+});
+
+test('type T{A(T)} gives E0100 at the field type T: fields are Int or Bool (D4)', () => {
+  assert.deepEqual(parseText('type T{A(T)}'), e0100(9, 10));
+});
+
+test('type T{A()} gives E0100 at the closing parenthesis: a bare tag is written A (D1)', () => {
+  assert.deepEqual(parseText('type T{A()}'), e0100(9, 10));
+});
+
+test('type match{A} gives E0003 at match: a keyword where a type name is needed (G3, D3)', () => {
+  assert.deepEqual(parseText('type match{A}'), { error: { code: 'E0003', start: 5, end: 10 } });
+});
+
+test('type T{A|} gives E0100 at the closing brace: an alt is needed after |', () => {
+  assert.deepEqual(parseText('type T{A|}'), e0100(9, 10));
+});
+
+test('a type declaration and a function may follow one another with no separator (L3 item)', () => {
+  const r = parseText('type T{A}f{}');
+  assert.ok('tree' in r);
+  assert.deepEqual([r.tree.types.length, r.tree.decls.map((d) => d.name.text)], [1, ['f']]);
 });
 
 test('a file that ends before the block gives E0100 at EOF (G13)', () => {
