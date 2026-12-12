@@ -283,3 +283,21 @@ Implementers must:
 
 - Lex these words as `IDENT`, not as keywords. Report E0300 at the new name when one is bound (RFC 0109 B5).
 - Designers: reword `spec/card.md` line 32 to say these words lex as identifiers but may not be bound (E0300). That is a spec edit and is not made by this ruling.
+
+## 2026-12-11, plan line RFC 0104 subtask 14 (related: issue #1206, left open)
+
+Question: subtask 14 is blocked on (a), an accepted definition of the `glyphc fmt FILE` subcommand. The runner calls it (`tools/check/conformance.py`, the `fmt` kind), but no accepted RFC defines it, and `compiler/stage0/src/cli.ts` has only `check`, `run`, `build` and `explain`. Does any accepted text let an implementer build it?
+
+governs: RFC 0104 (subtask 14). No accepted RFC defines `glyphc fmt`.
+
+retire: none
+
+Ruling: No. No accepted text defines `glyphc fmt`. The `fmt` kind in the runner is tooling, not accepted text. The build spec (`docs/SPEC.md`) names `glyphc fmt <file> [--check]` in its CLI table, names a `fmt` test kind and a `fmt` pipeline stage, but does not define the output, exit status, or behaviour on a file with errors. Lexical rule 4 and the canonical form it defines say what gaps a formatted program has. They do not decide that a `fmt` subcommand exists, its output for a file, its exit status, or what it does with a file that has errors. Those are decisions about the command-line surface and the formatter's place in the toolchain (an open question in ROADMAP.md). A ruling never invents language design, so this one does not decide them. Subtask 14 stays blocked on (a), and items (b) and (c) of that plan line wait with it.
+
+The plan line's test program also needs a correction. It uses `fail` as a declaration mark (`fib(n Int)Int fail{...}` and `main io fail{...}`). RFC 0109 removed that mark, and the 2026-12-04 ruling holds: `fail` there is E0100. Any test written from that line must drop the marks. The program is then `fib(n Int)Int{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io{put fib(10)}`, and the formatter's output must equal its input.
+
+Implementers must:
+
+- Do not add `fmt` to `compiler/stage0/src/cli.ts`, do not write a formatter module, and do not add `conformance/lex/v6-fmt-canon.test`, until an accepted RFC defines `glyphc fmt FILE`.
+- Do not add `fail` to the program of that test line. Use the form given above.
+- Designers: open an RFC that defines `glyphc fmt FILE`, including its output, exit status, and behaviour on a file with errors. Alternatively, the owner may decide the runner's `fmt` kind is not part of the gate; `tools/` is outside the architect's write set, so this ruling does not choose that.
