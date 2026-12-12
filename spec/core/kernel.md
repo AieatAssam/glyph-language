@@ -22,6 +22,7 @@ TR1. A trap writes one line to standard error, `trap: <kind>`, then LF, and exit
 - `divide-by-zero`: `/` or `%` with a zero divisor.
 - `stack-exhausted`: TR2.
 - `step-exhausted`: TR3.
+- `input`: `input()` reads no integer from standard input. The input ends before a digit, the first byte after the separators is neither `-` nor a digit, a `-` is not followed by a digit, or the value is out of range (RFC 0114, I5).
 
 TR2. `main` is at call depth 1. A call that would make the depth 10001 traps `stack-exhausted`. The depth is checked at each function entry.
 
