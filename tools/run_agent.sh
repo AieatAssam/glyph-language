@@ -119,7 +119,13 @@ else
   sandbox='{"sandbox":{"enabled":false}}'
   effort_flag=()
   [ -n "$effort" ] && effort_flag=(--effort "$effort")
-  (cd "$scratch/repo" && run_limited "$secs" env -u GH_TOKEN -u GITHUB_TOKEN -u HELDOUT_KEY \
+  # ANTHROPIC_API_KEY wins over CLAUDE_CODE_OAUTH_TOKEN when both are set, so API credits are spent first.
+  # When they run out the session fails at once with "Credit balance is too low": run it once more without the key.
+  # ponytail: a session that runs dry midway restarts in its used scratch copy; fresh copy if that ever bites.
+  drop=HELDOUT_KEY
+  for attempt in api oauth; do
+  rc=0
+  (cd "$scratch/repo" && run_limited "$secs" env -u GH_TOKEN -u GITHUB_TOKEN -u "$drop" \
      SBX_REPO="$scratch/repo" PATH="$root/tools/agent-bin:$PATH" \
      CLAUDE_CODE_AUTO_COMPACT_WINDOW="${AGENT_COMPACT_WINDOW:-$compact}" \
      claude -p --model "$model" "${effort_flag[@]}" \
@@ -130,6 +136,11 @@ else
      --max-budget-usd "$budget" \
      --settings "$sandbox" \
      < "$prompt") > "$outdir/transcript.jsonl" 2>"$outdir/stderr.log" || rc=$?
+  [ "$rc" -ne 0 ] && [ "$attempt" = api ] && [ -n "${ANTHROPIC_API_KEY:-}" ] && [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] \
+    && grep -qi 'credit balance' "$outdir/transcript.jsonl" "$outdir/stderr.log" || break
+  echo "run_agent: API credits exhausted, retrying on the OAuth token" >&2
+  drop=ANTHROPIC_API_KEY
+  done
 fi
 
 # Copy what the agent produced. The runner owns session.json; the agent never writes it.

@@ -91,12 +91,18 @@ def real_call(system: str, user: str, model: str) -> str:
                            "messages": [{"role": "user", "content": user}]}).encode("utf-8")
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, headers={
             "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"})
-        with urllib.request.urlopen(req, timeout=300) as r:
-            obj = json.load(r)
-        return "".join(b.get("text", "") for b in obj.get("content", []) if b.get("type") == "text")
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                obj = json.load(r)
+            return "".join(b.get("text", "") for b in obj.get("content", []) if b.get("type") == "text")
+        except urllib.error.HTTPError as exc:
+            # API credits ran out: fall through to the OAuth token when there is one.
+            if not (os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") and b"credit balance" in exc.read().lower()):
+                raise
     p = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", system,
                         "--no-session-persistence", "--tools", ""],
-                       input=user, capture_output=True, text=True, timeout=900)
+                       input=user, capture_output=True, text=True, timeout=900,
+                       env={k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"})
     if p.returncode != 0:
         raise SystemExit("claude -p failed: " + p.stderr[-500:])
     return p.stdout
