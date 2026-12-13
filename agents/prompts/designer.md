@@ -47,4 +47,6 @@ Return only the actions the assignment asks for. A comment that repeats another'
 
 ## Checks
 
+If the RFC changes something existing conformance tests spell or expect (a keyword, a layout rule, a diagnostic), put `alters_tests: true` in its front matter, name the RFCs it changes in an `Amends:` line, and say so in the Test plan. It then needs `supermajority_ratio` of the votes, and the PR that implements it rewrites those tests.
+
 For a language RFC, the test plan must list at least one `run` test and one `compile-error` test. Check that each code you add to a diagnostic is new. Codes are never reused.

@@ -674,12 +674,21 @@ def plan_implement(ctx) -> list[Asg]:
                                   refused=int(noops[f"{n}:{idx}"])))
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
-    if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
+    # RULES.md rule 9: an RFC an owner brief asked for is built before other accepted RFCs.
+    briefs = {b["slug"] for b in owner_briefs(repo)}
+    by_brief = lambda i: _base(i["r"]["slug"]) not in briefs  # stable: number order within each half
+    items.sort(key=by_brief)
+    # Everything left says BLOCKED: someone must look whether that is still true. And once a night even when
+    # other work exists: RFC 0113 subtask 2 stayed BLOCKED for two nights after its reason could be ruled on,
+    # because RFC 0115, which waits on it, kept the queue non-empty (14 sessions that changed nothing).
+    night = int(rules.get("cycles_per_night", 6)) or 1
+    if blocked and (not items or turn_of(ctx) % night == night - 1):  # one cycle in `night`, never the first
         # a BLOCKED line that already made no change `limit` times is escalated to its designer, not re-run
-        live = [b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
-                and (b["rfc"], b["subtask"]) not in escalated]
+        live = sorted((b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
+                       and (b["rfc"], b["subtask"]) not in escalated), key=by_brief)
         if live:
-            items = [live[turn_of(ctx) % len(live)]]
+            first = [b for b in live if not by_brief(b)]
+            items.insert(0, first[0] if first else live[(turn_of(ctx) // night) % len(live)])
     # Early merge: the shared founding PR fails only on the walking skeleton's rules (3, 5, 10, 11: the
     # bundle, conformance, grammar and examples the early brief creates). On odd turns its
     # slot goes to a fix item that makes the gate pass, so the PR can merge before its plan is done.

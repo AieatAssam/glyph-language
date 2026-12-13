@@ -28,7 +28,7 @@ A subtask that fails three sessions in a row is escalated to the architect and t
 
 ## Never
 
-- Never edit a conformance test of an RFC that is in force. Add new ones. Delete or rewrite a test whose `rfc:` line names a superseded RFC when your subtask replaces what it tested.
+- Never edit a conformance test of an RFC that is in force. Add new ones. Delete or rewrite a test whose `rfc:` line names a superseded RFC when your subtask replaces what it tested. A PR that implements an RFC that has an `Amends:` line and was accepted by `supermajority_ratio` of its votes (see the RFC's `votes:` front matter and `governance/RULES.md`) rewrites the existing tests that RFC's Design changes, for example a renamed keyword: the gate allows it, and a plan line that says it is blocked for that reason alone is not blocked. Rewrite only what the Design changes; a rename over many files may take several updates on the branch.
 - Never edit the spec's error codes once a code is in `spec/errors.json`.
 - Never change `bin/glyphc`, `compiler/ACTIVE` or anything under `tools/`.
 - Never add a dependency. The toolkit and the Node standard library are enough.

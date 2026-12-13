@@ -884,6 +884,18 @@ class WorkingFirstTest(unittest.TestCase):
         self.assertEqual(o.not_working(FakeRepo(), rules), "")  # no benchmark yet
 
 
+class SupermajorityTest(unittest.TestCase):
+    def test_votes_at_the_bar_waive_rule_6_without_the_front_matter_key(self):
+        # RFC 0113: 5 to 0, no `alters_tests`, 194 tests to rewrite, subtask 2 BLOCKED for two nights.
+        from tools.lib import rfc as F
+        rules = {"quorum": 3, "supermajority_ratio": 0.75}
+        voters = {"a", "b", "c", "d"}
+        rec = lambda *vs: {"author": "x", "votes": {n: {"vote": v} for n, v in zip("abcdx", vs)}}
+        self.assertTrue(F.supermajority(rec("approve", "approve", "approve", "reject"), voters, rules))
+        self.assertFalse(F.supermajority(rec("approve", "approve", "reject", "reject"), voters, rules))
+        self.assertFalse(F.supermajority(rec("approve", "approve", "abstain", "abstain"), voters, rules))  # no quorum
+
+
 if __name__ == "__main__":
     unittest.main()
 
