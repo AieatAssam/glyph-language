@@ -3,7 +3,11 @@
 // Each case builds a wasm function with the toolkit and runs it in Node's engine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
+import { generateProgram } from './codegen.ts';
+import { lex } from './lexer/index.ts';
+import { parse } from './parser/index.ts';
 import { constructValue, slotsOf, type TagLayout } from './codegen-records.ts';
 
 const SHAPE: TagLayout[] = [
@@ -62,4 +66,40 @@ test('a Bool field in an i64 slot is widened to 0 or 1 (Decision 2, see PR body)
 
 test('a bare tag constructs as its tag slot alone (RFC 0116 V2)', async () => {
   assert.deepEqual(await construct([{ fields: [] }, { fields: [] }], 1, []), [1]);
+});
+
+// Compiles a program text to wasm bytes with the real front end and codegen. Until match exists
+// (subtask 13) a declared value cannot be read back, so these tests check that the module validates:
+// the stack shapes, the local types and the call signatures all agree.
+function compileText(text: string): Uint8Array {
+  const { tokens, error } = lex(Buffer.from(text, 'utf8'));
+  assert.equal(error, null, text);
+  const parsed = parse(tokens);
+  if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
+  return generateProgram(tokens, parsed.tree.decls, parsed.tree.types);
+}
+
+test('a declared parameter and result pass by slots, and a constructor returns them (RFC 0116 V1, V5)', () => {
+  const bytes = compileText('type P{Pt(Int,Int)|Q}mk(x Int)P{ret Pt(x,2)}id(p P)P{ret p}main io{let p=mk(1)let q=id(p)}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('var and assignment copy every slot of a declared value (RFC 0116 V5)', () => {
+  const bytes = compileText('type T{A(Int)|B(Bool)}main io{let a=A(1)var b=B(true)b=a b=A(2)}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('a call statement drops the slots of a declared result (RFC 0116 V5)', () => {
+  const bytes = compileText('type T{A(Int,Bool)|B}mk(n Int)T{ret A(n,true)}main io{mk(3)}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('a Bool field in a position that is an Int for another tag is widened (Decision 2)', () => {
+  const bytes = compileText('type T{A(Bool)|B(Int)}mk(b Bool)T{ret A(b)}main io{let t=mk(true)}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('a program with no declared types is unchanged by the declared-value path', () => {
+  const bytes = compileText('add(a Int,b Int)Int{ret a+b}main io{put add(1,2)}');
+  assert.equal(WebAssembly.validate(bytes), true);
 });

@@ -4,8 +4,9 @@
 // (i32, 0 or 1). A position that holds an Int in one tag and a Bool in another is an i64 slot for every tag,
 // and a Bool there is widened to i64. Unused slots hold zero. Nothing is allocated.
 //
-// This file lowers the layout and emits construction. codegen.ts does not call it yet: parameters, let and
-// var copies, assignment, argument passing, return and match are later parts of subtask 12 and 13.
+// This file lowers the layout and emits construction. codegen.ts reads a declared type's tags through
+// recTypes, and calls constructValue for A(...) and for a bare tag. Parameters, let and var copies,
+// assignment, argument passing and return are in codegen.ts; match is a later part of subtask 13.
 import type { Op } from '../../../toolkit/wasm-encoder.ts';
 
 // The wasm type of one slot.
@@ -47,4 +48,31 @@ export function constructValue(
     if (slots[i + 1] === 'i64') code.i64Const(0);
     else code.i32Const(0);
   }
+}
+
+// A declared type as codegen reads it: its name, its tags in declaration order, and its slots.
+export interface RecType { name: string; tags: TagInfo[]; slots: Slot[] }
+// A tag: its name, its index in its type (the value of the tag slot), its layout and its type.
+export interface TagInfo { name: string; index: number; layout: TagLayout; type: RecType }
+
+// The shape of a type declaration that recTypes reads (parser/ast.ts TypeDecl).
+export interface TypeDeclLike { name: { text: string }; alts: Array<{ tag: { text: string }; fields: Array<{ text: string }> }> }
+
+// The declared types of a program by name, and its tags by name. A tag name is unique across the program
+// (RFC 0116 D3, refused by the checker), so the first entry of a name is the only one.
+export function recTypes(types: readonly TypeDeclLike[]): { types: Map<string, RecType>; tags: Map<string, TagInfo> } {
+  const typeMap = new Map<string, RecType>();
+  const tagMap = new Map<string, TagInfo>();
+  for (const td of types) {
+    const rt: RecType = { name: td.name.text, tags: [], slots: [] };
+    typeMap.set(rt.name, rt);
+    td.alts.forEach((alt, index) => {
+      const layout: TagLayout = { fields: alt.fields.map((f) => (f.text === 'Int' ? 'Int' : 'Bool')) };
+      const tag: TagInfo = { name: alt.tag.text, index, layout, type: rt };
+      rt.tags.push(tag);
+      if (!tagMap.has(tag.name)) tagMap.set(tag.name, tag);
+    });
+    rt.slots = slotsOf(rt.tags.map((t) => t.layout));
+  }
+  return { types: typeMap, tags: tagMap };
 }
