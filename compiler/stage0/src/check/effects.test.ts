@@ -3,7 +3,10 @@
 // are the files under conformance/kernel/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import type { Block, Decl, Expr, Ident, Stmt } from '../parser/ast.ts';
+import { lex } from '../lexer/index.ts';
+import { parse } from '../parser/index.ts';
 import { checkEffects } from './effects.ts';
 
 const id = (text: string, start: number): Ident => ({ kind: 'ident', text, start, end: start + text.length });
@@ -65,6 +68,33 @@ test('F2: put inside an if in a function without io is still E0400, at the put',
   const thenBlock = block([{ kind: 'put', value: int('1', 14), start: 10, end: 15 }], 9, 16);
   const f = decl(id('f', 0), false, block([{ kind: 'if', cond: bool(5), thenBlock, elseBlock: null, start: 2, end: 16 }], 1, 17));
   assert.deepEqual(errors([f]), [{ code: 'E0400', start: 10, end: 13 }]);
+});
+
+// RFC 0116 M7 (F2 through arms): a match arm's block is walked like any block. These cases are parsed
+// from text, because a match tree is easier to read as the source it stands for.
+function parsedErrors(text: string): { code: string; start: number; end: number }[] {
+  const { tokens, error } = lex(Buffer.from(text, 'utf8'));
+  assert.equal(error, null, text);
+  const parsed = parse(tokens);
+  if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
+  return checkEffects(parsed.tree.decls).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
+}
+
+test('M7: put in an arm of a function without io is E0400 at the put (RFC 0116 M7, F2)', () => {
+  const text = 'type T{A|B}f(t T){match t{A{put 1}B{put 2}}}main io{}';
+  assert.deepEqual(parsedErrors(text), [
+    { code: 'E0400', start: text.indexOf('put 1'), end: text.indexOf('put 1') + 3 },
+    { code: 'E0400', start: text.indexOf('put 2'), end: text.indexOf('put 2') + 3 },
+  ]);
+});
+
+test('M7: put in every arm of a function with io is fine (RFC 0116 M7, F2)', () => {
+  assert.deepEqual(parsedErrors('type T{A|B}f(t T)io{match t{A{put 1}B{put 2}}}main io{}'), []);
+});
+
+test('M7: a call to an io function in an arm is E0400 at the callee (RFC 0116 M7, F2)', () => {
+  const text = 'type T{A}g io{}f(t T){match t{A{g()}}}main io{}';
+  assert.deepEqual(parsedErrors(text), [{ code: 'E0400', start: text.indexOf('g()'), end: text.indexOf('g()') + 1 }]);
 });
 
 test('F2: put of a call to an io function is two E0400 records, in source order', () => {
