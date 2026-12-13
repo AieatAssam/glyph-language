@@ -2,12 +2,12 @@
 // name and one tag per alternative. A tag's value has its type, and a bare tag (no fields) is a value on
 // its own. The names that a binding may not take (D3) are the function, type and tag names of the file.
 import type { Program } from '../parser/index.ts';
-import { declTy, type DeclTy } from './ops.ts';
+import { declTy, type DeclTy, type Ty } from './ops.ts';
 
-// A tag: the declared type it builds, and how many fields it takes.
+// A tag: the declared type it builds, and the type of each of its fields, in order (empty for a bare tag).
 export interface Tag {
   ty: DeclTy;
-  fields: number;
+  fields: Ty[];
 }
 
 export interface Declared {
@@ -28,7 +28,9 @@ export function declared(tree: Program): Declared {
     taken.add(td.name.text);
     for (const alt of td.alts) {
       taken.add(alt.tag.text);
-      if (!tags.has(alt.tag.text)) tags.set(alt.tag.text, { ty: declTy(td.name.text), fields: alt.fields.length });
+      // A field is Int or Bool (D4): the parser allows nothing else there.
+      const fields: Ty[] = alt.fields.map((f) => (f.text === 'Int' ? 'Int' : 'Bool'));
+      if (!tags.has(alt.tag.text)) tags.set(alt.tag.text, { ty: declTy(td.name.text), fields });
     }
   }
   return { names, tags, taken };

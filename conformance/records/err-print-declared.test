@@ -3,6 +3,6 @@ id: records/err-print-declared
 rfc: 0116
 kind: compile-error
 --- source
-type T{A}main io{print A}
+type T{A}main io{put A}
 --- expect-errors
-{"code":"E0200","span":{"start":23,"end":24}}
+{"code":"E0200","span":{"start":21,"end":22}}

@@ -8,6 +8,7 @@ import { checkError } from './record.ts';
 import type { Decl, Expr } from '../parser/ast.ts';
 import { paramType } from './bindings.ts';
 import type { Ty } from './ops.ts';
+import type { Tag } from './declared.ts';
 
 // A function's signature: its parameter types, and its result type, or null when it has no result
 // clause (F1).
@@ -72,6 +73,24 @@ export function callType(
     return '?';
   }
   return sig.result;
+}
+
+// V1, V2: a tag applied to arguments builds a value of its declared type. A bare tag given arguments,
+// or written A() (V2), and a count error are E0200 at the tag, and the arguments are not compared
+// (E6). Each argument's type is then compared as a function's is (E6, E0200 at the argument). The
+// arguments are typed first, in order (E7), so their own errors come first.
+export function tagCallType(e: CallExpr, tag: Tag, argType: (x: Expr) => Ty, out: Diagnostic[]): Ty {
+  const argTys = e.args.map(argType);
+  if (tag.fields.length === 0 || e.args.length !== tag.fields.length) {
+    out.push(record('E0200', e.callee.start, e.callee.end));
+    return '?';
+  }
+  e.args.forEach((arg, i) => {
+    const want = tag.fields[i];
+    const got = argTys[i];
+    if (got !== '?' && want !== got) out.push(record('E0200', arg.start, arg.end));
+  });
+  return tag.ty;
 }
 
 function record(code: string, start: number, end: number): Diagnostic {

@@ -27,7 +27,7 @@ import type { Diagnostic } from '../diagnostic.ts';
 import type { Expr, Stmt } from '../parser/ast.ts';
 import type { Ident, Program } from '../parser/index.ts';
 import { paramType, Scope } from './bindings.ts';
-import { callType, type Sigs, signatures } from './calls.ts';
+import { callType, type Sigs, signatures, tagCallType } from './calls.ts';
 import { declared, type Declared } from './declared.ts';
 import { binaryOp, conditionOp, type Ty, unaryOp } from './ops.ts';
 import { checkError } from './record.ts';
@@ -152,11 +152,12 @@ function returnValue(s: Extract<Stmt, { kind: 'ret' }>, env: Env): void {
 }
 
 // The one argument of put (P1, T3). A text literal is allowed here and only here, with no
-// parentheses around it. Any other expression must be Int, or unknown after an error.
+// parentheses around it. Any other expression must be Int, or unknown after an error. A Bool and a
+// declared value are both E0200 at the argument (V4).
 function putArg(e: Expr, env: Env): void {
   if (e.kind === 'text') return;
   const ty = typeOf(e, env);
-  if (ty !== 'Bool') return;
+  if (ty === 'Int' || ty === '?') return;
   env.out.push(record('E0200', e.start, e.end));
 }
 
@@ -190,7 +191,7 @@ export function typeOf(e: Expr, env: Env): Ty {
       // may not take a tag name (D3, E0300 at the binding), so a tag name here is never a binding.
       const tag = env.decls.tags.get(e.text);
       if (tag !== undefined) {
-        if (tag.fields > 0) {
+        if (tag.fields.length > 0) {
           env.out.push(record('E0200', e.start, e.end));
           return '?';
         }
@@ -199,9 +200,13 @@ export function typeOf(e: Expr, env: Env): Ty {
       // B3 and T6: a name is typed by its binding, or is E0301 when none is in scope.
       return env.sc.resolve(e, env.out);
     }
-    case 'call':
-      // A call in an expression has a value, so a function with no result is E0200 (T5).
+    case 'call': {
+      // A tag applied to arguments builds a value (V1). Otherwise a call in an expression has a value,
+      // so a function with no result is E0200 (T5).
+      const tag = env.decls.tags.get(e.callee.text);
+      if (tag !== undefined) return tagCallType(e, tag, (x) => typeOf(x, env), env.out);
       return callType(e, env.sigs, (x) => typeOf(x, env), true, env.out);
+    }
     case 'unary': {
       const r = unaryOp(e.op, typeOf(e.operand, env), e.start, e.start + e.op.length);
       if (r.diag !== null) env.out.push(r.diag);
