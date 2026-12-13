@@ -283,7 +283,12 @@ def cmd_decide(root) -> dict:
             _emit(root, "rfc_lapsed", {"rfc": n}, {"rfc": n, "reason": "implementing window expired"},
                   f"lapsed:{n}")
     st = S.load_state(root)
-    for n in sorted(st["rfcs"]):
+    # RULES.md rule 9: an RFC an owner brief asked for takes a free slot before older accepted RFCs.
+    try:
+        briefs = {b["slug"] for b in yaml.safe_load((Path(root) / "governance" / "BRIEFS.yml").read_text(encoding="utf-8"))["briefs"]}
+    except (OSError, KeyError, TypeError, yaml.YAMLError):
+        briefs = set()
+    for n in sorted(st["rfcs"], key=lambda n: (re.sub(r"-v\d+$", "", st["rfcs"][n].get("slug", "")) not in briefs, n)):
         if st["rfcs"][n]["status"] == "accepted" and F.implementing_count(st) < rules["max_implementing"]:
             _set_status(root, n, "implementing", "capacity available")
             st = S.load_state(root)

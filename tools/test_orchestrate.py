@@ -873,6 +873,17 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertEqual(run("use", state=many, repo=Card()), [])
 
 
+class WorkingFirstTest(unittest.TestCase):
+    # Run 48981831395: 8% of first attempts passed while designers were asked for checklist features.
+    def test_focus_is_the_findings_while_pass1_is_below_the_floor(self):
+        rules = {"bench": {"working_pass1": 0.5}}
+        low = FakeRepo(files={"audit/bench/2026-12-13/dev.json": '{"metrics": {"pass1": 0.08}}'})
+        ok = FakeRepo(files={"audit/bench/2026-12-13/dev.json": '{"metrics": {"pass1": 0.6}}'})
+        self.assertIn("Working first", o.focus_for({"rfcs": {}}, 0, low, rules))
+        self.assertNotIn("Working first", o.focus_for({"rfcs": {}}, 0, ok, rules))
+        self.assertEqual(o.not_working(FakeRepo(), rules), "")  # no benchmark yet
+
+
 if __name__ == "__main__":
     unittest.main()
 

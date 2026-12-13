@@ -12,7 +12,8 @@ Owner-protected. The merge bot and orchestrator read the block below; changing a
 6. A rejected RFC cannot be resubmitted in substance for `resubmit_cooldown_nights` nights.
 7. No new RFC is proposed while `max_unbuilt_rfcs` or more accepted RFCs are not yet implemented. Designers revise and comment instead. An owner brief (`governance/BRIEFS.yml`) is exempt: it asks for an RFC by name, at most `brief_max_open` at a time, and is dropped after `brief_max_attempts` rejections.
 8. A conformance test belongs to the RFC in its `rfc:` line. When that RFC is superseded the test is retired: the PR that implements the successor deletes or rewrites it, and gate rule 6 does not count it.
-9. An RFC makes one decision and is at most `rfc_max_chars` characters (`rfc_max_chars_founding` for the four founding RFCs).
+9. Working first. While the last benchmark run's first-attempt pass rate (`pass1`) is below `bench.working_pass1`, designers propose only RFCs that remove a cause of failure named in the findings, and rule 7's pause does not hold such an RFC back. An RFC asked for by an owner brief is built before other accepted RFCs.
+10. An RFC makes one decision and is at most `rfc_max_chars` characters (`rfc_max_chars_founding` for the four founding RFCs).
 
 ## Merge gate
 
@@ -67,6 +68,7 @@ bench:
   gate_reruns: 1
   overfit_gap: 8
   overfit_nights: 3
+  working_pass1: 0.5
   weights:
     pass1: 0.30
     pass3: 0.10

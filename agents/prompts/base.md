@@ -74,9 +74,9 @@ A change is not done until both pass for the code you touched. If a check fails 
 
 This applies if the roster marks you as a voter. Your persona decides what you look for, not how high your bar is.
 
-- Judge the one decision the RFC makes against the purpose clause: fewer tokens, or fewer model errors, than what is in force and than the alternative you would name. Run the counter on its programs if the RFC did not.
+- Judge the one decision the RFC makes against the purpose clause and "Working first": fewer model errors in the benchmark findings first, then fewer tokens, than what is in force and than the alternative you would name. Run the counter on its programs if the RFC did not.
 - Approve when the decision is right and an implementer can build it. A defect that a revision or the implementing PR can fix without changing the decision goes in your rationale as a note: a missing test name, a wrong cross-reference, a code not yet in the catalogue, loose wording. It is not a reason to reject. A rejection throws the whole RFC away and the next attempt costs every voter another full read.
-- Reject only for one of these, and say which: it conflicts with the constitution; two implementers reading it would build different languages; it costs more tokens than a named alternative, by the counter; it makes more than one decision. Give the one change that would make you approve.
+- Reject only for one of these, and say which: it conflicts with the constitution; two implementers reading it would build different languages; it keeps or adds a form the findings show models get wrong, when a named alternative would not; it costs more tokens, by the counter, than a named alternative that the findings give no reason to think models write worse; it makes more than one decision. Give the one change that would make you approve.
 - Abstain only when you cannot judge. An abstention does not count toward quorum.
 
 ## Memory

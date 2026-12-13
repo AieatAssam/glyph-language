@@ -125,7 +125,30 @@ def escalation_items(state: dict, rules: dict) -> list[dict]:
     return [found[k] for k in sorted(found, key=lambda k: (int(k[0] or 0), k[1]))]
 
 
-def focus_for(state: dict, index: int) -> str:
+def not_working(repo, rules) -> str:
+    """'' when the last benchmark run shows a working language (or there is none yet), else the reason.
+
+    Working first: while few first attempts pass, a new feature is not what the language lacks, so
+    designers fix what the findings name, and the backlog pause does not hold a fix back.
+    """
+    runs = sorted(p for p in repo.list("audit/bench") if p.endswith("/dev.json"))
+    try:
+        pass1 = float(json.loads(repo.read(runs[-1]))["metrics"]["pass1"])
+    except (IndexError, TypeError, ValueError, KeyError):
+        return ""
+    floor = float((rules.get("bench") or {}).get("working_pass1", 0))
+    if pass1 >= floor:
+        return ""
+    return (f"Working first: {pass1:.0%} of benchmark programs pass on the first attempt, below the floor of "
+            f"{floor:.0%} (`bench.working_pass1`). Propose the one RFC that removes the largest cause of failure "
+            "in the findings below: a rule models break, a feature the tasks need and the language lacks, or "
+            "something the card leaves unsaid. Name the code and its count in Motivation. Nothing else is "
+            "proposed until the floor is met.")
+
+
+def focus_for(state: dict, index: int, repo=None, rules=None) -> str:
+    if repo is not None and (why := not_working(repo, rules or {})):
+        return why
     done = [r for r in state.get("rfcs", {}).values() if r.get("status") == "implemented"]
     missing = [name for name, pat in CHECKLIST
                if not any(re.search(pat, f"{r.get('title', '')} {r.get('slug', '')}", re.I) for r in done)]
@@ -455,13 +478,13 @@ def plan_design(ctx) -> list[Asg]:
     # (spec/grammar.peg arrives with the first implementation merge).
     # Nor while accepted RFCs wait to be built: 98 RFCs were decided in the first week against a
     # compiler that ran one program, and most were rejected for leaning on text that did not exist.
-    backlog_full = len(unbuilt(rfcs)) >= int(rules.get("max_unbuilt_rfcs", 4))
+    backlog_full = len(unbuilt(rfcs)) >= int(rules.get("max_unbuilt_rfcs", 4)) and not not_working(repo, rules)
     if (live and not any_open and not founding_pending and not backlog_full
             and repo.read("spec/grammar.peg") is not None):
         for i, d in enumerate(designers):
             if free(d) and can(d):
                 out[d] = Asg(d, "design", "propose", (
-                    f"No RFC is open. {focus_for(st, i)}\n\n"
+                    f"No RFC is open. {focus_for(st, i, repo, rules)}\n\n"
                     f"## Benchmark findings\n{findings_text(repo)}{overfit_note(repo)}\n\n## Open user issues\n{issues_text(st)}\n\n"
                     f"## Roadmap (top)\n{roadmap_top(repo)}\n\n{superseded_on_premise(repo, rfcs)}"
                     "Propose one RFC grounded in a finding or issue. Cite it in the Motivation section."))
