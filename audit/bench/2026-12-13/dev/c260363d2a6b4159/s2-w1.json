@@ -1,0 +1,24 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 42,
+     "start": 41
+    }
+   },
+   "line": null,
+   "message": ""
+  }
+ ],
+ "key": "c260363d2a6b4159",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 70
+}
