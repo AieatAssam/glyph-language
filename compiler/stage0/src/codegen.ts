@@ -49,6 +49,9 @@ const CMP_OPS = new Map<number, number>([
   [Kind.EQ, 0x51], [Kind.NE, 0x52], [Kind.LT, 0x53], [Kind.GT, 0x55], [Kind.LE, 0x57], [Kind.GE, 0x59],
 ]);
 const I32_EQZ = 0x45;
+// i32.eq, and i32.wrap_i64 (a match's Bool binder read from an i64 slot).
+const I32_EQ = 0x46;
+const I32_WRAP_I64 = 0xa7;
 
 interface Segment { offset: number; bytes: Uint8Array }
 // A value's type in codegen: a scalar's wasm type (Int is i64, Bool is i32), or a declared type (RFC 0116
@@ -349,6 +352,10 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       returns = r.returns;
     } else if (t.kind === Kind.KW_WH) {
       i = whileStatement(inner, i, ctx);
+    } else if (t.kind === Kind.KW_MATCH) {
+      const r = matchStatement(inner, i, ctx);
+      i = r.next;
+      returns = r.returns;
     } else {
       throw new Error('codegen: this statement is not generated yet');
     }
@@ -434,6 +441,92 @@ function ifStatement(inner: readonly Token[], at: number, ctx: Ctx): { next: num
   }
   ctx.code.end();
   return { next, returns: hasElse && thenReturns && elseReturns };
+}
+
+// One arm of a match, read from the tokens: its tag's index, its binder names, the wasm type of each binder
+// (i32 for Bool, i64 for Int), and the tokens of its block.
+interface ArmCode { tag: number; binders: string[]; types: Array<'i32' | 'i64'>; body: Token[] }
+
+// The arms of a match whose arms span inner[from..to), in source order. Each arm is a tag, its binders in
+// parentheses when it has fields, and a block (RFC 0116 M2, M4). A tag not of the scrutinee's type, or a
+// binder count that is not the tag's field count, is refused here; the checker reports them first.
+function armsOf(inner: readonly Token[], from: number, to: number, rt: RecType): ArmCode[] {
+  const arms: ArmCode[] = [];
+  let i = from;
+  while (i < to) {
+    const tagTok = inner[i];
+    const tag = tagTok?.kind === Kind.IDENT ? rt.tags.find((x) => x.name === tagTok.text) : undefined;
+    if (tag === undefined) throw new Error('codegen: a match arm must name a tag of its type');
+    i++;
+    const binders: string[] = [];
+    if (inner[i]?.kind === Kind.LPAREN) {
+      i++;
+      while (inner[i]?.kind !== Kind.RPAREN) {
+        if (inner[i]?.kind !== Kind.IDENT) throw new Error('codegen: a binder is a name');
+        binders.push(inner[i].text ?? '');
+        i++;
+        if (inner[i]?.kind === Kind.COMMA) i++;
+      }
+      i++;
+    }
+    if (binders.length !== tag.layout.fields.length) throw new Error('codegen: a match arm needs one binder per field');
+    if (inner[i]?.kind !== Kind.LBRACE) throw new Error('codegen: a match arm needs a block');
+    const close = closeOf(inner, i);
+    arms.push({
+      tag: tag.index,
+      binders,
+      types: tag.layout.fields.map((f) => (f === 'Bool' ? 'i32' : 'i64')),
+      body: inner.slice(i + 1, close),
+    });
+    i = close + 1;
+  }
+  if (arms.length === 0) throw new Error('codegen: a match needs at least one arm');
+  return arms;
+}
+
+// `match EXPR { ARM ... }` (RFC 0116 M1 to M5; Decision 3). The scrutinee's slots are copied to locals.
+// Every arm but the last tests the tag slot against its tag's index, and the last arm runs with no test
+// (M3 makes the arms exhaustive). Each arm opens its binders from the value's field slots at the start of
+// its block (M5). Returns the index after the closing brace, and whether every arm returns (M7).
+function matchStatement(inner: readonly Token[], at: number, ctx: Ctx): { next: number; returns: boolean } {
+  const rt = recAt(inner, at + 1, ctx);
+  if (rt === null) throw new Error('codegen: a match needs a declared value');
+  const scrutEnd = recExpr(inner, at + 1, ctx, rt);
+  if (inner[scrutEnd]?.kind !== Kind.LBRACE) throw new Error('codegen: a match needs its arms in braces');
+  const close = closeOf(inner, scrutEnd);
+  const scrut = rt.slots.map((slot) => newLocal(ctx, slot));
+  for (let j = scrut.length - 1; j >= 0; j--) ctx.code.localSet(scrut[j]);
+  const arms = armsOf(inner, scrutEnd + 1, close, rt);
+  return { next: close + 1, returns: emitArms(arms, 0, scrut, ctx) };
+}
+
+// Emits arms k to the last, and returns whether every one of them returns (M7). Each arm but the last is an
+// if on the tag slot; the last arm needs no test.
+function emitArms(arms: ArmCode[], k: number, scrut: number[], ctx: Ctx): boolean {
+  const arm = arms[k];
+  if (k === arms.length - 1) return runArm(arm, scrut, ctx);
+  ctx.code.localGet(scrut[0]).i32Const(arm.tag).emit(I32_EQ).if_();
+  const thenReturns = runArm(arm, scrut, ctx);
+  ctx.code.else_();
+  const elseReturns = emitArms(arms, k + 1, scrut, ctx);
+  ctx.code.end();
+  return thenReturns && elseReturns;
+}
+
+// Emits one arm's block with its binders bound in the block's own scope (M5). A Bool binder in an i64 slot
+// (that position is an Int for another tag) is wrapped to i32 (Decision 2).
+function runArm(arm: ArmCode, scrut: number[], ctx: Ctx): boolean {
+  ctx.scopes.push(new Map());
+  arm.binders.forEach((name, f) => {
+    const src = scrut[f + 1];
+    const index = bind(ctx, name, false, arm.types[f]);
+    ctx.code.localGet(src);
+    if (arm.types[f] === 'i32' && ctx.locals[src] === 'i64') ctx.code.emit(I32_WRAP_I64);
+    ctx.code.localSet(index);
+  });
+  const returns = emit(arm.body, ctx);
+  ctx.scopes.pop();
+  return returns;
 }
 
 // True for a declared type, whose value is its slots (RFC 0116 Decision 2).

@@ -6,7 +6,7 @@
 //
 // This file lowers the layout and emits construction. codegen.ts reads a declared type's tags through
 // recTypes, and calls constructValue for A(...) and for a bare tag. Parameters, let and var copies,
-// assignment, argument passing and return are in codegen.ts; match is a later part of subtask 13.
+// assignment, argument passing, return and match (subtask 13) are in codegen.ts.
 import type { Op } from '../../../toolkit/wasm-encoder.ts';
 
 // The wasm type of one slot.

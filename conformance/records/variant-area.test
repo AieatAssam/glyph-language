@@ -3,7 +3,7 @@ id: records/variant-area
 rfc: 0116
 kind: run
 --- source
-type Shape{Circle(Int)|Rect(Int,Int)}area(s Shape)Int{match s{Circle(r){return 3*r*r}Rect(w,h){return w*h}}}main io{print area(Rect(2,3))print area(Circle(2))}
+type Shape{Circle(Int)|Rect(Int,Int)}area(s Shape)Int{match s{Circle(r){ret 3*r*r}Rect(w,h){ret w*h}}}main io{put area(Rect(2,3))put area(Circle(2))}
 --- expect-stdout
 6
 12

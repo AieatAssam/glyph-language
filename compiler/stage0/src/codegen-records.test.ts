@@ -103,3 +103,25 @@ test('a program with no declared types is unchanged by the declared-value path',
   const bytes = compileText('add(a Int,b Int)Int{ret a+b}main io{put add(1,2)}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
+
+// Match (RFC 0116 M1 to M5; Decision 3): the tag of the scrutinee selects the arm, every arm but the last
+// is tested, and each arm opens its binders from the value's slots at the start of its block.
+test('a match over the conformance variant-area program validates (RFC 0116 M1, M2, M4, Decision 3)', () => {
+  const bytes = compileText('type Shape{Circle(Int)|Rect(Int,Int)}area(s Shape)Int{match s{Circle(r){ret 3*r*r}Rect(w,h){ret w*h}}}main io{put area(Rect(2,3))put area(Circle(2))}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('a match on a bare tag with a result in every arm validates (RFC 0116 M2, M7)', () => {
+  const bytes = compileText('type T{A|B}f(t T)Int{match t{A{ret 1}B{ret 2}}}main io{put f(A)}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('a Bool binder is read from an Int-sized slot, so it is wrapped to i32 (Decision 2)', () => {
+  const bytes = compileText('type T{A(Bool)|B(Int)}main io{let t=A(true)match t{A(f){if f{put 1}}B(n){put n}}}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
+
+test('a match on a var, with an assignment in an arm, validates (RFC 0116 M5)', () => {
+  const bytes = compileText('type T{A(Int)|B}main io{var t=B t=A(5)match t{A(n){put n}B{put 0}}}');
+  assert.equal(WebAssembly.validate(bytes), true);
+});
