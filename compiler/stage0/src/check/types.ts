@@ -20,6 +20,7 @@
 //          a bare ret in a function with a result (F4), at ret
 //   E0301  parameter or result type that is not Int, Bool or a declared type (RFC 0116 D4), at the type
 //   E0200  a tag with fields used bare (RFC 0116 V2), at the tag; a tag used as a statement (V3), at it
+//   E0200, E0205, E0206, E0300  match checks (RFC 0116 M1 to M5), in match.ts
 //
 // A bare tag is a value of its declared type (V2). The return analysis (F3, E0201) is in returns.ts,
 // and the effect rules (F2, E0400) are in effects.ts.
@@ -29,6 +30,7 @@ import type { Ident, Program } from '../parser/index.ts';
 import { paramType, Scope } from './bindings.ts';
 import { callType, type Sigs, signatures, tagCallType } from './calls.ts';
 import { declared, type Declared } from './declared.ts';
+import { checkMatch } from './match.ts';
 import { binaryOp, conditionOp, type Ty, unaryOp } from './ops.ts';
 import { checkError } from './record.ts';
 
@@ -131,6 +133,10 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
         break;
       case 'ret':
         returnValue(s, env);
+        break;
+      case 'match':
+        // M1 to M5 (match.ts). The scrutinee is typed first, then each arm is checked and walked.
+        checkMatch(s, typeOf(s.scrutinee, env), env, (stmts) => walkStmts(stmts, env));
         break;
     }
   }
