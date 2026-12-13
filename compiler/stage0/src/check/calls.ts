@@ -26,13 +26,13 @@ export type CallExpr = Extract<Expr, { kind: 'call' }>;
 
 // The signatures of a file's functions. A name declared twice keeps its first signature; the second
 // declaration is E0300 in the program pass (F6).
-export function signatures(decls: readonly Decl[]): Sigs {
+export function signatures(decls: readonly Decl[], declared: ReadonlySet<string>): Sigs {
   const out = new Map<string, Sig>();
   for (const d of decls) {
     if (out.has(d.name.text)) continue;
     out.set(d.name.text, {
-      params: (d.params ?? []).map((p) => paramType(p.type.text)),
-      result: d.result === null ? null : paramType(d.result.text),
+      params: (d.params ?? []).map((p) => paramType(p.type.text, declared)),
+      result: d.result === null ? null : paramType(d.result.text, declared),
     });
   }
   return out;

@@ -11,8 +11,16 @@
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 
-// A type: Int, Bool, or ? for an unknown type after an error or for a name or call not yet typed.
-export type Ty = 'Int' | 'Bool' | '?';
+// A type: Int, Bool, a declared type (RFC 0116 D1), or ? for an unknown type after an error or for a
+// name or call not yet typed. A declared type is `type:N` for its name N; a colon is not in any name,
+// so it never equals Int or Bool.
+export type DeclTy = `type:${string}`;
+export type Ty = 'Int' | 'Bool' | '?' | DeclTy;
+
+// The type of the declared type named name.
+export function declTy(name: string): DeclTy {
+  return `type:${name}`;
+}
 
 // The outcome of checking one operator: its type, and the error at the operator when there is one.
 export interface OpResult {
