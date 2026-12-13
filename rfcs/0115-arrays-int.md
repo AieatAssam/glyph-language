@@ -1,3 +1,12 @@
+---
+status: accepted
+votes:
+  designer-prag: approve
+  designer-safe: approve
+  impl-1: approve
+  impl-2: approve
+  tester: approve
+---
 Class: language
 Slug: arrays-int
 Amends: RFC 0104 (lexical-syntax-v6, with RFC 0113): the token set (`[` and `]`) and the `type` and `primary` productions. RFC 0109 (kernel-v47): T6, F1 (`R`), B5 and F6 (reserved names, extended by RFC 0114 I1), and TR1 (trap kinds).
