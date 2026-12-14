@@ -34,12 +34,12 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
   });
 });
 
-test('a block whose only item is a bare ret parses (G2: ret is last)', () => {
-  assert.deepEqual(parseText('g io{ret}').tree?.decls[0].body, {
+test('a block whose only item is a bare return parses (G2: return is last)', () => {
+  assert.deepEqual(parseText('g io{return}').tree?.decls[0].body, {
     kind: 'block',
-    stmts: [{ kind: 'ret', value: null, start: 5, end: 8 }],
+    stmts: [{ kind: 'ret', value: null, start: 5, end: 11 }],
     start: 4,
-    end: 9,
+    end: 12,
   });
 });
 
@@ -69,12 +69,12 @@ test('f(n Int)Int{} parses the parameter and the result type, with no mark', () 
   });
 });
 
-test('f(n Int)Int{ret n+1} parses, and its block holds the ret value', () => {
-  // The body runs from the { at 11 to the } at 19, which ends the text (length 20).
-  const r = parseText('f(n Int)Int{ret n+1}');
+test('f(n Int)Int{return n+1} parses, and its block holds the return value', () => {
+  // The body runs from the { at 11 to the } at 22, which ends the text (length 23).
+  const r = parseText('f(n Int)Int{return n+1}');
   assert.ok('tree' in r);
   const body = r.tree.decls[0].body;
-  assert.deepEqual([body.start, body.end, body.stmts.length], [11, 20, 1]);
+  assert.deepEqual([body.start, body.end, body.stmts.length], [11, 23, 1]);
   assert.equal(body.stmts[0].kind, 'ret');
 });
 
@@ -105,16 +105,16 @@ test('two declarations in a row need no separator, and the second starts at its 
 });
 
 test('ptype and rtype: Int and Bool are accepted as a parameter type and as a result type', () => {
-  assert.ok('tree' in parseText('f(a Bool,b Int)Bool{ret a}'));
-  assert.ok('tree' in parseText('f(a Int)Int{ret a}'));
+  assert.ok('tree' in parseText('f(a Bool,b Int)Bool{return a}'));
+  assert.ok('tree' in parseText('f(a Int)Int{return a}'));
 });
 
 test('an empty program, with no tokens but EOF, is accepted', () => {
   assert.deepEqual(parseText(''), { tree: { decls: [], types: [] } });
 });
 
-test('kc-fail-after-io: main io fail{put 1} gives E0100 at fail, since fail is no mark (RFC 0109 L1)', () => {
-  assert.deepEqual(parseText('main io fail{put 1}'), e0100(8, 12));
+test('kc-fail-after-io: main io fail{print 1} gives E0100 at fail, since fail is no mark (RFC 0109 L1)', () => {
+  assert.deepEqual(parseText('main io fail{print 1}'), e0100(8, 12));
 });
 
 test('kc-fail-after-name: main fail{} gives E0100 at fail (RFC 0109 L1)', () => {
@@ -141,8 +141,8 @@ test('a parameter with no type gives E0100 at the token after its name (G4)', ()
   assert.deepEqual(parseText('f(n)io{}'), e0100(3, 4));
 });
 
-test('main io{ex 1} gives E0100 at ex: ex is not a statement (G5)', () => {
-  assert.deepEqual(parseText('main io{ex 1}'), e0100(8, 10));
+test('main io{example 1} gives E0100 at example: example is not a statement (G5)', () => {
+  assert.deepEqual(parseText('main io{example 1}'), e0100(8, 15));
 });
 
 // RFC 0116 L3 makes rtype `Int`, `Bool` or any IDENT, so `main` after `fn` is a result type. This
