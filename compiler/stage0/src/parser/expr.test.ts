@@ -97,9 +97,9 @@ test('if as an expression is E0100 at if (G8)', () => {
 });
 
 test('each keyword that cannot start an expression is E0100 at that keyword (G8)', () => {
-  for (const word of ['if', 'wh', 'ret', 'let', 'var', 'put', 'ex', 'io', 'fail', 'else', 'and', 'or']) {
-    const text = `main io{put ${word}}`;
-    assert.deepEqual(parse(lex(Buffer.from(text)).tokens), e0100(12, 12 + word.length), text);
+  for (const word of ['if', 'while', 'return', 'let', 'var', 'print', 'example', 'io', 'fail', 'else', 'and', 'or']) {
+    const text = `main io{print ${word}}`;
+    assert.deepEqual(parse(lex(Buffer.from(text)).tokens), e0100(14, 14 + word.length), text);
   }
 });
 
