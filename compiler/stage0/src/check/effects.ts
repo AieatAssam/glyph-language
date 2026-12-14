@@ -38,8 +38,8 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
       walkCall(s.call, io, out);
       break;
     case 'put':
-      // The keyword `put` is 3 bytes from the start of the statement.
-      out.push(effectError(s.start, s.start + 'put'.length));
+      // The keyword `print` is the first five bytes of the statement.
+      out.push(effectError(s.start, s.start + 'print'.length));
       walkExpr(s.value, io, out);
       break;
     case 'if':

@@ -147,7 +147,7 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
 // and an unknown result type (?) is not compared, so neither gets a second error (E8).
 function returnValue(s: Extract<Stmt, { kind: 'ret' }>, env: Env): void {
   if (s.value === null) {
-    if (env.result !== null) env.out.push(record('E0200', s.start, s.start + 'ret'.length));
+    if (env.result !== null) env.out.push(record('E0200', s.start, s.start + 'return'.length));
     return;
   }
   const got = typeOf(s.value, env);

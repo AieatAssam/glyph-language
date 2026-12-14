@@ -109,7 +109,7 @@ function ident(c: Cursor): Ident {
 
 // put INT, read as the call print(INT) (see the header note).
 function put(c: Cursor): Call {
-  const kw = c.expect(Kind.KW_PUT);
+  const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
   return {
     callee: { text: 'print', start: kw.start, end: kw.end },
@@ -121,7 +121,7 @@ function put(c: Cursor): Call {
 
 // put INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
 function putCall(c: Cursor): Call {
-  const kw = c.expect(Kind.KW_PUT);
+  const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
   return {
     callee: { text: 'put', start: kw.start, end: kw.end },

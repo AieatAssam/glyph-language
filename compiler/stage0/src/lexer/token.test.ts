@@ -1,6 +1,8 @@
-// Tests for the token kinds and spelling tables (RFC 0014 rules 7, 10 and 12; RFC 0104 rule 7).
+// Tests for the token kinds and spelling tables (RFC 0014 rules 7, 10 and 12; RFC 0113 W1; RFC 0116 L1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { lex } from './index.ts';
 import {
   Kind,
   KEYWORDS,
@@ -10,10 +12,10 @@ import {
   keywordKind,
 } from './token.ts';
 
-// The fifteen keywords of RFC 0104 rule 7, in its order, then type and match (RFC 0116 L1).
+// The fifteen keywords of RFC 0113 W1, in its order, then type and match (RFC 0116 L1).
 const RFC_KEYWORDS = [
-  'let', 'var', 'if', 'else', 'wh', 'ret', 'true', 'false', 'and', 'or', 'not', 'ex', 'io', 'put', 'fail',
-  'type', 'match',
+  'let', 'var', 'if', 'else', 'while', 'return', 'true', 'false', 'and', 'or', 'not', 'example', 'io',
+  'print', 'fail', 'type', 'match',
 ];
 
 // The seventeen punctuation tokens of RFC 0104 rule 10, then | (RFC 0116 L2).
@@ -21,7 +23,7 @@ const RFC_PUNCTUATION = [
   '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '|',
 ];
 
-test('the keywords equal the RFC 0104 list plus type and match, in order', () => {
+test('the keywords equal the RFC 0113 list plus type and match, in order', () => {
   assert.deepEqual([...KEYWORDS], RFC_KEYWORDS);
   assert.deepEqual(Object.keys(KEYWORD_KIND), RFC_KEYWORDS);
 });
@@ -32,12 +34,14 @@ test('there are seventeen keyword kinds, one per keyword', () => {
   assert.equal(new Set(kinds).size, 17);
 });
 
-test('put, fail, wh, ret and ex have their own kinds', () => {
-  assert.equal(Kind.KW_PUT, KEYWORD_KIND.put);
-  assert.equal(Kind.KW_FAIL, KEYWORD_KIND.fail);
-  assert.equal(Kind.KW_WH, KEYWORD_KIND.wh);
-  assert.equal(Kind.KW_RET, KEYWORD_KIND.ret);
-  assert.equal(Kind.KW_EX, KEYWORD_KIND.ex);
+test('while, return, example, print and fail each have their own kind', () => {
+  assert.equal(KEYWORD_KIND.while, Kind.KW_WHILE);
+  assert.equal(KEYWORD_KIND.return, Kind.KW_RETURN);
+  assert.equal(KEYWORD_KIND.example, Kind.KW_EXAMPLE);
+  assert.equal(KEYWORD_KIND.print, Kind.KW_PRINT);
+  assert.equal(KEYWORD_KIND.fail, Kind.KW_FAIL);
+  const own = [Kind.KW_WHILE, Kind.KW_RETURN, Kind.KW_EXAMPLE, Kind.KW_PRINT, Kind.KW_FAIL];
+  assert.equal(new Set(own).size, 5);
 });
 
 test('the punctuation spellings equal the RFC 0104 tokens plus |, in order', () => {
@@ -82,8 +86,8 @@ test('keywordKind maps each lowercase keyword to its own kind', () => {
   }
 });
 
-test('keywordKind is null for the words RFC 0104 removed, which are identifiers', () => {
-  for (const word of ['fn', 'while', 'return', 'example', 'print']) {
+test('keywordKind is null for the words that are names now: put, wh, ret, ex and fn', () => {
+  for (const word of ['put', 'wh', 'ret', 'ex', 'fn']) {
     assert.equal(keywordKind(word), null, word);
   }
 });
@@ -94,4 +98,26 @@ test('keywordKind is null for a non-keyword, a capitalised keyword and an inheri
   assert.equal(keywordKind('IO'), null);
   assert.equal(keywordKind('constructor'), null);
   assert.equal(keywordKind('toString'), null);
+});
+
+// lex/kw-* (RFC 0113 Conflicts 3 in the plan): each long spelling lexes as its own keyword kind.
+test('lex/kw-while: while is KW_WHILE', () => {
+  assert.deepEqual(lex(Buffer.from('while')).tokens[0], { kind: Kind.KW_WHILE, start: 0, end: 5 });
+});
+
+test('lex/kw-return: return is KW_RETURN', () => {
+  assert.deepEqual(lex(Buffer.from('return')).tokens[0], { kind: Kind.KW_RETURN, start: 0, end: 6 });
+});
+
+test('lex/kw-example: example is KW_EXAMPLE', () => {
+  assert.deepEqual(lex(Buffer.from('example')).tokens[0], { kind: Kind.KW_EXAMPLE, start: 0, end: 7 });
+});
+
+test('lex/kw-print: print is KW_PRINT', () => {
+  assert.deepEqual(lex(Buffer.from('print')).tokens[0], { kind: Kind.KW_PRINT, start: 0, end: 5 });
+});
+
+test('let wh=1 lexes as KW_LET IDENT ASSIGN INT: wh is a name', () => {
+  const kinds = lex(Buffer.from('let wh=1')).tokens.map((t) => t.kind);
+  assert.deepEqual(kinds.slice(0, 4), [Kind.KW_LET, Kind.IDENT, Kind.ASSIGN, Kind.INT]);
 });
