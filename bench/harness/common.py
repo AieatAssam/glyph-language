@@ -21,7 +21,7 @@ RULES_FILE = ROOT / "governance" / "RULES.md"
 
 CATEGORIES = ["arithmetic", "text", "collections", "data", "parsing",
               "state", "recursion", "failure", "decomposition", "larger"]
-LANG_EXT = {"glyph": ".glyph", "python": ".py"}
+LANG_EXT = {"glyph": ".gl", "python": ".py"}  # stage 0 refuses any other suffix with E0010 (RFC 0011)
 STDOUT_LIMIT = 1 << 20
 RUN_TIMEOUT = 10
 LINT_BANNED = ("```", "{", "}", "def ", "import ", "print(", "lambda ")

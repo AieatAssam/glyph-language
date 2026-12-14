@@ -873,6 +873,29 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertEqual(run("use", state=many, repo=Card()), [])
 
 
+class WorkingFirstTest(unittest.TestCase):
+    # Run 48981831395: 8% of first attempts passed while designers were asked for checklist features.
+    def test_focus_is_the_findings_while_pass1_is_below_the_floor(self):
+        rules = {"bench": {"working_pass1": 0.5}}
+        low = FakeRepo(files={"audit/bench/2026-12-13/dev.json": '{"metrics": {"pass1": 0.08}}'})
+        ok = FakeRepo(files={"audit/bench/2026-12-13/dev.json": '{"metrics": {"pass1": 0.6}}'})
+        self.assertIn("Working first", o.focus_for({"rfcs": {}}, 0, low, rules))
+        self.assertNotIn("Working first", o.focus_for({"rfcs": {}}, 0, ok, rules))
+        self.assertEqual(o.not_working(FakeRepo(), rules), "")  # no benchmark yet
+
+
+class SupermajorityTest(unittest.TestCase):
+    def test_votes_at_the_bar_waive_rule_6_without_the_front_matter_key(self):
+        # RFC 0113: 5 to 0, no `alters_tests`, 194 tests to rewrite, subtask 2 BLOCKED for two nights.
+        from tools.lib import rfc as F
+        rules = {"quorum": 3, "supermajority_ratio": 0.75}
+        voters = {"a", "b", "c", "d"}
+        rec = lambda *vs: {"author": "x", "votes": {n: {"vote": v} for n, v in zip("abcdx", vs)}}
+        self.assertTrue(F.supermajority(rec("approve", "approve", "approve", "reject"), voters, rules))
+        self.assertFalse(F.supermajority(rec("approve", "approve", "reject", "reject"), voters, rules))
+        self.assertFalse(F.supermajority(rec("approve", "approve", "abstain", "abstain"), voters, rules))  # no quorum
+
+
 if __name__ == "__main__":
     unittest.main()
 

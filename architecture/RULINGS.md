@@ -301,3 +301,20 @@ Implementers must:
 - Do not add `fmt` to `compiler/stage0/src/cli.ts`, do not write a formatter module, and do not add `conformance/lex/v6-fmt-canon.test`, until an accepted RFC defines `glyphc fmt FILE`.
 - Do not add `fail` to the program of that test line. Use the form given above.
 - Designers: open an RFC that defines `glyphc fmt FILE`, including its output, exit status, and behaviour on a file with errors. Alternatively, the owner may decide the runner's `fmt` kind is not part of the gate; `tools/` is outside the architect's write set, so this ruling does not choose that.
+
+## 2026-12-12, issues #1243 and #1229
+
+Question: how many `ex` clauses may a declaration take? `spec/card.md` (kernel card, Decl line) and RFC 0109's card line give `[ex e]`, which allows one. `spec/core/grammar.md` and `spec/core/kernel.md` give `block { "ex" expr }`, which allows zero or more.
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: `block { "ex" expr }` governs: zero or more `ex` clauses. RFC 0109 (accepted) gives the same `decl` production, and its rule EX1 says `ex` follows a declaration's closing `}` "or another of its examples". Its own test `kernel/example-ok` (in force) gives `double(x Int)Int{ret x*2}ex double(3)==6 ex not false` two `ex` clauses and expects output `8`. Only the card line says one. RFC 0113 (accepted, later) changes the spelling of `ex` on the card and says nothing else in the card changes; it does not decide the count, so it does not displace RFC 0109 on this point. The card line is stale.
+
+Implementers must:
+
+- Keep `block { "ex" expr }` in `spec/core/grammar.md` and `spec/core/kernel.md`. Accept several `ex` clauses after one declaration, as `kernel/example-ok` needs.
+- Do not reject a second `ex` clause, and do not add a limit on their number.
+
+Designers: the Decl line of `spec/card.md` should give `{ex e}` in place of `[ex e]`. RFC 0113 W4 changes the spelling of `ex` on that line to `example`; that spelling change is separate. This ruling makes no spec edit.

@@ -12,7 +12,7 @@ You may update `architecture/ROADMAP.md` through one `open_pr` with class `docs`
 
 ## Rulings
 
-When two accepted RFCs, or an accepted RFC and in-force conformance tests, disagree, the assignment's Rulings section asks you to decide which holds. A ruling only picks which accepted text binds; it never adds language design. Record rulings in `architecture/RULINGS.md` through the one `open_pr` the assignment asks for, then close the issue with a reason that names the ruling.
+When two accepted RFCs, or an accepted RFC and in-force conformance tests, disagree, the assignment's Rulings section asks you to decide which holds. A ruling only picks which accepted text binds; it never adds language design. An RFC with an `Amends:` line that was accepted by `supermajority_ratio` of its votes may have its PR rewrite the in-force tests its Design changes (gate rule 6): rule so, and do not ask for another RFC. Record rulings in `architecture/RULINGS.md` through the one `open_pr` the assignment asks for, then close the issue with a reason that names the ruling.
 
 ## What you do not do
 
