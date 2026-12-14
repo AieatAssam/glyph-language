@@ -56,6 +56,7 @@ class GlyphRunner:
         if r["exit"] == 3:
             raise NoCompiler(3)
         diags = []
+        text = src.read_bytes()
         for line in (r.get("stdout", "") + "\n" + r.get("stderr", "")).splitlines():  # stage 0 writes them to stderr
             try:
                 d = json.loads(line)
@@ -64,7 +65,10 @@ class GlyphRunner:
             if isinstance(d, dict) and d.get("severity", "error") == "error":
                 start = (d.get("span") or {}).get("start")  # stage 0 gives a byte offset, not [line, col]
                 diags.append({"code": str(d.get("code")), "line": start[0] if isinstance(start, list) and start else None, "message": str(d.get("message", ""))[:300],
-                              "fix": d.get("fix")})
+                              "fix": d.get("fix"),
+                              # What the model wrote there: findings quote it, so designers see the failure itself.
+                              "near": text[max(0, start - 20):start + 100].decode("utf-8", "replace")
+                              if isinstance(start, int) else None})
         if r["exit"] == 0:
             r = C.run_program([str(glyphc), "build", str(src), "-o", str(wasm)], "", cwd=work, timeout=120)
         if r["exit"] != 0 or not wasm.exists():
