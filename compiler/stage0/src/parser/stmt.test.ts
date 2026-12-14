@@ -147,3 +147,68 @@ test('a statement that starts with ( or a text literal is E0100 at that token (L
 test('ret that is not last in its block is E0100 at the statement after it (G2)', () => {
   assert.deepEqual(parseReal('main io{ret put 1}'), e0100(12, 15));
 });
+
+// RFC 0116 L3 matchst and arm (subtask 5). The scrutinee is read by the same path as an if condition.
+test('a match statement parses with bare arms, binder arms, and a statement after it (L3 matchst, arm)', () => {
+  accepts('main io{match a{A{}B{}}}');
+  accepts('main io{match a{A(x){}B(x,y){put x}}}');
+  accepts('main io{match a{A{}}put 1}');
+});
+
+test('an arm block may end with ret (G2)', () => {
+  accepts('main io{match a{A{ret 1}}}');
+});
+
+test('the match tree keeps the arms in order, each tag, and each binder name', () => {
+  const r = parseText('main io{match a{A(x,y){}B{}}}');
+  assert.ok('tree' in r);
+  const m = r.tree.decls[0].body.stmts[0];
+  assert.equal(m.kind, 'match');
+  assert.deepEqual(m.arms.map((arm) => [arm.tag.text, arm.binders.map((b) => b.text)]), [['A', ['x', 'y']], ['B', []]]);
+});
+
+test('the match node keeps the span of its closing brace, for the missing-arm check (M3)', () => {
+  const r = parseText('main io{match a{A{}}}');
+  assert.ok('tree' in r);
+  assert.deepEqual(r.tree.decls[0].body.stmts[0].close, { start: 19, end: 20 });
+});
+
+test('an empty match is E0100 at its closing brace: one arm is needed (Decision 5)', () => {
+  assert.deepEqual(parseText('main io{match a{}}'), e0100(16, 17));
+});
+
+test('a match with no { after the scrutinee is E0100 at the token there', () => {
+  assert.deepEqual(parseText('main io{match a}'), e0100(15, 16));
+});
+
+test('an arm with no block is E0100 at the token after its tag', () => {
+  assert.deepEqual(parseText('main io{match a{A}}'), e0100(17, 18));
+});
+
+test('an arm written A() is E0100 at the closing parenthesis: a binder is needed', () => {
+  assert.deepEqual(parseText('main io{match a{A(){}}}'), e0100(18, 19));
+});
+
+test('a trailing comma in arm binders is E0100 at the closing parenthesis', () => {
+  assert.deepEqual(parseText('main io{match a{A(x,){}}}'), e0100(20, 21));
+});
+
+test('a keyword where an arm tag is needed is E0003 at the keyword (G3)', () => {
+  assert.deepEqual(parseText('main io{match a{let{}}}'), { error: { code: 'E0003', start: 16, end: 19 } });
+});
+
+test('a keyword as an arm binder is E0003 at the keyword (G3)', () => {
+  assert.deepEqual(parseText('main io{match a{A(put){}}}'), { error: { code: 'E0003', start: 18, end: 21 } });
+});
+
+test('a match that is not closed is E0100 at EOF (G13)', () => {
+  assert.deepEqual(parseText('main io{match a{A{}'), e0100(19, 19));
+});
+
+test('match is not an expression: put match is E0100 at match (G8, M6)', () => {
+  assert.deepEqual(parseReal('main io{put match a{A{}}}'), e0100(12, 17));
+});
+
+test('a match whose scrutinee is a call parses with the real expression parser', () => {
+  acceptsReal('main io{match f(1){A{}}}');
+});
