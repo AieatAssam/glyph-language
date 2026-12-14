@@ -5,4 +5,4 @@ kind: compile-error
 --- source
 type T{A|B}f(t T)Int io{match t{A{ret 1}B{put 2}}}main io{put f(A)}
 --- expect-errors
-{"code":"E0201","span":{"start":54,"end":55}}
+{"code":"E0201","span":{"start":49,"end":50}}

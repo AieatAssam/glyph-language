@@ -155,7 +155,7 @@ test('fn main io{} parses with fn as the name and main as the result type (RFC 0
   assert.deepEqual(r.tree.decls[0].result, { kind: 'ident', text: 'main', start: 3, end: 7 });
 });
 
-test('type T{A|B} parses two bare tags, in order, with the declaration span from type to }', () => {
+test('tdecl: type T{A|B} parses two bare tags, in order, with the declaration span from type to }', () => {
   assert.deepEqual(parseText('type T{A|B}'), {
     tree: {
       decls: [],
@@ -173,7 +173,7 @@ test('type T{A|B} parses two bare tags, in order, with the declaration span from
   });
 });
 
-test('type T{A(Int,Bool)} keeps each field type as an Ident, in order (RFC 0116 D4)', () => {
+test('fty: type T{A(Int,Bool)} keeps each field type as an Ident, in order (RFC 0116 D4)', () => {
   const r = parseText('type T{A(Int,Bool)}');
   assert.ok('tree' in r);
   assert.deepEqual(r.tree.types[0].alts[0].fields.map((f) => f.text), ['Int', 'Bool']);
