@@ -12,6 +12,9 @@
 # The walking-skeleton program `main io{put 1}` (examples/kernel-put-one.gl; conformance kernel/walk-put-one)
 # uses only the productions program, decls, decl, block, put_stmt and the expression chain down to int and ident.
 #
+# RFC 0116 L3 adds the type declaration (item, tdecl, alt, fty) and makes ptype and rtype any IDENT.
+# A declared type name is then a ptype or rtype; the checker decides whether it is declared (D4).
+#
 # ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
 # the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
 # to 9) make the spacing exact, as RFC 0104 rule 4 requires.
@@ -20,13 +23,19 @@
 # rule inside `!` records no hit for the coverage check. Ceiling: none known. Upgrade path: none needed.
 
 program    <- decls "\n"? !.
-decls      <- ( " "* decl )* " "*
+decls      <- ( " "* item )* " "*
+item       <- decl / tdecl
 decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? " "* block ( " "* "ex" " "* expr )*
+tdecl      <- "type" " " ident "{" alt ( "|" alt )* "}"
+alt        <- ident ( "(" fty ( "," fty )* ")" )?
+fty        <- "Int" ![A-Za-z0-9_] / "Bool" ![A-Za-z0-9_]
 param      <- ident " "+ ptype
-ptype      <- "Int" / "Bool"
-rtype      <- "Int" / "Bool"
+ptype      <- ident
+rtype      <- ident
 block      <- "{" " "* ( stmt " "* )* ( ret_stmt " "* )? "}"
-stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt
+stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt / matchst
+matchst    <- "match" " "* expr " "* "{" ( arm " "* )+ "}"
+arm        <- ident ( "(" " "* ident ( " "* "," " "* ident )* " "* ")" )? " "* block
 let_stmt   <- "let" " "+ ident " "* "=" " "* expr
 var_stmt   <- "var" " "+ ident " "* "=" " "* expr
 assign_stmt <- ident " "* "=" " "* expr
@@ -47,5 +56,5 @@ unary      <- ( "-" / "not" ) " "* unary / primary
 primary    <- int / text / "true" / "false" / call_expr / ident / "(" " "* expr " "* ")"
 text       <- "\"" text_char* "\""
 text_char  <- "\\\\" / "\\\"" / [^"\\]
-ident      <- !( ( "let" / "var" / "if" / "else" / "wh" / "ret" / "true" / "false" / "and" / "or" / "not" / "ex" / "io" / "put" / "fail" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
+ident      <- !( ( "let" / "var" / "if" / "else" / "wh" / "ret" / "true" / "false" / "and" / "or" / "not" / "ex" / "io" / "put" / "fail" / "type" / "match" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
 int        <- [0-9]+

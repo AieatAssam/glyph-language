@@ -2,11 +2,12 @@
 // parsed, so a parse error has already stopped the file (C0). It returns the first error in source
 // order as a record, or null.
 //
-// ponytail: only function names and `main` are checked here. Ceiling: no binding, type or effect
-// rule. Upgrade path: subtasks 6 to 12 add their passes after this one.
+// Function names, type names and tags share one namespace (RFC 0116 D3). `main` is checked here.
+// ponytail: no binding, type or effect rule is checked here. Ceiling: those are later passes. Upgrade
+// path: subtasks 7 to 12 add their passes after this one.
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
-import type { Decl, Program } from '../parser/index.ts';
+import type { Decl, Ident, Program } from '../parser/index.ts';
 
 // Names no function may take (RFC 0109 B5, and RFC 0114 I1 for input).
 const RESERVED = new Set(['Int', 'Bool', 'Byte', 'byte', 'int', 'input']);
@@ -17,14 +18,22 @@ export function checkProgram(tree: Program, eof: number): Diagnostic | null {
   const found: Diagnostic[] = [];
   const seen = new Set<string>();
   let main: Decl | null = null;
-  for (const decl of tree.decls) {
-    const { text, start, end } = decl.name;
+  // Function names, type names and tags share one namespace (RFC 0116 D3, F6). They are checked in
+  // source order, so the second of two equal names is the one reported.
+  const names: Ident[] = tree.decls.map((decl) => decl.name);
+  for (const td of tree.types) {
+    names.push(td.name, ...td.alts.map((alt) => alt.tag));
+  }
+  names.sort((a, b) => a.start - b.start);
+  for (const { text, start, end } of names) {
     // A second declaration of a name, or a reserved name, is E0300 at the name (F6, B5).
     if (seen.has(text) || RESERVED.has(text)) {
       found.push(checkError({ code: 'E0300', start, end }));
     }
     seen.add(text);
-    if (text === 'main' && main === null) main = decl;
+  }
+  for (const decl of tree.decls) {
+    if (decl.name.text === 'main' && main === null) main = decl;
   }
   if (main === null) {
     found.push(checkError({ code: 'E0302', start: eof, end: eof }));

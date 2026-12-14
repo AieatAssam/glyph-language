@@ -54,6 +54,11 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
     case 'ret':
       if (s.value !== null) walkExpr(s.value, io, out);
       break;
+    case 'match':
+      // RFC 0116 M7: the scrutinee and each arm's block are walked like any other statements.
+      walkExpr(s.scrutinee, io, out);
+      for (const arm of s.arms) walkBlock(arm.body, io, out);
+      break;
   }
 }
 

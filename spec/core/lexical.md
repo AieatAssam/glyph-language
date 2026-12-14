@@ -18,9 +18,9 @@ Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar 
 
 6. **Identifiers.** An identifier is one ASCII letter or `_`, followed by zero or more ASCII letters, digits or `_`. Identifiers are case-sensitive. A non-ASCII character outside a text literal is E0001 at that character. `Int`, `Bool` and `fn` are identifiers.
 
-7. **Keywords.** Exactly fifteen words are keywords, all lowercase:
+7. **Keywords.** Exactly seventeen words are keywords, all lowercase:
 
-   `let var if else wh ret true false and or not ex io put fail`
+   `let var if else wh ret true false and or not ex io put fail type match`
 
    Each keyword lexes as its own token kind, never as an identifier. No other word is reserved.
 
@@ -28,9 +28,9 @@ Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar 
 
 9. **Text literals.** A text literal starts with `"` and ends at the next `"`. Between the quotes are any valid UTF-8 characters except `"`, `\`, and the characters rule 2 forbids; a raw LF is allowed. The escapes are `\"` (quote) and `\\` (backslash). Any other `\` sequence is E0005 at the backslash and the character after it. If the file ends before the closing quote, the error is E0005 at the span from the opening quote to the end of the file. The value of the token is its UTF-8 bytes after escapes; a raw LF is byte 0x0A.
 
-10. **Punctuation and operators.** The tokens are exactly these seventeen: `( ) { } , = == != < <= > >= + - * / %`. The lexer takes the longest listed token that starts at the current character, reading at most one character ahead. So `==`, `!=`, `<=` and `>=` are each one token. `=>` is `=` then `>`. `->` is `-` then `>`.
+10. **Punctuation and operators.** The tokens are exactly these eighteen: `( ) { } , = == != < <= > >= + - * / % |`. The lexer takes the longest listed token that starts at the current character, reading at most one character ahead. So `==`, `!=`, `<=` and `>=` are each one token. `=>` is `=` then `>`. `->` is `-` then `>`. `|` separates the alternatives of a type declaration (`records.md`).
 
-11. **Other characters.** Every printable ASCII character not covered by rules 5 to 10 is E0001 at that character. This includes `:`, `;`, `[`, `]`, `.`, `!` not followed by `=`, `#`, `'`, `?`, `@`, `$`, `^`, `&`, `|`, `~`, `` ` ``, and `\` outside a text literal.
+11. **Other characters.** Every printable ASCII character not covered by rules 5 to 10 is E0001 at that character. This includes `:`, `;`, `[`, `]`, `.`, `!` not followed by `=`, `#`, `'`, `?`, `@`, `$`, `^`, `&`, `~`, `` ` ``, and `\` outside a text literal.
 
 12. **Token kinds.** Each keyword and each punctuation token has its own kind. The other kinds are `IDENT`, `INT`, `TEXT` and `EOF`.
 

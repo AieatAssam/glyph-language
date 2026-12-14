@@ -4,12 +4,14 @@
 //   block = "{" { stmt } [ "ret" [ expr ] ] "}"
 //   stmt  = "let" IDENT "=" expr | "var" IDENT "=" expr | IDENT "=" expr | IDENT "(" [ args ] ")"
 //         | "put" expr | "if" expr block [ "else" block ] | "wh" expr block
+//         | "match" expr "{" arm { arm } "}"
+//   arm   = IDENT [ "(" IDENT { "," IDENT } ")" ] block      (RFC 0116 L3 matchst, arm)
 //
 // Expressions come from the ExprParser that the caller passes in (parser/expr.ts, subtask 9).
 // Statements have no separator (G1). Only `}` or `ret` may end the statement list, so `ret` is the
 // last item (G2).
 import { Kind, type Token } from '../lexer/token.ts';
-import type { Block, CallExpr, Expr, Ident, Stmt } from './ast.ts';
+import type { Arm, Block, CallExpr, Expr, Ident, Stmt } from './ast.ts';
 import { errAt, type ParseError, nameErr } from './errors.ts';
 import type { ExprParser, Span } from './decl.ts';
 
@@ -18,7 +20,7 @@ type Step = { stmt: Stmt; next: number } | ParseError;
 // The kinds that start a statement. Any other token before `}` or `ret` is E0100 at that token.
 function startsStmt(kind: number): boolean {
   return kind === Kind.KW_LET || kind === Kind.KW_VAR || kind === Kind.IDENT || kind === Kind.KW_PUT
-    || kind === Kind.KW_IF || kind === Kind.KW_WH;
+    || kind === Kind.KW_IF || kind === Kind.KW_WH || kind === Kind.KW_MATCH;
 }
 
 function identOf(t: Token): Ident {
@@ -129,9 +131,73 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
       }
       return errAt(after);
     }
+    case Kind.KW_MATCH:
+      return matchStmt(tokens, at, expr);
     default:
       return errAt(t);
   }
+}
+
+// Reads "match" expr "{" arm { arm } "}" starting at the `match` keyword at index at (L3 matchst).
+// The scrutinee is read by the same path as an if or wh condition, which stops before "{". An empty
+// match is E0100 at its closing brace, since one arm is needed (RFC 0116 Decision 5). The span of
+// that closing brace is kept as close, for the missing-arm check (M3).
+function matchStmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
+  const t = tokens[at];
+  const scrut = expr(tokens, at + 1);
+  if ('code' in scrut) return scrut;
+  if (tokens[scrut.next].kind !== Kind.LBRACE) return errAt(tokens[scrut.next]);
+  let i = scrut.next + 1;
+  if (tokens[i].kind === Kind.RBRACE) return errAt(tokens[i]);
+  const arms: Arm[] = [];
+  while (tokens[i].kind !== Kind.RBRACE) {
+    const arm = parseArm(tokens, i, expr);
+    if ('code' in arm) return arm;
+    arms.push(arm.arm);
+    i = arm.next;
+  }
+  const close: Span = { start: tokens[i].start, end: tokens[i].end };
+  return {
+    stmt: { kind: 'match', scrutinee: scrut.expr, arms, close, start: t.start, end: close.end },
+    next: i + 1,
+  };
+}
+
+// Reads one arm: IDENT [ "(" IDENT { "," IDENT } ")" ] block (L3 arm). A bare tag has no
+// parentheses. `A()` is E0100 at `)`, since a binder is needed. A keyword where a tag or binder
+// name is needed is E0003 (G3). The arm's span runs from its tag to the end of its block.
+function parseArm(tokens: readonly Token[], at: number, expr: ExprParser): { arm: Arm; next: number } | ParseError {
+  const tagTok = tokens[at];
+  if (tagTok.kind !== Kind.IDENT) return nameErr(tagTok);
+  const binders: Ident[] = [];
+  let i = at + 1;
+  if (tokens[i].kind === Kind.LPAREN) {
+    i += 1;
+    for (;;) {
+      const b = tokens[i];
+      if (b.kind !== Kind.IDENT) return nameErr(b);
+      binders.push(identOf(b));
+      i += 1;
+      if (tokens[i].kind === Kind.COMMA) {
+        i += 1;
+        continue;
+      }
+      if (tokens[i].kind !== Kind.RPAREN) return errAt(tokens[i]);
+      i += 1;
+      break;
+    }
+  }
+  const body = parseBlock(tokens, i, expr);
+  if ('code' in body) return body;
+  const arm: Arm = {
+    kind: 'arm',
+    tag: identOf(tagTok),
+    binders,
+    body: body.block,
+    start: tagTok.start,
+    end: body.block.end,
+  };
+  return { arm, next: body.next };
 }
 
 // Reads "(" [ args ] ")" starting at the "(" at index at, for the call of callee. args = expr { "," expr }.
