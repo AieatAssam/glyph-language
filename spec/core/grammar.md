@@ -3,11 +3,15 @@
 Normative. `"x"` is a keyword or punctuation token. `IDENT`, `INT`, `TEXT` and `EOF` are token kinds. `[ a ]` is zero or one, `{ a }` is zero or more, `|` separates alternatives. `"Int"` and `"Bool"` mean an `IDENT` token with that text. A program is one `program`.
 
 ```
-program  = { decl } EOF
+program  = { item } EOF
+item     = decl | tdecl
+tdecl    = "type" IDENT "{" alt { "|" alt } "}"
+alt      = IDENT [ "(" fty { "," fty } ")" ]
+fty      = "Int" | "Bool"
 decl     = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "ex" expr }
 param    = IDENT ptype
-ptype    = "Int" | "Bool"
-rtype    = "Int" | "Bool"
+ptype    = "Int" | "Bool" | IDENT
+rtype    = "Int" | "Bool" | IDENT
 block    = "{" { stmt } [ "ret" [ expr ] ] "}"
 stmt     = "let" IDENT "=" expr
          | "var" IDENT "=" expr
@@ -16,6 +20,9 @@ stmt     = "let" IDENT "=" expr
          | "put" expr
          | "if" expr block [ "else" block ]
          | "wh" expr block
+         | matchst
+matchst  = "match" expr "{" arm { arm } "}"
+arm      = IDENT [ "(" IDENT { "," IDENT } ")" ] block
 args     = expr { "," expr }
 expr     = and_expr { "or" and_expr }
 and_expr = cmp_expr { "and" cmp_expr }
@@ -27,7 +34,7 @@ unary    = ( "-" | "not" ) unary | primary
 primary  = INT | TEXT | "true" | "false" | IDENT [ "(" [ args ] ")" ] | "(" expr ")"
 ```
 
-The grammar needs one token of lookahead. No statement starts with `(`, a unary operator or a binary operator, and no expression continues with a statement's first token (a name, `let`, `var`, `put`, `if` or `wh`). So statements and declarations follow one another with no separator. `ret` ends a block: it is the last item, so no statement can follow it.
+The grammar needs one token of lookahead. No statement starts with `(`, a unary operator or a binary operator, and no expression continues with a statement's first token (a name, `let`, `var`, `put`, `if`, `wh` or `match`). So statements and declarations follow one another with no separator. `ret` ends a block: it is the last item, so no statement can follow it.
 
 Syntax rules. Each names the token that carries E0100 or E0003.
 
@@ -35,9 +42,9 @@ G1. Statements and declarations have no separator. The parser never sees a gap: 
 
 G2. `ret` ends its block. After `ret [expr]`, any token other than `}` is E0100 at that token. So `{ret put 1}` is E0100 at `put`, and `{ret x=1}` is E0100 at `=`.
 
-G3. A keyword where the grammar needs an `IDENT` is E0003 at the keyword. An `IDENT` is needed for a declaration name, a parameter name, and the name after `let` or `var`. Any other keyword the grammar does not accept at a position is E0100 at it. At the start of a statement, a keyword other than `let`, `var`, `put`, `if`, `wh` or `ret` is E0100.
+G3. A keyword where the grammar needs an `IDENT` is E0003 at the keyword. An `IDENT` is needed for a declaration name, a parameter name, the name after `let` or `var`, a type name, a tag, and a binder. Any other keyword the grammar does not accept at a position is E0100 at it. At the start of a statement, a keyword other than `let`, `var`, `put`, `if`, `wh`, `ret` or `match` is E0100.
 
-G4. `ptype` and `rtype` are the words `Int` and `Bool`. Any other token in those positions is E0100 at it. So `f(t Text)io{}` is E0100 at `Text`.
+G4. `ptype` and `rtype` are `Int`, `Bool` or an `IDENT`. Any other token in those positions is E0100 at it. An `IDENT` there that is not a declared type name is E0301 at it (`records.md` D4), so `f(t Text)io{}` is E0301 at `Text`. A field type (`fty`) is `Int` or `Bool`; any other token there is E0100 at it (`records.md` D4).
 
 G5. `ex` is accepted only directly after a declaration's block, or after another `ex` of the same declaration. Any other `ex` is E0100 at it.
 
@@ -45,7 +52,7 @@ G6. Comparisons do not chain. After one `cmp_expr`, a second comparison operator
 
 G7. `else` is followed by a block. `else if` is E0100 at `if`.
 
-G8. `if`, `wh`, `ret`, `let`, `var`, `put`, `ex`, `io` and `fail` are not expressions. In an expression position each is E0100 at the keyword.
+G8. `if`, `wh`, `ret`, `let`, `var`, `put`, `ex`, `io`, `fail` and `match` are not expressions. In an expression position each is E0100 at the keyword.
 
 G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`. A declaration with no parameters has no parentheses, so its name is followed by its result type, `io` or `{`.
 
@@ -53,6 +60,6 @@ G10. The marks come in this order: result type, then `io`. `f io Int{}` is E0100
 
 G11. A binding has no type annotation. `let a Int=1` is E0100 at `Int`.
 
-G12. `fn` is an identifier, so `fn main io{}` is E0100 at `main`. A declaration name must be followed by `(`, a type, `io` or `{`.
+G12. `fn` is an identifier, so `fn main io{}` declares `fn` with result type `main`, which is E0301 at `main` (`records.md` D4). A declaration name must be followed by `(`, a type, `io` or `{`.
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.

@@ -53,6 +53,41 @@ test('F3: a function with no result clause is never checked here', () => {
   assert.deepEqual(errors('f{put 1}main io{}'), []);
 });
 
+// The offset of the first occurrence of a substring, so an expected span names its token by text.
+function at(text: string, needle: string): number {
+  const i = text.indexOf(needle);
+  assert.ok(i >= 0, needle);
+  return i;
+}
+
+test('M7: a match whose every arm returns is a return, so no E0201 (RFC 0116 M7)', () => {
+  assert.deepEqual(errors('type T{A|B}f(t T)Int{match t{A{ret 1}B{ret 2}}}main io{put f(A)}'), []);
+});
+
+test('M7: a match with one arm that does not return is E0201 at the closing brace of f (RFC 0116 M7)', () => {
+  const text = 'type T{A|B}f(t T)Int io{match t{A{ret 1}B{put 2}}}main io{put f(A)}';
+  assert.deepEqual(errors(text), [{ code: 'E0201', start: at(text, 'main') - 1, end: at(text, 'main') }]);
+});
+
+test('M7: a match that is not the last item does not make the block return (RFC 0116 M7)', () => {
+  const text = 'type T{A|B}f(t T)Int{match t{A{ret 1}B{ret 2}}put 3}main io{put f(A)}';
+  assert.deepEqual(errors(text), [{ code: 'E0201', start: at(text, 'main') - 1, end: at(text, 'main') }]);
+});
+
+test('M7: an arm that ends in an if with else, both returning, counts as returning (RFC 0116 M7, F3)', () => {
+  assert.deepEqual(
+    errors('type T{A|B}f(t T)Int{match t{A{if true{ret 1}else{ret 2}}B{ret 3}}}main io{put f(A)}'),
+    [],
+  );
+});
+
+test('M7: nested matches return when every innermost arm returns (RFC 0116 M7)', () => {
+  assert.deepEqual(
+    errors('type T{A|B}type U{C|D}f(t T,u U)Int{match t{A{match u{C{ret 1}D{ret 2}}}B{ret 3}}}main io{put f(A,C)}'),
+    [],
+  );
+});
+
 test('F3: a ret that is not the last item is a parse error, so it is not seen here', () => {
   const { tokens } = lex(Buffer.from('f(n Int)Int{ret 1 put 2}main io{}', 'utf8'));
   assert.ok('error' in parse(tokens));

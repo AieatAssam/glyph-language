@@ -67,3 +67,46 @@ test('Int as a value is E0301 at the name (T6)', () => {
 test('Bool as a value in a let is E0301 at the name (T6)', () => {
   assert.deepEqual(errors('main io{let a=Bool}'), [{ code: 'E0301', start: 14, end: 18 }]);
 });
+
+// RFC 0116 D4, V2, V3: declared types in signatures, bare tags, and tags used as statements.
+test('a declared type as a parameter and as a result passes (RFC 0116 D4)', () => {
+  assert.deepEqual(errors('type T{A}g(t T)T{ret t}main io{}'), []);
+});
+
+test('a parameter type that is not Int, Bool or declared is E0301 at it, Text included (RFC 0116 D4)', () => {
+  assert.deepEqual(errors('f(t Text)io{}main io{}'), [{ code: 'E0301', start: 4, end: 8 }]);
+});
+
+test('a result type that is not Int, Bool or declared is E0301 at it (RFC 0116 D4)', () => {
+  assert.deepEqual(errors('f Text{}main io{}'), [{ code: 'E0301', start: 2, end: 6 }]);
+});
+
+test('a bare tag is a value of its declared type, passed as an argument (RFC 0116 V2)', () => {
+  assert.deepEqual(errors('type T{A|B}g(t T)T{ret t}main io{let a=A g(B)}'), []);
+});
+
+test('a tag with fields used bare is E0200 at the tag (RFC 0116 V2)', () => {
+  assert.deepEqual(errors('type T{A(Int)}main io{let a=A}'), [{ code: 'E0200', start: 28, end: 29 }]);
+});
+
+test('a tag used as a statement is E0200 at the tag (RFC 0116 V3)', () => {
+  assert.deepEqual(errors('type T{A}main io{A()}'), [{ code: 'E0200', start: 17, end: 18 }]);
+  assert.deepEqual(errors('type T{A(Int)}main io{A(1)}'), [{ code: 'E0200', start: 22, end: 23 }]);
+});
+
+test('a declared type name used as a value is E0301 at the name (T6)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=T}'), [{ code: 'E0301', start: 23, end: 24 }]);
+});
+
+test('a tag returned from a function of another type is E0200 at the value (RFC 0116 F4)', () => {
+  assert.deepEqual(errors('type T{A}f Int{ret A}main io{}'), [{ code: 'E0200', start: 19, end: 20 }]);
+});
+
+test('assigning a value of the same declared type passes, and of another type is E0200 at the value', () => {
+  assert.deepEqual(errors('type T{A|B}main io{var t=A t=B}'), []);
+  assert.deepEqual(errors('type T{A}type U{B}main io{var t=A t=B}'), [{ code: 'E0200', start: 36, end: 37 }]);
+});
+
+test('a let named as a tag is E0300 at the name (RFC 0116 D3)', () => {
+  assert.deepEqual(errors('type T{A}main io{let A=1}'), [{ code: 'E0300', start: 21, end: 22 }]);
+});

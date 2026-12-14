@@ -11,8 +11,8 @@ const tok = (kind: number, start: number, end: number) => ({ token: { kind, star
 
 const err = (start: number) => ({ error: { code: 'E0001', start, end: start + 1 } });
 
-test('each of the seventeen punctuation tokens is one token of its own kind', () => {
-  assert.equal(PUNCTUATION.length, 17);
+test('each of the eighteen punctuation tokens is one token of its own kind', () => {
+  assert.equal(PUNCTUATION.length, 18);
   for (const spelling of PUNCTUATION) {
     assert.deepEqual(at(spelling), tok(PUNCTUATION_KIND[spelling], 0, spelling.length), spelling);
   }
@@ -56,9 +56,20 @@ test('a ! followed by something other than = is E0001 at the !', () => {
 });
 
 test('each listed character outside the set is E0001 at that character', () => {
-  for (const ch of [';', ':', '[', ']', '.', '#', "'", '?', '@', '$', '^', '&', '|', '~', '`', '\\']) {
+  for (const ch of [';', ':', '[', ']', '.', '#', "'", '?', '@', '$', '^', '&', '~', '`', '\\']) {
     assert.deepEqual(at(ch), err(0), ch);
   }
+});
+
+test('| is one token of its own kind, PIPE, one byte long (RFC 0116 L2)', () => {
+  assert.deepEqual(at('|'), tok(Kind.PIPE, 0, 1));
+  assert.deepEqual(at('A|B', 1), tok(Kind.PIPE, 1, 2));
+  assert.equal(PUNCTUATION_KIND['|'], Kind.PIPE);
+});
+
+test('|| is two | tokens, because no two-byte form of | exists', () => {
+  assert.deepEqual(at('||', 0), tok(Kind.PIPE, 0, 1));
+  assert.deepEqual(at('||', 1), tok(Kind.PIPE, 1, 2));
 });
 
 test(':, ; and # are E0001 where they stand, as in let a:Int=1', () => {
