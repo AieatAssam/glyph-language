@@ -32,7 +32,7 @@ export interface Decl extends Span {
   examples: Example[];
 }
 
-// From the `ex` keyword to the end of its expression.
+// From the `example` keyword to the end of its expression (RFC 0113 W2).
 export interface Example extends Span {
   kind: 'example';
   expr: Expr;

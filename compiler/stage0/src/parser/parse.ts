@@ -1,14 +1,14 @@
-// Parser for the walking-skeleton program (RFC 0104 grammar, decl and put; E0100), and nothing wider:
+// Parser for the walking-skeleton program (RFC 0104 grammar, decl and print; E0100), and nothing wider:
 //
-//   NAME io { put INT }
+//   NAME io { print INT }
 //
-// The tree is one function whose body is one put of one integer. The put is kept in the call shape
-// that codegen.ts reads: its callee is `print`, spanning the `put` keyword. Names and integer
+// The tree is one function whose body is one print of one integer. The print is kept in the call shape
+// that codegen.ts reads: its callee is `print`, spanning the `print` keyword. Names and integer
 // spellings are kept as written; the checker, which does not exist yet, decides what they mean.
 //
 // ponytail: this shape is the only one accepted. Ceiling: any other program gets E0100 at its first
 // unexpected token. Upgrade path: parser/index.ts (the RFC 0104 parser) replaces this file, and
-// codegen.ts reads a put statement instead of the synthesized print call.
+// codegen.ts reads a print statement instead of the synthesized print call.
 //
 // ponytail: NEWLINE tokens are skipped here. The lexer ends a file with one, and LF is not a token
 // (RFC 0104 rule 3), so the grammar never sees it. Upgrade path: none needed.
@@ -27,7 +27,7 @@ export interface IntLit {
   end: number;
 }
 
-// NAME ( INT ), or put INT (callee `put`, span from `put` to the integer). Its span runs from the
+// NAME ( INT ), or print INT (callee `put`, span from `print` to the integer). Its span runs from the
 // callee to the closing parenthesis or the integer.
 export interface Call {
   callee: Ident;
@@ -107,7 +107,7 @@ function ident(c: Cursor): Ident {
   return { text: t.text ?? '', start: t.start, end: t.end };
 }
 
-// put INT, read as the call print(INT) (see the header note).
+// print INT, read as the call print(INT) (see the header note).
 function put(c: Cursor): Call {
   const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
@@ -119,7 +119,7 @@ function put(c: Cursor): Call {
   };
 }
 
-// put INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
+// print INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
 function putCall(c: Cursor): Call {
   const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
