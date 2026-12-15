@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 207,
+     "start": 206
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar p=0 var c=input() wh c!=10 and c!=-1{let v=rn(c)t=t+v if p<v{t=t-2*p}else{}p=v c=input()}put t}"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 136
+}
