@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar n=input()\nvar c=0\nwh n>0{\nlet a=input()\nif a==10{c=c+1}else{}\nn=n-1\n}\nput c\n}"
+  }
+ ],
+ "key": "20d902b7f14c420d",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 42
+}

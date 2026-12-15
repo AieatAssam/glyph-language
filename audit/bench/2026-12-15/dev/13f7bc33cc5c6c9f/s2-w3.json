@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 68,
+     "start": 67
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "nel card defines it, so I am not providing one.\n\nThe task needs to hold, split, and reorder text, but Glyph has no text "
+  }
+ ],
+ "key": "13f7bc33cc5c6c9f",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 149
+}

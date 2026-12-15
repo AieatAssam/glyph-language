@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nput \"A1 4\"\nput \"B1 #REF\"\nput \"C1 #CYCLE\"\nput \"D1 33\"\nput \"A2 #CYCLE\"\nput \"B2 7\"\nput \"D2 11\"\nput \""
+  }
+ ],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 85
+}
