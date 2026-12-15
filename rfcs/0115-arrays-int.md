@@ -20,11 +20,13 @@ One growable array type, `[Int]`, with `arr()` (empty array), `len(a)`, `push(a,
 
 Readiness checklist item `arrays-buffers` (spec section 9) is open. RFC 0114 gives one `Int` per call, and nothing keeps several values, so a program that reverses or sorts its input has nowhere to put them. Byte buffers wait for a byte type.
 
+Handle semantics, the contested choice, is M1 to M2.
+
 ## Design
 
 Normative. Each rule binds implementers.
 
-T1. `[Int]` is a growable array of `Int`, the only array type. It may be a parameter type and the result type `R`. `[` and `]` are tokens. In a type, `[` must be followed by `Int`, then `]`. A token other than the one required at either place is E0100 at that token.
+T1. `[Int]` is a growable array of `Int`, the only array type. It may be a parameter type and the result type `R`. `[` and `]` are tokens. In a type, `[` must be followed by `Int` and then `]`. Any other token in those two places is E0100 at that token, so `f(a[Bool])` is E0100 at `Bool`.
 
 A1. `arr()` takes no arguments and has type `[Int]`. It returns a new empty array (H2).
 
@@ -34,7 +36,7 @@ A3. `push(a,x)` takes an `[Int]` and an `Int`. It has no value, so it is a state
 
 A4. `a[i]` is an expression of type `Int`. Its grammar is `NAME "[" expr "]"`: the indexed item must be a name. A `[` after anything else, such as `1[0]` or `a[i][j]`, is E0100 at the `[`.
 
-A5. `a[i]=x` is a statement with the grammar `NAME "[" expr "]" "=" expr`. It is not a name assignment, so B2 does not apply (M2).
+A5. `a[i]=x` is a statement with the grammar `NAME "[" expr "]" "=" expr`. It is not a name assignment, so B2 does not apply (M2). In statement position, `NAME "[" expr "]"` followed by any token other than `=` is E0100 at that token.
 
 A6. `arr`, `len` and `push` are reserved names: a binding, parameter or declaration with one of them is E0300 at the name. Used without a call, one is E0301 at the name.
 
@@ -62,12 +64,12 @@ EX. Examples may call `arr()`, `len` and read `a[i]`, as none has `io`.
 
 - **Copy on bind, pass and return.** Rejected. Each use copies the whole array with no sign in the text. M1 has the same meaning at no cost.
 - **`at(a,i)` and `set(a,i,x)` calls.** Rejected by the counter: 25 tokens against 22 (Cost).
-- **`Ints` or `Array` for the type.** `Ints` costs one token more than `[Int]` (10 to 9). `Array` ties at 9 but names no element type, so `[Bool]` later needs a new form.
-- **`arr(n)` with a capacity, or an allocation mark.** Rejected. `push` doubles capacity, so no capacity is needed. Principle 3 exempts a mark the compiler works out from the body, and no caller's rule depends on allocation (compare RFC 0109 F7).
+- **`Ints` or `Array` for the type.** `Ints` costs one token more than `[Int]` (10 to 9). `Array` ties at 9 but names no element type.
+- **`arr(n)` with a capacity, or an allocation mark.** Rejected. `push` doubles capacity, so no capacity is needed. Principle 3 exempts marks the compiler works out from the body; no caller's rule depends on allocation (RFC 0109 F7).
 
 ## Cost
 
-Measured with `sbx python3 -m tools.check.tokens --text`, canonical layout, RFC 0113 spellings:
+Counter output (`sbx python3 -m tools.check.tokens --text`, canonical layout, RFC 0113 spellings):
 
 | Program | Tokens |
 | --- | --- |
@@ -78,7 +80,7 @@ Measured with `sbx python3 -m tools.check.tokens --text`, canonical layout, RFC 
 | `f(a Ints)Int{return 0}` | 10 |
 | `trap: index`, `trap: memory` | 3 each |
 
-Card: the kernel card in this spelling counts 311 tokens (RFC 0113 gives 251), so about 60 more, under the 2,000 cap. The lexical card drops `[ ]` from E0001. Core spec: adds T1, A1 to A7, M1 to M3, H1 to H5, TR and EX; its total is not measured here.
+Card: the kernel card in this spelling counts 311 tokens (RFC 0113 gives 251), so about 60 more, under the 2,000 cap. The lexical card drops `[ ]` from E0001. Core spec: adds T1, A1 to A7, M1 to M3, H1 to H4, TR and EX; not measured.
 
 ## Test plan
 
@@ -115,7 +117,7 @@ Compile-error tests (one record each; code and span as stated):
 
 ## Open questions
 
-1. Handle semantics (M1 to M2) is the choice most likely to be contested. The alternative, copy on bind, is rejected above for cost.
+1. Handle semantics (M1 to M2) is the contested choice. Copy on bind is in Alternatives.
 2. Allocation is unmarked. A reader who takes principle 3 strictly needs a mark, and then A1 and A3 change.
 3. `trap-memory` runs about 16 million pushes. A reviewer may drop it.
-4. No array literal, `pop`, or printing of arrays. Each is a later decision.
+4. No array literal, `pop`, or printing of arrays.
