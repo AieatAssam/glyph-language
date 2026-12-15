@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0303",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": ")wh c!=-1{rv(c)put\"\"c=input()}}"
+  }
+ ],
+ "key": "6175e44b030f6c39",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 50
+}
