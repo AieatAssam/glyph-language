@@ -37,7 +37,7 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
 test('a block whose only item is a bare return parses (G2: return is last)', () => {
   assert.deepEqual(parseText('g io{return}').tree?.decls[0].body, {
     kind: 'block',
-    stmts: [{ kind: 'ret', value: null, start: 5, end: 11 }],
+    stmts: [{ kind: 'return', value: null, start: 5, end: 11 }],
     start: 4,
     end: 12,
   });
@@ -75,7 +75,7 @@ test('f(n Int)Int{return n+1} parses, and its block holds the return value', () 
   assert.ok('tree' in r);
   const body = r.tree.decls[0].body;
   assert.deepEqual([body.start, body.end, body.stmts.length], [11, 23, 1]);
-  assert.equal(body.stmts[0].kind, 'ret');
+  assert.equal(body.stmts[0].kind, 'return');
 });
 
 test('a declaration with no parameters and no parentheses parses (RFC 0109 F1): f{}', () => {

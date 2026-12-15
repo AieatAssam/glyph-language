@@ -21,7 +21,7 @@ const sq: Decl = {
   body: {
     kind: 'block', start: 12, end: 21,
     stmts: [{
-      kind: 'ret', start: 13, end: 20,
+      kind: 'return', start: 13, end: 20,
       value: {
         kind: 'binary', op: '*', start: 17, end: 20,
         left: { kind: 'name', text: 'n', start: 17, end: 18 },
@@ -44,7 +44,7 @@ const sq: Decl = {
 };
 
 const mainWh: Stmt = {
-  kind: 'wh', start: 49, end: 72,
+  kind: 'while', start: 49, end: 72,
   cond: {
     kind: 'binary', op: '<=', start: 52, end: 56,
     left: { kind: 'name', text: 'i', start: 52, end: 53 },
@@ -54,7 +54,7 @@ const mainWh: Stmt = {
     kind: 'block', start: 56, end: 72,
     stmts: [
       {
-        kind: 'put', start: 57, end: 66,
+        kind: 'print', start: 57, end: 66,
         value: {
           kind: 'call', start: 61, end: 66,
           callee: { kind: 'ident', text: 'sq', start: 61, end: 63 },
@@ -148,7 +148,7 @@ test('NODE_KINDS lists each kind once, and the list has the twenty-five kinds of
   assert.equal(NODE_KINDS.length, 25);
   assert.equal(new Set(NODE_KINDS).size, NODE_KINDS.length);
   for (const kind of ['decl', 'tdecl', 'alt', 'param', 'ident', 'example', 'block', 'let', 'var', 'assign',
-    'call-stmt', 'put', 'if', 'wh', 'ret', 'int', 'bool', 'text', 'name', 'call', 'unary', 'binary']) {
+    'call-stmt', 'print', 'if', 'while', 'return', 'int', 'bool', 'text', 'name', 'call', 'unary', 'binary']) {
     assert.ok((NODE_KINDS as readonly string[]).includes(kind), kind);
   }
 });

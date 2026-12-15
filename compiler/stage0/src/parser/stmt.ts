@@ -55,7 +55,7 @@ export function parseBlock(
       end = v.span.end;
       i = v.next;
     }
-    stmts.push({ kind: 'ret', value, start: ret.start, end });
+    stmts.push({ kind: 'return', value, start: ret.start, end });
   }
   // G2: after the statements and an optional return, only `}` may follow.
   if (tokens[i].kind !== Kind.RBRACE) return errAt(tokens[i]);
@@ -85,7 +85,7 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
     case Kind.KW_PRINT: {
       const value = expr(tokens, at + 1);
       if ('code' in value) return value;
-      return { stmt: { kind: 'put', value: value.expr, start: t.start, end: value.span.end }, next: value.next };
+      return { stmt: { kind: 'print', value: value.expr, start: t.start, end: value.span.end }, next: value.next };
     }
     case Kind.KW_IF: {
       const cond = expr(tokens, at + 1);
@@ -114,7 +114,7 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
       if ('code' in cond) return cond;
       const body = parseBlock(tokens, cond.next, expr);
       if ('code' in body) return body;
-      return { stmt: { kind: 'wh', cond: cond.expr, body: body.block, start: t.start, end: body.span.end }, next: body.next };
+      return { stmt: { kind: 'while', cond: cond.expr, body: body.block, start: t.start, end: body.span.end }, next: body.next };
     }
     case Kind.IDENT: {
       const after = tokens[at + 1];

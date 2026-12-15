@@ -37,7 +37,7 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
     case 'call-stmt':
       walkCall(s.call, io, out);
       break;
-    case 'put':
+    case 'print':
       // The keyword `print` is the first five bytes of the statement.
       out.push(effectError(s.start, s.start + 'print'.length));
       walkExpr(s.value, io, out);
@@ -47,11 +47,11 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
       walkBlock(s.thenBlock, io, out);
       if (s.elseBlock !== null) walkBlock(s.elseBlock, io, out);
       break;
-    case 'wh':
+    case 'while':
       walkExpr(s.cond, io, out);
       walkBlock(s.body, io, out);
       break;
-    case 'ret':
+    case 'return':
       if (s.value !== null) walkExpr(s.value, io, out);
       break;
     case 'match':
