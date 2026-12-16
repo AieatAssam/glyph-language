@@ -339,6 +339,19 @@ class MergebotRepoTests(RepoTestCase):
         self.assertEqual(MB.cmd_ingest(self.root, [str(pub)])["appended"], 0)
         self.assertEqual(S.load_state(self.root)["rfcs"]["0001"]["status"], "discussion")
 
+    def test_ingest_exits_nonzero_when_every_session_failed(self):
+        pub = self.root / "pub"
+        for name, outcome in (("a", "failed"), ("b", "failed")):
+            d = pub / "sessions" / name
+            d.mkdir(parents=True)
+            (d / "session.json").write_text(json.dumps(
+                {"agent": name, "session": f"r1/c1/design/{name}", "outcome": outcome}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"GLYPH_ROOT": str(self.root)}):
+            self.assertEqual(MB.main(["ingest", str(pub)]), 1)
+            (pub / "sessions" / "b" / "session.json").write_text(json.dumps(
+                {"agent": "b", "session": "r1/c1/design/b2", "outcome": "ok"}), encoding="utf-8")
+            self.assertEqual(MB.main(["ingest", str(pub)]), 0)
+
     def test_ingest_refuses_over_cap_and_escalates(self):
         for i in range(5):
             self.emit("rfc_opened", {"rfc": f"{i + 1:04d}"},
