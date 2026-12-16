@@ -1,0 +1,23 @@
+{
+ "compiled": true,
+ "diagnostics": [],
+ "key": "c66982296ab54e25",
+ "kind": "edit",
+ "pass": true,
+ "sample": 3,
+ "tests": [
+  {
+   "exit": 0,
+   "index": 0,
+   "pass": true,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 1,
+   "pass": true,
+   "visible": false
+  }
+ ],
+ "tokens": 104
+}

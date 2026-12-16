@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 11,
+     "start": 10
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "pow(n Int) Int{var p=1 var k=n wh k>0{p=p*2 k=k-1} ret p}\nbit(m Int,i Int) Bool{ret m/pow(i)%2==1}\nnum() Int{v"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 479
+}
