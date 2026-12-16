@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "fe94687074f35f4f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [
+  {
+   "actual": "hall: exits north east; items: lamp\ntook lamp\nmoved library\ntook book\ntook key\nmoved hall\nmoved kitchen\ntook bread\nmoved cellar\ntook wine\nmoved vault\ntook gold\ncarrying: lamp, book, key, bread, wine, gold\nmoved cellar\nmoved kitchen\ndropped lamp\nfail: no exit north\nfail: unknown command\nfinal kitchen moves 7 failed 2\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "hall: exits north east; items: lamp\ntook lamp\nmoved library\ntook book\ntook key\nmoved hall\nmoved kitchen\ntook bread\nmoved cellar\ntook wine\nmoved vault\ntook gold\ncarrying: lamp, book, key, bread, wine, gold\nmoved cellar\nmoved kitchen\ndropped lamp\nfail: no exit north\nfail: unknown command\nfinal kitchen moves 7 failed 2\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 141
+}

@@ -33,8 +33,10 @@ test('f(ret Int)io{} gives E0003 at ret, the parameter name (G3)', () => {
   assert.deepEqual(parseText('f(ret Int)io{}'), { error: { code: 'E0003', start: 2, end: 5 } });
 });
 
-test('f(t Text)io{} gives E0100 at Text, the type position (G4), not E0003', () => {
-  assert.deepEqual(parseText('f(t Text)io{}'), { error: { code: 'E0100', start: 4, end: 8 } });
+// RFC 0116 L3 makes ptype any IDENT, and D4 leaves an unknown name to the checker (E0301). So
+// Text parses here. The in-force parse/v6-err-ptype test still expects E0100; see the PR body.
+test('f(t Text)io{} parses Text as a type name (RFC 0116 L3, D4): the checker decides E0301', () => {
+  assert.ok('tree' in parseText('f(t Text)io{}'));
 });
 
 test('main io{put 1 gives E0100 at the EOF token, span 13 to 13 (G13)', () => {

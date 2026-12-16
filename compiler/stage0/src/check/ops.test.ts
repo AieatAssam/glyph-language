@@ -71,3 +71,20 @@ test('well-typed operators and conditions pass', () => {
   assert.deepEqual(errors('main io{if 1<=2 or 3>1{put 1+2%5}}'), []);
   assert.deepEqual(errors('main io{wh not false{}}'), []);
 });
+
+// RFC 0116 V4: no operator takes a declared value, and put of one is E0200 (P1).
+test('== on two values of a declared type is E0200 at the operator (V4)', () => {
+  assert.deepEqual(errors('type T{A|B}main io{if A==B{}}'), [{ code: 'E0200', start: 23, end: 25 }]);
+});
+
+test('arithmetic on a declared value is E0200 at the operator (V4)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=A+1}'), [{ code: 'E0200', start: 24, end: 25 }]);
+});
+
+test('not of a declared value is E0200 at not (V4)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=not A}'), [{ code: 'E0200', start: 23, end: 26 }]);
+});
+
+test('put of a declared value is E0200 at the argument (P1, V4)', () => {
+  assert.deepEqual(errors('type T{A}main io{put A}'), [{ code: 'E0200', start: 21, end: 22 }]);
+});

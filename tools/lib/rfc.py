@@ -87,6 +87,21 @@ def open_refusal(st: dict, designer: str, slug: str, rules: dict):
     return None
 
 
+def supermajority(rec: dict, roster_voters: set, rules: dict) -> bool:
+    """The recorded votes reach `supermajority_ratio`, whether or not the RFC asked for that bar.
+
+    Gate rule 6 lets such an RFC's PR rewrite existing conformance tests. Until 2026-12-13 only an RFC
+    whose front matter said `alters_tests: true` could, and no prompt told designers the key exists:
+    RFC 0113 renamed four keywords on a 5 to 0 vote, 194 tests used the old words, and its subtask 2
+    sat BLOCKED for two nights with RFC 0115 waiting behind it.
+    """
+    votes = [v["vote"] for a, v in (rec.get("votes") or {}).items()
+             if a != rec.get("author") and a in roster_voters]
+    approve, reject = votes.count("approve"), votes.count("reject")
+    return (approve + reject >= rules["quorum"]
+            and round(approve / (approve + reject), 4) >= round(rules["supermajority_ratio"], 4))
+
+
 def implementing_count(st: dict) -> int:
     return sum(1 for r in st["rfcs"].values() if r["status"] == "implementing")
 

@@ -3,6 +3,6 @@ id: parse/v6-gram-ptype
 rfc: 0104
 kind: compile-error
 --- source
-f(t Text)io{}
+f(t Text)io{}main io{}
 --- expect-errors
-{"code":"E0100","span":{"start":4,"end":8}}
+{"code":"E0301","span":{"start":4,"end":8}}
