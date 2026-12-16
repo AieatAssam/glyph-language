@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 28,
+     "start": 27
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "OK(Int)|REF|CYC|ERR}\nop(a V, b V, k Int) V {\n match a {\n  OK(x) { match b { OK(y) { if k == 0 { ret OK(x+y) } else { ret"
+  }
+ ],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 287
+}

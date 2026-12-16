@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 93,
+     "start": 93
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "var f=input()var t=0if b<a{t=a a=b b=t}if d<c{t=c c=d d=t}if f<e{t=e e=f f=t}if c<a{t=a a=c c=t}if e<b{t=b b=e e=t}if f<"
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 180
+}
