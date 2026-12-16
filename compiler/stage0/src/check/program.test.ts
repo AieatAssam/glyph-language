@@ -19,11 +19,11 @@ function check(text: string): { code: string; start: number; end: number } | nul
 }
 
 test('a program with one main and no parameters or result passes', () => {
-  assert.equal(check('main io{put 1}'), null);
+  assert.equal(check('main io{print 1}'), null);
 });
 
 test('a second function with the same name is E0300 at the second name', () => {
-  assert.deepEqual(check('add Int{ret 1}add Int{ret 2}main io{}'), { code: 'E0300', start: 14, end: 17 });
+  assert.deepEqual(check('add Int{return 1}add Int{return 2}main io{}'), { code: 'E0300', start: 17, end: 20 });
 });
 
 test('a second main is E0300 at its name', () => {
@@ -39,7 +39,7 @@ test('main with a parameter is E0200 at main', () => {
 });
 
 test('main with a result is E0200 at main', () => {
-  assert.deepEqual(check('main Int{ret 1}'), { code: 'E0200', start: 0, end: 4 });
+  assert.deepEqual(check('main Int{return 1}'), { code: 'E0200', start: 0, end: 4 });
 });
 
 test('a function named with a reserved name is E0300 at the name', () => {
