@@ -27,7 +27,7 @@ export interface IntLit {
   end: number;
 }
 
-// NAME ( INT ), or print INT (callee `put`, span from `print` to the integer). Its span runs from the
+// NAME ( INT ), or print INT (callee `print`, span from `print` to the integer). Its span runs from the
 // callee to the closing parenthesis or the integer.
 export interface Call {
   callee: Ident;
@@ -124,7 +124,7 @@ function putCall(c: Cursor): Call {
   const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
   return {
-    callee: { text: 'put', start: kw.start, end: kw.end },
+    callee: { text: 'print', start: kw.start, end: kw.end },
     arg: { text: argTok.text ?? '', start: argTok.start, end: argTok.end },
     start: kw.start,
     end: argTok.end,

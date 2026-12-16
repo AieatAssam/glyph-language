@@ -139,7 +139,7 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
 }
 
 // Reads "match" expr "{" arm { arm } "}" starting at the `match` keyword at index at (L3 matchst).
-// The scrutinee is read by the same path as an if or wh condition, which stops before "{". An empty
+// The scrutinee is read by the same path as an if or while condition, which stops before "{". An empty
 // match is E0100 at its closing brace, since one arm is needed (RFC 0116 Decision 5). The span of
 // that closing brace is kept as close, for the missing-arm check (M3).
 function matchStmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {

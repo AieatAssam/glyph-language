@@ -89,7 +89,7 @@ test('a second comparison operator is E0100 at that operator (G6)', () => {
 });
 
 test('1<2<3 as a statement is E0100 at the second < (byte 15 of the program)', () => {
-  assert.deepEqual(parse(lex(Buffer.from('main io{put 1<2<3}')).tokens), e0100(15, 16));
+  assert.deepEqual(parse(lex(Buffer.from('main io{print 1<2<3}')).tokens), e0100(17, 18));
 });
 
 test('if as an expression is E0100 at if (G8)', () => {
@@ -107,13 +107,13 @@ test('an expression statement is E0100 at its first token (main io{1+2} at byte 
   assert.deepEqual(parse(lex(Buffer.from('main io{1+2}')).tokens), e0100(8, 9));
 });
 
-test('a leading + is not unary: main io{put+1} is E0100 at the plus (E6)', () => {
-  // Canonical layout (rule 4): no space before a punctuation token, so put+1 has no gap to check.
-  assert.deepEqual(parse(lex(Buffer.from('main io{put+1}')).tokens), e0100(11, 12));
+test('a leading + is not unary: main io{print+1} is E0100 at the plus (E6)', () => {
+  // Canonical layout (rule 4): no space before a punctuation token, so print+1 has no gap to check.
+  assert.deepEqual(parse(lex(Buffer.from('main io{print+1}')).tokens), e0100(13, 14));
 });
 
 test('a binary operator with no right operand is E0100 at the token after it', () => {
-  assert.deepEqual(parse(lex(Buffer.from('main io{put 1+}')).tokens), e0100(14, 15));
+  assert.deepEqual(parse(lex(Buffer.from('main io{print 1+}')).tokens), e0100(16, 17));
 });
 
 test('empty parentheses are E0100 at the closing parenthesis', () => {
@@ -122,10 +122,10 @@ test('empty parentheses are E0100 at the closing parenthesis', () => {
 
 test('cmp_op: each of the six comparison operators parses as one comparison in an expression', () => {
   for (const op of ['==', '!=', '<', '<=', '>', '>=']) {
-    assert.ok('tree' in parse(lex(Buffer.from(`main io{put 1${op}2}`)).tokens), op);
+    assert.ok('tree' in parse(lex(Buffer.from(`main io{print 1${op}2}`)).tokens), op);
   }
 });
 
-test('put-((4)) parses as a whole program (unary minus over a grouped expression)', () => {
-  assert.ok('tree' in parse(lex(Buffer.from('main io{put-((4))}')).tokens));
+test('print-((4)) parses as a whole program (unary minus over a grouped expression)', () => {
+  assert.ok('tree' in parse(lex(Buffer.from('main io{print-((4))}')).tokens));
 });
