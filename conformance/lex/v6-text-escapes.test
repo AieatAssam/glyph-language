@@ -3,7 +3,7 @@ id: lex/v6-text-escapes
 rfc: 0104
 kind: run
 --- source
-main io{put"a\"b\\c"}
+main io{print"a\"b\\c"}
 --- expect-stdout
 a"b\c
 --- expect-exit

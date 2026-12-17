@@ -3,6 +3,6 @@ id: lex/v6-fmt-two-spaces
 rfc: 0104
 kind: compile-error
 --- source
-main io{put  1}
+main io{print  1}
 --- expect-errors
-{"code":"E0002","span":{"start":11,"end":13},"fix":{"span":{"start":11,"end":13},"replacement":" "}}
+{"code":"E0002","span":{"start":13,"end":15},"fix":{"span":{"start":13,"end":15},"replacement":" "}}

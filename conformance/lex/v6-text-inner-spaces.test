@@ -3,7 +3,7 @@ id: lex/v6-text-inner-spaces
 rfc: 0104
 kind: run
 --- source
-main io{put"a  b"}
+main io{print"a  b"}
 --- expect-stdout
 a  b
 --- expect-exit
