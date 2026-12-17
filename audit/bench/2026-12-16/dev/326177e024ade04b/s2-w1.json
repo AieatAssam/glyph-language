@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "b=c c=t i=i+1}ret a}}main io{let n=input()put ways(n)}"
+  }
+ ],
+ "key": "326177e024ade04b",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 59
+}
