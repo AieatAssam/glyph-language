@@ -3,6 +3,6 @@ id: kernel/kc-ret-bare
 rfc: 0109
 kind: compile-error
 --- source
-f Int io{ret}main io{put f()}
+f Int io{return}main io{print f()}
 --- expect-errors
-{"code":"E0200","span":{"start":9,"end":12}}
+{"code":"E0200","span":{"start":9,"end":15}}

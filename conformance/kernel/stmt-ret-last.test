@@ -3,7 +3,7 @@ id: kernel/stmt-ret-last
 rfc: 0109
 kind: run
 --- source
-main io{put 1 ret}
+main io{print 1 return}
 --- expect-stdout
 1
 --- expect-exit

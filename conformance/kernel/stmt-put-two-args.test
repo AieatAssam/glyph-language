@@ -3,6 +3,6 @@ id: kernel/stmt-put-two-args
 rfc: 0109
 kind: compile-error
 --- source
-main io{put 1 2}
+main io{print 1 2}
 --- expect-errors
-{"code":"E0100","span":{"start":14,"end":15}}
+{"code":"E0100","span":{"start":16,"end":17}}
