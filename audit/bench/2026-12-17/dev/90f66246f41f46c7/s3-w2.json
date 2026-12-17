@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 20,
+     "start": 19
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "mn(a Int,b Int)Int{\nvar r=b\nif a<b{r=a}else{}\nret r\n}\nmx(a Int,b Int)Int{\nvar r=b\nif a>b{r=a}else{}\nret r\n}\nmed(x Int,y"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 100
+}

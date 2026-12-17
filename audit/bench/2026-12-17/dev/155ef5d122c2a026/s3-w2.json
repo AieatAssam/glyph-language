@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 86,
+     "start": 85
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=1 or x==0 and y==3} main io{var x=0 var y=0 var f=1 var b=0 var k=121311 var nx=0 var ny=0 wh k>0{var c=k%10 k=k/10 if "
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 218
+}

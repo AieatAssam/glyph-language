@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 129,
+     "start": 128
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=ba-30}else{n1=n1+1} if bb>=5{bb=bb-5}else{n1=n1+1} if ba>=50{ba=ba-50 bb=bb+50}else{n2=n2+1} if ba>=500{ba=ba-500 bb=bb"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 179
+}

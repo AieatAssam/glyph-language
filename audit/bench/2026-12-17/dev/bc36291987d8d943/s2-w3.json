@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 63,
+     "start": 62
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "0{let t=x%y x=y y=t} ret x}\nmain io{wh true{let a=input()let b=input()let g=gcd(a,b)put g put a/g*b}}"
+  }
+ ],
+ "key": "bc36291987d8d943",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 61
+}
