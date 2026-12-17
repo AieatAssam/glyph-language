@@ -107,19 +107,7 @@ function ident(c: Cursor): Ident {
   return { text: t.text ?? '', start: t.start, end: t.end };
 }
 
-// print INT, read as the call print(INT) (see the header note).
-function put(c: Cursor): Call {
-  const kw = c.expect(Kind.KW_PRINT);
-  const argTok = c.expect(Kind.INT);
-  return {
-    callee: { text: 'print', start: kw.start, end: kw.end },
-    arg: { text: argTok.text ?? '', start: argTok.start, end: argTok.end },
-    start: kw.start,
-    end: argTok.end,
-  };
-}
-
-// print INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
+// print INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT) (see the header note).
 function putCall(c: Cursor): Call {
   const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
@@ -135,14 +123,14 @@ function fnDecl(c: Cursor): FnDecl {
   const name = ident(c);
   c.expect(Kind.KW_IO);
   c.expect(Kind.LBRACE);
-  // ponytail: an empty block is `{` `}` (RFC 0104 block). Ceiling: no statement but the put.
+  // ponytail: an empty block is `{` `}` (RFC 0104 block). Ceiling: no statement but the print.
   // Upgrade path: parser/index.ts reads the statement forms.
-  const body = c.peek().kind === Kind.RBRACE ? null : put(c);
+  const body = c.peek().kind === Kind.RBRACE ? null : putCall(c);
   const close = c.expect(Kind.RBRACE);
   return { name, body, start: name.start, end: close.end };
 }
 
-// NAME io { put INT } (RFC 0104). The body is one put, or empty. Same ponytail as fnDecl: no other
+// NAME io { print INT } (RFC 0104). The body is one print, or empty. Same ponytail as fnDecl: no other
 // statement yet, except the G3 check on a `let` or `var` name (see the note at the top).
 function mainDecl(c: Cursor): FnDecl {
   const name = ident(c);
