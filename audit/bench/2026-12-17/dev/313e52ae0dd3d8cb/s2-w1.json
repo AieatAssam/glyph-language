@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 6,
+     "start": 5
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sum R {\n  var s=0\n  var v=input()\n  wh v!=0{\n    s=s+v\n    v=input()\n  }\n  ret s\n}\nmain io {\n  put sum()\n"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 45
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 45,
+     "start": 44
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=b if a<b{r=a}else{} ret r}mx(a Int,b Int)Int{var r=b if a>b{r=a}else{} ret r}main io{let a=input()let b=input()let c=in"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 74
+}

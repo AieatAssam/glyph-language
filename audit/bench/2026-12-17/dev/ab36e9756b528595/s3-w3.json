@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 14,
+     "start": 13
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "is_pal(s Int) Bool{var r=0 var t=s wh t>0{r=r*10+t%10 t=t/10}ret r==s}\nmain io{let n=input() if is_pal(n){put \"ye"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 58
+}
