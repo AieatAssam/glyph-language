@@ -3,7 +3,7 @@ id: records/record-add
 rfc: 0116
 kind: run
 --- source
-type Point{Pt(Int,Int)}add(a Point,b Point)Point{match a{Pt(x,y){match b{Pt(u,v){ret Pt(x+u,y+v)}}}}}main io{match add(Pt(1,2),Pt(3,4)){Pt(x,y){put x put y}}}
+type Point{Pt(Int,Int)}add(a Point,b Point)Point{match a{Pt(x,y){match b{Pt(u,v){return Pt(x+u,y+v)}}}}}main io{match add(Pt(1,2),Pt(3,4)){Pt(x,y){print x print y}}}
 --- expect-stdout
 4
 6
