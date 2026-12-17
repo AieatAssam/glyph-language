@@ -88,6 +88,18 @@ test('example inside a block is E0100 at example, which is not a statement (G5)'
   assert.deepEqual(parseText('main io{example 1}'), e0100(8, 15));
 });
 
+test('the old spelling wh is a name, so wh i<=3{} is E0100 at i (RFC 0113 W1, W2)', () => {
+  assert.deepEqual(parseText('main io{wh i<=3{}}'), e0100(11, 12));
+});
+
+test('the old spelling put is a name, so put 1 is E0100 at the 1 (RFC 0113 W1)', () => {
+  assert.deepEqual(parseText('main io{put 1}'), e0100(12, 13));
+});
+
+test('the old spelling ret is a name, so ret 1 as the last item is E0100 at the 1 (RFC 0113 W1)', () => {
+  assert.deepEqual(parseText('main io{ret 1}'), e0100(12, 13));
+});
+
 test('a trailing comma in call arguments is E0100 at the closing parenthesis', () => {
   assert.deepEqual(parseText('main io{f(1,)}'), e0100(12, 13));
 });
