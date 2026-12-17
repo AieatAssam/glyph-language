@@ -1,0 +1,12 @@
+--- meta
+id: spell/stmt-while-run
+rfc: 0113
+kind: run
+--- source
+main io{var i=1 while i<=3{print i i=i+1}}
+--- expect-stdout
+1
+2
+3
+--- expect-exit
+0
