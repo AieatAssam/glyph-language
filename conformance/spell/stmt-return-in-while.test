@@ -1,0 +1,11 @@
+--- meta
+id: spell/stmt-return-in-while
+rfc: 0113
+kind: run
+--- source
+f(n Int)Int{while n==0{return 5}return 9}main io{print f(0)print f(1)}
+--- expect-stdout
+5
+9
+--- expect-exit
+0

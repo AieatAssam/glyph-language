@@ -1,0 +1,10 @@
+--- meta
+id: spell/stmt-while-empty
+rfc: 0113
+kind: run
+--- source
+main io{while 1<0{}print 7}
+--- expect-stdout
+7
+--- expect-exit
+0

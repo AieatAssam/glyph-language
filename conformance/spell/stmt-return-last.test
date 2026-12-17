@@ -1,0 +1,10 @@
+--- meta
+id: spell/stmt-return-last
+rfc: 0113
+kind: run
+--- source
+f(n Int)Int{return n+1}main io{print f(2)}
+--- expect-stdout
+3
+--- expect-exit
+0

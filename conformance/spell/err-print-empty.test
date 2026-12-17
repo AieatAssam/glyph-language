@@ -1,0 +1,8 @@
+--- meta
+id: spell/err-print-empty
+rfc: 0113
+kind: compile-error
+--- source
+main io{print}
+--- expect-errors
+{"code":"E0100","span":{"start":13,"end":14}}
