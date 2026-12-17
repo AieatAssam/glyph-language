@@ -141,6 +141,28 @@ test('a parameter with no type gives E0100 at the token after its name (G4)', ()
   assert.deepEqual(parseText('f(n)io{}'), e0100(3, 4));
 });
 
+// RFC 0104 G5 (RFC 0113 subtask 4): `example` follows a declaration's closing brace, or another example of it.
+test('sq(n Int)Int{return n*n}example sq(3)==9 parses, with the example bound to sq (G5)', () => {
+  const r = parseText('sq(n Int)Int{return n*n}example sq(3)==9');
+  assert.ok('tree' in r);
+  const [decl] = r.tree.decls;
+  assert.equal(decl.name.text, 'sq');
+  assert.equal(decl.examples.length, 1);
+  assert.deepEqual([decl.examples[0].start, decl.examples[0].end], [24, 40]);
+});
+
+test('two examples after one block both bind to the declaration before them (G5)', () => {
+  const r = parseText('f{}example 1==1 example 2==2 main io{}');
+  assert.ok('tree' in r);
+  assert.equal(r.tree.decls.length, 2);
+  assert.equal(r.tree.decls[0].examples.length, 2);
+  assert.equal(r.tree.decls[1].examples.length, 0);
+});
+
+test('main io example 1 gives E0100 at example: a block is expected before any example (G5)', () => {
+  assert.deepEqual(parseText('main io example 1'), e0100(8, 15));
+});
+
 test('main io{example 1} gives E0100 at example: example is not a statement (G5)', () => {
   assert.deepEqual(parseText('main io{example 1}'), e0100(8, 15));
 });
