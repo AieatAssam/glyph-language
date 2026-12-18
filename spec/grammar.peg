@@ -34,10 +34,12 @@ tdecl      <- "type" " " ident "{" alt ( "|" alt )* "}"
 alt        <- ident ( "(" fty ( "," fty )* ")" )?
 fty        <- "Int" ![A-Za-z0-9_] / "Bool" ![A-Za-z0-9_]
 param      <- ident " "+ ptype
-ptype      <- ident
-rtype      <- ident
+ptype      <- ident / arr_type
+rtype      <- ident / arr_type
+arr_type   <- "[" "Int" "]"
 block      <- "{" " "* ( stmt " "* )* ( ret_stmt " "* )? "}"
-stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt / matchst
+stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / index_assign / assign_stmt / call_stmt / matchst
+index_assign <- ident "[" " "* expr " "* "]" " "* "=" " "* expr
 matchst    <- "match" " "* expr " "* "{" ( arm " "* )+ "}"
 arm        <- ident ( "(" " "* ident ( " "* "," " "* ident )* " "* ")" )? " "* block
 let_stmt   <- "let" " "+ ident " "* "=" " "* expr
@@ -57,7 +59,8 @@ cmp_op     <- "==" / "!=" / "<=" / ">=" / "<" / ">"
 add_expr   <- mul_expr ( " "* ( "+" / "-" ) " "* mul_expr )*
 mul_expr   <- unary ( " "* ( "*" / "/" / "%" ) " "* unary )*
 unary      <- ( "-" / "not" ) " "* unary / primary
-primary    <- int / text / "true" / "false" / call_expr / ident / "(" " "* expr " "* ")"
+primary    <- int / text / "true" / "false" / index_expr / call_expr / ident / "(" " "* expr " "* ")"
+index_expr <- ident "[" " "* expr " "* "]"
 text       <- "\"" text_char* "\""
 text_char  <- "\\\\" / "\\\"" / [^"\\]
 ident      <- !( ( "let" / "var" / "if" / "else" / "while" / "return" / "true" / "false" / "and" / "or" / "not" / "example" / "io" / "print" / "fail" / "type" / "match" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
