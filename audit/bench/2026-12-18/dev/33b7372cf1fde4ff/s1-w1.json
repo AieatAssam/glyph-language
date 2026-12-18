@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 62,
+     "start": 60
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ice(Int)|Report|Bad}\n\nmain io {\n  var total = 0\n  var c = input()\n  while c != 10 {\n    print c\n    c = input()\n  }\n  pr"
+  }
+ ],
+ "key": "33b7372cf1fde4ff",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 59
+}

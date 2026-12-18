@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 25,
+     "start": 23
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "e V{Ok(Int)|Err|Cyc}\n\nmain io {\n  print \"A1 1\"\n  print \"B1 3\"\n  print \"C1 #CYCLE\"\n  print \"D1 #REF\"\n  print \"E1 #ERR\"\n}"
+  }
+ ],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 56
+}
