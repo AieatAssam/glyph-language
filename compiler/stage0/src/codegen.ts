@@ -106,7 +106,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   // is the heap added, after the trap runtime it calls and before any local function (RFC 0115 H1).
   const usesArray = tokens.some((t) => t.kind === Kind.LBRACKET || (t.kind === Kind.IDENT && t.text === ARR));
   const heap = usesArray ? addHeapRuntime(m, rt) : null;
-  const arrays = heap === null ? null : addArrayRuntime(m, heap);
+  const arrays = heap === null ? null : addArrayRuntime(m, heap, rt);
   const p = addPrintRuntime(m, rt);
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
@@ -338,6 +338,9 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
         i = intExpr(inner, i + 2, ctx);
         ctx.code.localSet(b.index);
       }
+    } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LBRACKET) {
+      // `NAME[INT]=INT` writes an element of an array (RFC 0115 A5). It changes the contents, not the name (M2).
+      i = indexWrite(inner, i, ctx);
     } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
       // A call as a statement. A result that is not used is dropped, slot by slot.
       i = call(inner, i, ctx);
@@ -453,6 +456,36 @@ function builtinCall(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: push takes two arguments');
   ctx.code.call(arrays.push);
   return i + 1;
+}
+
+function arrayRuntime(ctx: Ctx): ArrayRuntime {
+  if (ctx.unit.arrays === null) throw new Error('codegen: an array is used, but its runtime was not added');
+  return ctx.unit.arrays;
+}
+
+// `NAME[INT]`, an element read (RFC 0115 A4). The handle goes first on the stack, then the index. Leaves an i64
+// and returns the index after the `]`.
+function indexRead(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const b = lookup(ctx, inner[at].text ?? '');
+  if (b === undefined || b.type !== 'arr') throw new Error('codegen: only an array name can be indexed');
+  ctx.code.localGet(b.index);
+  const end = intExpr(inner, at + 2, ctx);
+  if (inner[end]?.kind !== Kind.RBRACKET) throw new Error('codegen: an index is not closed');
+  ctx.code.call(arrayRuntime(ctx).get);
+  return end + 1;
+}
+
+// `NAME[INT]=INT`, an element write (RFC 0115 A5). The handle, the index and the value go on the stack, then set
+// stores the value. Returns the index after the value.
+function indexWrite(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const b = lookup(ctx, inner[at].text ?? '');
+  if (b === undefined || b.type !== 'arr') throw new Error('codegen: only an array name can be indexed');
+  ctx.code.localGet(b.index);
+  const end = intExpr(inner, at + 2, ctx);
+  if (inner[end]?.kind !== Kind.RBRACKET || inner[end + 1]?.kind !== Kind.ASSIGN) throw new Error('codegen: an element write is NAME[INT]=INT');
+  const after = intExpr(inner, end + 2, ctx);
+  ctx.code.call(arrayRuntime(ctx).set);
+  return after;
 }
 
 // True when the value that starts at at is an array (RFC 0115 T1): arr(), a call of a declaration that returns
@@ -794,6 +827,7 @@ function primary(inner: readonly Token[], at: number, ctx: Ctx): number {
     if (fn !== undefined && fn.result !== 'i64') throw new Error('codegen: a declaration that does not return an Int is not an Int value');
     return call(inner, at, ctx);
   }
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LBRACKET) return indexRead(inner, at, ctx);
   if (t?.kind === Kind.IDENT) {
     const b = lookup(ctx, t.text ?? '');
     if (b === undefined) throw new Error('codegen: `put IDENT` needs a let of that name, which is not generated yet');

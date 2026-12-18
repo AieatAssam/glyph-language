@@ -9,6 +9,8 @@
 // program that grows many arrays traps memory. Upgrade path: RFC 0115 open question 2 and a free list later.
 import { Op, type ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
 import type { HeapRuntime } from './rt-heap.ts';
+import type { TrapRuntime } from './rt-trap.ts';
+import { TRAP_KINDS } from './types.ts';
 
 const CELL_BYTES = 24;
 const WORD = 8;
@@ -19,9 +21,13 @@ export interface ArrayRuntime {
   make: number;
   // Function index of push(h: i32, x: i64). It appends x to the array at h.
   push: number;
+  // Function index of get(h: i32, i: i64): i64. It reads element i of the array at h (RFC 0115 A4).
+  get: number;
+  // Function index of set(h: i32, i: i64, x: i64). It writes element i of the array at h (RFC 0115 A5).
+  set: number;
 }
 
-export function addArrayRuntime(m: ModuleBuilder, heap: HeapRuntime): ArrayRuntime {
+export function addArrayRuntime(m: ModuleBuilder, heap: HeapRuntime, rt: TrapRuntime): ArrayRuntime {
   const make = m.addFunc([], ['i32'], new Op()
     .i32Const(CELL_BYTES).call(heap.alloc).localTee(0)
     .i64Const(0).i64Store(0)
@@ -65,5 +71,26 @@ export function addArrayRuntime(m: ModuleBuilder, heap: HeapRuntime): ArrayRunti
     .i64Store(0),
     ['i64', 'i32', 'i32', 'i32']);
 
-  return { make, push };
+  // check(h, i) traps index when i is below 0 or not below the length. Both compares are signed i64.
+  const check = m.addFunc(['i32', 'i64'], [], new Op()
+    .localGet(1).i64Const(0).i64LtS()
+    .localGet(1).localGet(0).i64Load(0).i64GeS()
+    .i32Or().if_()
+    .i32Const(TRAP_KINDS.indexOf('index')).call(rt.trap)
+    .end());
+
+  // The element address is data + 8 * i. The index fits an i32, because the length does.
+  const get = m.addFunc(['i32', 'i64'], ['i64'], new Op()
+    .localGet(0).localGet(1).call(check)
+    .localGet(0).i64Load(WORD).i32WrapI64()
+    .localGet(1).i32WrapI64().i32Const(WORD).i32Mul().i32Add()
+    .i64Load(0));
+
+  const set = m.addFunc(['i32', 'i64', 'i64'], [], new Op()
+    .localGet(0).localGet(1).call(check)
+    .localGet(0).i64Load(WORD).i32WrapI64()
+    .localGet(1).i32WrapI64().i32Const(WORD).i32Mul().i32Add()
+    .localGet(2).i64Store(0));
+
+  return { make, push, get, set };
 }
