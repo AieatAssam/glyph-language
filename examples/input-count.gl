@@ -1,1 +1,1 @@
-main io{var n=input()var s=0 var i=0 wh i<n{s=s+input()i=i+1}put s}
+main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}

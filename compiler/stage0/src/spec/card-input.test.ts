@@ -22,10 +22,12 @@ test('the line after the Int: line is the input() line (RFC 0118 Design 1)', () 
   );
 });
 
+// RFC 0118 Design 2 writes this line with `ex`. RFC 0113 W4 (accepted) made the spelling `example`,
+// and `ex` is now an identifier (lexical card), so the card keeps `example`. Only the io clause changes.
 test('the Ex: line names only a Bool expression and io calls (RFC 0118 Design 2)', () => {
   const i = lineStarting('Ex:');
   assert.notEqual(i, -1, 'kernel card has an Ex: line');
-  assert.equal(kernel[i], 'Ex: ex e after a decl; e is Bool; calls no io function.');
+  assert.equal(kernel[i], 'Ex: example e after a decl; e is Bool; calls no io function.');
 });
 
 test('the trap rule line has no input clause (RFC 0118 Design 3)', () => {
