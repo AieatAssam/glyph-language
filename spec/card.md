@@ -11,10 +11,11 @@ Stmts, no separator: let x=e | var x=e | x=e (var only) | f(a) | put e | if e{}e
 Decl: name [(p T,...)] [R] [io] {block} [ex e]. Params: name T. No parameters: no parentheses.
 Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
-Any function may trap, and input() may trap input. No mark says so.
+input(): Int io. Reads one integer per call: skips space, tab, CR, LF, then optional -, then digits. Never reads text. End of input, a non-integer or a value outside Int: trap input. No value marks end; read a count first.
+Any function may trap. No mark says so.
 put e: Int in decimal, or text bytes; then LF.
 Entry: main [io]. No parameters, no result.
-Ex: ex e after a decl; e is Bool; calls no io function or input.
+Ex: ex e after a decl; e is Bool; calls no io function.
 Trap: stderr "trap: K" and LF, exit 1. K: overflow, divide-by-zero, stack-exhausted, step-exhausted, input.
 
 # Card: diagnostics
