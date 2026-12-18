@@ -25,8 +25,8 @@
 // A bare tag is a value of its declared type (V2). The return analysis (F3, E0201) is in returns.ts,
 // and the effect rules (F2, E0400) are in effects.ts.
 import type { Diagnostic } from '../diagnostic.ts';
-import type { Expr, Stmt } from '../parser/ast.ts';
-import type { Ident, Program } from '../parser/index.ts';
+import type { Expr, Stmt, TypeNode } from '../parser/ast.ts';
+import type { Program } from '../parser/index.ts';
 import { paramType, Scope } from './bindings.ts';
 import { callType, type Sigs, signatures, tagCallType } from './calls.ts';
 import { declared, type Declared } from './declared.ts';
@@ -80,8 +80,9 @@ export function checkTypes(tree: Program): Diagnostic[] {
 }
 
 // D4: a type name is Int, Bool or a declared type name. Any other name is E0301 at it.
-function checkTypeName(t: Ident, decls: Declared, out: Diagnostic[]): void {
-  if (t.text === 'Int' || t.text === 'Bool' || decls.names.has(t.text)) return;
+// The array type [Int] is a type too (RFC 0115 T1).
+function checkTypeName(t: TypeNode, decls: Declared, out: Diagnostic[]): void {
+  if (t.text === 'Int' || t.text === 'Bool' || t.text === '[Int]' || decls.names.has(t.text)) return;
   out.push(record('E0301', t.start, t.end));
 }
 

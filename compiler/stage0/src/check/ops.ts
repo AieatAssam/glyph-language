@@ -15,7 +15,8 @@ import { checkError } from './record.ts';
 // name or call not yet typed. A declared type is `type:N` for its name N; a colon is not in any name,
 // so it never equals Int or Bool.
 export type DeclTy = `type:${string}`;
-export type Ty = 'Int' | 'Bool' | '?' | DeclTy;
+// `[Int]` is the growable array of Int (RFC 0115 T1).
+export type Ty = 'Int' | 'Bool' | '[Int]' | '?' | DeclTy;
 
 // The type of the declared type named name.
 export function declTy(name: string): DeclTy {
