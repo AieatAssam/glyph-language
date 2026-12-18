@@ -31,6 +31,8 @@ import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
 import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from './kernel/rt-input.ts';
+import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
+import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type TypeDeclLike } from './codegen-records.ts';
 
@@ -39,6 +41,10 @@ import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type T
 const DATA_START = PRINT_RESERVED_END;
 // The name of the built-in that reads standard input (RFC 0114 I1).
 const INPUT = 'input';
+// The array built-ins (RFC 0115 A1 to A3). Each is a call of a name the checker reserves (A6).
+const ARR = 'arr';
+const LEN = 'len';
+const PUSH = 'push';
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
@@ -56,7 +62,8 @@ const I32_WRAP_I64 = 0xa7;
 interface Segment { offset: number; bytes: Uint8Array }
 // A value's type in codegen: a scalar's wasm type (Int is i64, Bool is i32), or a declared type (RFC 0116
 // Decision 2), whose value is its flattened slots.
-type VT = 'i32' | 'i64' | RecType;
+// `arr` is an array of Int (RFC 0115 T1): a handle, which is one i32 slot.
+type VT = 'i32' | 'i64' | 'arr' | RecType;
 // The type of a result: a VT, or null for no result.
 type Result = VT | null;
 // A declaration's function: its index, the type of each parameter, and its result.
@@ -65,7 +72,9 @@ interface Fn { index: number; params: VT[]; result: Result }
 // checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
 // readInt is the function index of read_int, or null when the program does not call input (RFC 0114).
 // types and tags are the declared types and their tags (RFC 0116).
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo> }
+// arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
+// literals may not reach: the heap base when the program has a heap, else the end of the memory page.
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -93,6 +102,11 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const usesInput = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === INPUT && tokens[i + 1]?.kind === Kind.LPAREN);
   const input = usesInput ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
+  // A program uses an array when a token `[` (in a type or an index) or `arr` appears (RFC 0115 A1). Only then
+  // is the heap added, after the trap runtime it calls and before any local function (RFC 0115 H1).
+  const usesArray = tokens.some((t) => t.kind === Kind.LBRACKET || (t.kind === Kind.IDENT && t.text === ARR));
+  const heap = usesArray ? addHeapRuntime(m, rt) : null;
+  const arrays = heap === null ? null : addArrayRuntime(m, heap);
   const p = addPrintRuntime(m, rt);
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
@@ -100,8 +114,9 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const counters = addCounters(m, rt);
   const rec = recTypes(typeDecls);
   const unit: Unit = {
-    fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START, p, ar, trap: rt.trap,
-    enter: counters.enter, leave: counters.leave, readInt, types: rec.types, tags: rec.tags,
+    fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START,
+    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
+    enter: counters.enter, leave: counters.leave, readInt, types: rec.types, tags: rec.tags, arrays,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -193,6 +208,7 @@ function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: 
 function paramType(text: string | undefined, unit: Unit): VT {
   if (text === 'Int') return 'i64';
   if (text === 'Bool') return 'i32';
+  if (text === '[Int]') return 'arr';
   const rt = text === undefined ? undefined : unit.types.get(text);
   if (rt !== undefined) return rt;
   throw new Error('codegen: only Int, Bool and declared parameter types are generated yet');
@@ -206,6 +222,7 @@ function resultOf(decl: Decl, unit: Unit): Result {
 
 // The wasm types of one value: one per slot (RFC 0116 Decision 2). A scalar is one slot.
 function slotsOfVT(t: VT): Slot[] {
+  if (t === 'arr') return ['i32'];
   return typeof t === 'string' ? [t] : t.slots;
 }
 
@@ -292,7 +309,12 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       // The value is emitted before the name is bound, so it cannot see the new binding. A declared value
       // binds one local per slot; its slots are stored from the last down, as they were pushed in order.
       const rt = recAt(inner, i + 3, ctx);
-      if (rt !== null) {
+      if (arrAt(inner, i + 3, ctx)) {
+        // An array value is a handle: the binding holds the same cell as the value (RFC 0115 M1).
+        const end = arrExpr(inner, i + 3, ctx);
+        ctx.code.localSet(bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, 'arr'));
+        i = end;
+      } else if (rt !== null) {
         const end = recExpr(inner, i + 3, ctx, rt);
         const first = bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, rt);
         for (let j = rt.slots.length - 1; j >= 0; j--) ctx.code.localSet(first + j);
@@ -306,7 +328,10 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       // `IDENT = EXPR` assigns a var. The value is emitted first, then stored in the var's local(s).
       const b = lookup(ctx, t.text ?? '');
       if (b === undefined || !b.isVar) throw new Error('codegen: only a var can be assigned');
-      if (isRec(b.type)) {
+      if (b.type === 'arr') {
+        i = arrExpr(inner, i + 2, ctx);
+        ctx.code.localSet(b.index);
+      } else if (isRec(b.type)) {
         i = recExpr(inner, i + 2, ctx, b.type);
         for (let j = b.type.slots.length - 1; j >= 0; j--) ctx.code.localSet(b.index + j);
       } else {
@@ -316,7 +341,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
     } else if (t.kind === Kind.IDENT && inner[i + 1]?.kind === Kind.LPAREN) {
       // A call as a statement. A result that is not used is dropped, slot by slot.
       i = call(inner, i, ctx);
-      const result = t.text === INPUT ? 'i64' : ctx.unit.fns.get(t.text ?? '')?.result;
+      const result = builtinResult(t.text ?? '') ?? ctx.unit.fns.get(t.text ?? '')?.result;
       if (result) for (let j = slotsOfVT(result).length; j > 0; j--) ctx.code.drop();
     } else if (t.kind === Kind.KW_RETURN) {
       // ret returns from the declaration, from any block that holds it (the parser made it the last item
@@ -336,7 +361,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       // The text's bytes are placed in memory, and print_text writes them with a LF after.
       const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
       const unit = ctx.unit;
-      if (unit.dataEnd + bytes.length > MEMORY_END) throw new Error('codegen: text literals do not fit in memory');
+      if (unit.dataEnd + bytes.length > unit.dataLimit) throw new Error('codegen: text literals do not fit in memory');
       unit.data.push({ offset: unit.dataEnd, bytes });
       ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
       unit.dataEnd += bytes.length;
@@ -376,6 +401,7 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.call(ctx.unit.readInt);
     return at + 3;
   }
+  if (name === ARR || name === LEN || name === PUSH) return builtinCall(inner, at, ctx);
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
   let i = at + 2;
@@ -394,6 +420,61 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (argc !== fn.params.length) throw new Error(`codegen: ${name} takes ${fn.params.length} arguments, not ${argc}`);
   ctx.code.call(fn.index);
   return i + 1;
+}
+
+// The result of a built-in call: Int for input and len, the array for arr, null for push (a statement). undefined
+// when the name is not a built-in.
+function builtinResult(name: string): Result | undefined {
+  if (name === INPUT || name === LEN) return 'i64';
+  if (name === ARR) return 'arr';
+  if (name === PUSH) return null;
+  return undefined;
+}
+
+// arr(), len(a) and push(a, x) (RFC 0115 A1 to A3). The checker has checked the arguments (A7), so this reads
+// only their shape. The handle goes first on the stack, then x for push. len reads word 0 of the cell.
+function builtinCall(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const arrays = ctx.unit.arrays;
+  if (arrays === null) throw new Error('codegen: an array is used, but its runtime was not added');
+  const name = inner[at].text ?? '';
+  if (name === ARR) {
+    if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) throw new Error('codegen: arr takes no arguments');
+    ctx.code.call(arrays.make);
+    return at + 3;
+  }
+  let i = arrExpr(inner, at + 2, ctx);
+  if (name === LEN) {
+    if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: len takes one argument');
+    ctx.code.i64Load(0);
+    return i + 1;
+  }
+  if (inner[i]?.kind !== Kind.COMMA) throw new Error('codegen: push takes two arguments');
+  i = intExpr(inner, i + 1, ctx);
+  if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: push takes two arguments');
+  ctx.code.call(arrays.push);
+  return i + 1;
+}
+
+// True when the value that starts at at is an array (RFC 0115 T1): arr(), a call of a declaration that returns
+// [Int], or a name bound to an array that is not indexed. It emits nothing.
+function arrAt(inner: readonly Token[], at: number, ctx: Ctx): boolean {
+  const t = inner[at];
+  if (t?.kind !== Kind.IDENT) return false;
+  const name = t.text ?? '';
+  if (inner[at + 1]?.kind === Kind.LPAREN) return name === ARR || ctx.unit.fns.get(name)?.result === 'arr';
+  if (inner[at + 1]?.kind === Kind.LBRACKET) return false;
+  return lookup(ctx, name)?.type === 'arr';
+}
+
+// An array value at at: arr(), a call returning an array, or a name bound to one (RFC 0115 M1: the handle is
+// copied, not the cell). Returns the index after it.
+function arrExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
+  if (!arrAt(inner, at, ctx)) throw new Error('codegen: an array value is a name or a call that returns one');
+  if (inner[at + 1]?.kind === Kind.LPAREN) return call(inner, at, ctx);
+  const b = lookup(ctx, inner[at].text ?? '');
+  if (b === undefined) throw new Error('codegen: an array name is not bound');
+  ctx.code.localGet(b.index);
+  return at + 1;
 }
 
 // `wh BOOL BLOCK`: a block around a loop that leaves when the condition is false (RFC 0109 E3, E4).
@@ -539,6 +620,7 @@ function isRec(t: VT): t is RecType {
 function exprAs(inner: readonly Token[], at: number, ctx: Ctx, ty: VT): number {
   if (ty === 'i32') return boolExpr(inner, at, ctx);
   if (ty === 'i64') return intExpr(inner, at, ctx);
+  if (ty === 'arr') return arrExpr(inner, at, ctx);
   return recExpr(inner, at, ctx, ty);
 }
 
