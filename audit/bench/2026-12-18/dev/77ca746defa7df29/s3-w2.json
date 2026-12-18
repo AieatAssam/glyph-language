@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 29,
+     "start": 28
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{Push(Int)|Pop|Peek}\nread_cmd R Cmd io {\nreturn Pop\n}\nmain io {\nvar s1=0\nvar s2=0\nvar s3=0\nvar n=0\nvar go=true\nwhile go{"
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 146
+}

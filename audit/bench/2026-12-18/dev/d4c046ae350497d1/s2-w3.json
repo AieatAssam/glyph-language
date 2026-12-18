@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 152,
+     "start": 151
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var n=input() var L=1 var t=n/10 while t>0{L=L+1 t=t/10}var P=1 var q=0 while q<L{P=P*10 q=q+1}var T=sg(n,L)var v"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 146
+}

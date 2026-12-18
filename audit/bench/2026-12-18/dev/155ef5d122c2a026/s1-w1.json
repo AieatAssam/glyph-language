@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 19,
+     "start": 17
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "type Dir{N|E|S|W}\n\nmain io {\n  var x=0\n  var y=0\n  var d=N\n  var bumps=0\n  print x\n  print y\n  print bumps\n}"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 50
+}

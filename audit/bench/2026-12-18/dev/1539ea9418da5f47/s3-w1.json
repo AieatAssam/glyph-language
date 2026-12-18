@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 136,
+     "start": 135
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "not d{var ch=input() if ch==10 or ch==32{if n==1{c1=c1+1}if n==2{c2=c2+1}if n==3{c3=c3+1}if n==4{c4=c4+1}if n==5{c5=c5+1"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 315
+}
