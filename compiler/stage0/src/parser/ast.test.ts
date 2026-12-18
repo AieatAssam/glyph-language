@@ -1,15 +1,15 @@
-// Tests for the AST node types (RFC 0109 Design; RFC 0104 grammar). The sample is the RFC 0109
-// Summary program, 73 bytes, and its spans are counted by hand from byte 0. The slices of the
-// source check each span against the text it should cover.
+// Tests for the AST node types (RFC 0109 Design; RFC 0104 grammar; RFC 0113 W2). The sample is the RFC 0109
+// Summary program in the RFC 0113 spelling, 86 bytes, and its spans are counted by hand from byte 0. The slices
+// of the source check each span against the text it should cover.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { NODE_KINDS, type Decl, type Stmt } from './ast.ts';
 
-const SRC = 'sq(n Int)Int{ret n*n}ex sq(3)==9 main io{var i=1 wh i<=3{put sq(i)i=i+1}}';
+const SRC = 'sq(n Int)Int{return n*n}example sq(3)==9 main io{var i=1 while i<=3{print sq(i)i=i+1}}';
 
 const sq: Decl = {
-  kind: 'decl', start: 0, end: 21,
+  kind: 'decl', start: 0, end: 24,
   name: { kind: 'ident', text: 'sq', start: 0, end: 2 },
   params: [{
     kind: 'param', start: 3, end: 8,
@@ -19,55 +19,55 @@ const sq: Decl = {
   result: { kind: 'ident', text: 'Int', start: 9, end: 12 },
   io: null,
   body: {
-    kind: 'block', start: 12, end: 21,
+    kind: 'block', start: 12, end: 24,
     stmts: [{
-      kind: 'ret', start: 13, end: 20,
+      kind: 'return', start: 13, end: 23,
       value: {
-        kind: 'binary', op: '*', start: 17, end: 20,
-        left: { kind: 'name', text: 'n', start: 17, end: 18 },
-        right: { kind: 'name', text: 'n', start: 19, end: 20 },
+        kind: 'binary', op: '*', start: 20, end: 23,
+        left: { kind: 'name', text: 'n', start: 20, end: 21 },
+        right: { kind: 'name', text: 'n', start: 22, end: 23 },
       },
     }],
   },
   examples: [{
-    kind: 'example', start: 21, end: 32,
+    kind: 'example', start: 24, end: 40,
     expr: {
-      kind: 'binary', op: '==', start: 24, end: 32,
+      kind: 'binary', op: '==', start: 32, end: 40,
       left: {
-        kind: 'call', start: 24, end: 29,
-        callee: { kind: 'ident', text: 'sq', start: 24, end: 26 },
-        args: [{ kind: 'int', text: '3', start: 27, end: 28 }],
+        kind: 'call', start: 32, end: 37,
+        callee: { kind: 'ident', text: 'sq', start: 32, end: 34 },
+        args: [{ kind: 'int', text: '3', start: 35, end: 36 }],
       },
-      right: { kind: 'int', text: '9', start: 31, end: 32 },
+      right: { kind: 'int', text: '9', start: 39, end: 40 },
     },
   }],
 };
 
 const mainWh: Stmt = {
-  kind: 'wh', start: 49, end: 72,
+  kind: 'while', start: 57, end: 85,
   cond: {
-    kind: 'binary', op: '<=', start: 52, end: 56,
-    left: { kind: 'name', text: 'i', start: 52, end: 53 },
-    right: { kind: 'int', text: '3', start: 55, end: 56 },
+    kind: 'binary', op: '<=', start: 63, end: 67,
+    left: { kind: 'name', text: 'i', start: 63, end: 64 },
+    right: { kind: 'int', text: '3', start: 66, end: 67 },
   },
   body: {
-    kind: 'block', start: 56, end: 72,
+    kind: 'block', start: 67, end: 85,
     stmts: [
       {
-        kind: 'put', start: 57, end: 66,
+        kind: 'print', start: 68, end: 79,
         value: {
-          kind: 'call', start: 61, end: 66,
-          callee: { kind: 'ident', text: 'sq', start: 61, end: 63 },
-          args: [{ kind: 'name', text: 'i', start: 64, end: 65 }],
+          kind: 'call', start: 74, end: 79,
+          callee: { kind: 'ident', text: 'sq', start: 74, end: 76 },
+          args: [{ kind: 'name', text: 'i', start: 77, end: 78 }],
         },
       },
       {
-        kind: 'assign', start: 66, end: 71,
-        target: { kind: 'ident', text: 'i', start: 66, end: 67 },
+        kind: 'assign', start: 79, end: 84,
+        target: { kind: 'ident', text: 'i', start: 79, end: 80 },
         value: {
-          kind: 'binary', op: '+', start: 68, end: 71,
-          left: { kind: 'name', text: 'i', start: 68, end: 69 },
-          right: { kind: 'int', text: '1', start: 70, end: 71 },
+          kind: 'binary', op: '+', start: 81, end: 84,
+          left: { kind: 'name', text: 'i', start: 81, end: 82 },
+          right: { kind: 'int', text: '1', start: 83, end: 84 },
         },
       },
     ],
@@ -75,18 +75,18 @@ const mainWh: Stmt = {
 };
 
 const main: Decl = {
-  kind: 'decl', start: 33, end: 73,
-  name: { kind: 'ident', text: 'main', start: 33, end: 37 },
+  kind: 'decl', start: 41, end: 86,
+  name: { kind: 'ident', text: 'main', start: 41, end: 45 },
   params: null,
   result: null,
-  io: { start: 38, end: 40 },
+  io: { start: 46, end: 48 },
   body: {
-    kind: 'block', start: 40, end: 73,
+    kind: 'block', start: 48, end: 86,
     stmts: [
       {
-        kind: 'var', start: 41, end: 48,
-        name: { kind: 'ident', text: 'i', start: 45, end: 46 },
-        value: { kind: 'int', text: '1', start: 47, end: 48 },
+        kind: 'var', start: 49, end: 56,
+        name: { kind: 'ident', text: 'i', start: 53, end: 54 },
+        value: { kind: 'int', text: '1', start: 55, end: 56 },
       },
       mainWh,
     ],
@@ -108,12 +108,12 @@ function nodesOf(value: unknown, out: { kind: string; start: number; end: number
   return out;
 }
 
-test('the sample is 73 bytes, and the declarations have the spans RFC 0109 gives them', () => {
-  assert.equal(Buffer.byteLength(SRC, 'utf8'), 73);
-  assert.deepEqual([sq.start, sq.end], [0, 21]);
-  assert.deepEqual([main.start, main.end], [33, 73]);
-  assert.deepEqual([sq.body.start, sq.body.end], [12, 21]);
-  assert.deepEqual([main.body.start, main.body.end], [40, 73]);
+test('the sample is 86 bytes, and the declarations have the spans RFC 0109 gives them', () => {
+  assert.equal(Buffer.byteLength(SRC, 'utf8'), 86);
+  assert.deepEqual([sq.start, sq.end], [0, 24]);
+  assert.deepEqual([main.start, main.end], [41, 86]);
+  assert.deepEqual([sq.body.start, sq.body.end], [12, 24]);
+  assert.deepEqual([main.body.start, main.body.end], [48, 86]);
 });
 
 test('each name and type span covers exactly its text in the sample', () => {
@@ -126,11 +126,11 @@ test('each name and type span covers exactly its text in the sample', () => {
 });
 
 test('the statements and expressions of the sample have the spans counted by hand', () => {
-  assert.equal(SRC.slice(sq.examples[0].start, sq.examples[0].end), 'ex sq(3)==9');
-  assert.equal(SRC.slice(mainWh.start, mainWh.end), 'wh i<=3{put sq(i)i=i+1}');
+  assert.equal(SRC.slice(sq.examples[0].start, sq.examples[0].end), 'example sq(3)==9');
+  assert.equal(SRC.slice(mainWh.start, mainWh.end), 'while i<=3{print sq(i)i=i+1}');
   assert.equal(SRC.slice(mainWh.cond.start, mainWh.cond.end), 'i<=3');
-  assert.equal(SRC.slice(mainWh.body.start, mainWh.body.end), '{put sq(i)i=i+1}');
-  assert.equal(SRC.slice(mainWh.body.stmts[0].start, mainWh.body.stmts[0].end), 'put sq(i)');
+  assert.equal(SRC.slice(mainWh.body.start, mainWh.body.end), '{print sq(i)i=i+1}');
+  assert.equal(SRC.slice(mainWh.body.stmts[0].start, mainWh.body.stmts[0].end), 'print sq(i)');
   assert.equal(SRC.slice(mainWh.body.stmts[1].start, mainWh.body.stmts[1].end), 'i=i+1');
 });
 
@@ -148,7 +148,7 @@ test('NODE_KINDS lists each kind once, and the list has the twenty-five kinds of
   assert.equal(NODE_KINDS.length, 25);
   assert.equal(new Set(NODE_KINDS).size, NODE_KINDS.length);
   for (const kind of ['decl', 'tdecl', 'alt', 'param', 'ident', 'example', 'block', 'let', 'var', 'assign',
-    'call-stmt', 'put', 'if', 'wh', 'ret', 'int', 'bool', 'text', 'name', 'call', 'unary', 'binary']) {
+    'call-stmt', 'print', 'if', 'while', 'return', 'int', 'bool', 'text', 'name', 'call', 'unary', 'binary']) {
     assert.ok((NODE_KINDS as readonly string[]).includes(kind), kind);
   }
 });

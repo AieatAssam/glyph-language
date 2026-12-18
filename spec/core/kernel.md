@@ -5,7 +5,7 @@ Normative. Covers the kernel forms of RFC 0109 that the core spec states: declar
 ## Declarations
 
 ```
-decl = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "ex" expr }
+decl = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "example" expr }
 ```
 
 The declaration has no `fail` mark. `fail` is a keyword (`lexical.md`), so a `fail` where a mark or a block is expected is E0100 at it.
@@ -26,4 +26,4 @@ TR1. A trap writes one line to standard error, `trap: <kind>`, then LF, and exit
 
 TR2. `main` is at call depth 1. A call that would make the depth 10001 traps `stack-exhausted`. The depth is checked at each function entry.
 
-TR3. Each call frame has its own counter, starting at 0. Each evaluation of a `wh` condition in that frame adds 1. An evaluation that would make the count exceed 10000000 traps `step-exhausted`.
+TR3. Each call frame has its own counter, starting at 0. Each evaluation of a `while` condition in that frame adds 1. An evaluation that would make the count exceed 10000000 traps `step-exhausted`.

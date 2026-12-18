@@ -3,7 +3,7 @@ id: kernel/put-text-lf-between
 rfc: 0109
 kind: run
 --- source
-main io{put"a"put"b"}
+main io{print"a"print"b"}
 --- expect-stdout
 a
 b

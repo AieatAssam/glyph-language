@@ -3,6 +3,6 @@ id: parse/v6-gram-ret-mid
 rfc: 0104
 kind: compile-error
 --- source
-main io{ret put 1}
+main io{return print 1}
 --- expect-errors
-{"code":"E0100","span":{"start":12,"end":15}}
+{"code":"E0100","span":{"start":15,"end":20}}

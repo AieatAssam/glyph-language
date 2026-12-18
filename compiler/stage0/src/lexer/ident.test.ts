@@ -29,9 +29,12 @@ test('the type names Int, Bool and Text are identifiers, not keywords', () => {
   assert.deepEqual(at('Text'), ident('Text'));
 });
 
-test('print and main are identifiers', () => {
-  assert.deepEqual(at('print'), ident('print'));
+test('main, put, wh, ret and ex are identifiers (RFC 0113 W1: the four short words are names)', () => {
   assert.deepEqual(at('main'), ident('main'));
+  assert.deepEqual(at('put'), ident('put'));
+  assert.deepEqual(at('wh'), ident('wh'));
+  assert.deepEqual(at('ret'), ident('ret'));
+  assert.deepEqual(at('ex'), ident('ex'));
 });
 
 test('Fn and IO are identifiers, because keywords are lowercase only', () => {
@@ -45,9 +48,9 @@ test('io is the io keyword and has no text', () => {
 
 test('every one of the seventeen keywords lexes as its own kind', () => {
   const kinds = [
-    Kind.KW_LET, Kind.KW_VAR, Kind.KW_IF, Kind.KW_ELSE, Kind.KW_WH, Kind.KW_RET,
-    Kind.KW_TRUE, Kind.KW_FALSE, Kind.KW_AND, Kind.KW_OR, Kind.KW_NOT, Kind.KW_EX, Kind.KW_IO,
-    Kind.KW_PUT, Kind.KW_FAIL, Kind.KW_TYPE, Kind.KW_MATCH,
+    Kind.KW_LET, Kind.KW_VAR, Kind.KW_IF, Kind.KW_ELSE, Kind.KW_WHILE, Kind.KW_RETURN,
+    Kind.KW_TRUE, Kind.KW_FALSE, Kind.KW_AND, Kind.KW_OR, Kind.KW_NOT, Kind.KW_EXAMPLE, Kind.KW_IO,
+    Kind.KW_PRINT, Kind.KW_FAIL, Kind.KW_TYPE, Kind.KW_MATCH,
   ];
   assert.equal(KEYWORDS.length, 17);
   KEYWORDS.forEach((word, i) => {
@@ -71,11 +74,12 @@ test('lex/kw-fail: fail is a keyword, and failure is an identifier', () => {
   assert.deepEqual(at('failure'), ident('failure'));
 });
 
-test('fn, while, return and example are identifiers now (RFC 0104 rule 7)', () => {
+test('fn is an identifier, and while, return, example and print are keywords now (RFC 0113 W1)', () => {
   assert.deepEqual(at('fn'), ident('fn'));
-  assert.deepEqual(at('while'), ident('while'));
-  assert.deepEqual(at('return'), ident('return'));
-  assert.deepEqual(at('example'), ident('example'));
+  assert.deepEqual(at('while'), { token: { kind: Kind.KW_WHILE, start: 0, end: 5 } });
+  assert.deepEqual(at('return'), { token: { kind: Kind.KW_RETURN, start: 0, end: 6 } });
+  assert.deepEqual(at('example'), { token: { kind: Kind.KW_EXAMPLE, start: 0, end: 7 } });
+  assert.deepEqual(at('print'), { token: { kind: Kind.KW_PRINT, start: 0, end: 5 } });
 });
 
 test('an identifier is an ASCII letter or _, then ASCII letters, digits or _ (RFC 0104 rule 6)', () => {

@@ -3,7 +3,7 @@ id: kernel/example-ok
 rfc: 0109
 kind: run
 --- source
-double(x Int)Int{ret x*2}ex double(3)==6 ex not false main io{put double(4)}
+double(x Int)Int{return x*2}example double(3)==6 example not false main io{print double(4)}
 --- expect-stdout
 8
 --- expect-exit
