@@ -1,0 +1,8 @@
+--- meta
+id: records/err-foreign-tag
+rfc: 0116
+kind: compile-error
+--- source
+type T{A}type U{B}main io{match A{A{}B{}}}
+--- expect-errors
+{"code":"E0206","span":{"start":37,"end":38}}

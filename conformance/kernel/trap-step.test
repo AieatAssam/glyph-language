@@ -3,7 +3,7 @@ id: kernel/trap-step
 rfc: 0109
 kind: trap
 --- source
-main io{put 1 wh true{}}
+main io{print 1 while true{}}
 --- expect-stdout
 1
 --- expect-exit

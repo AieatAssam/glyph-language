@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar n=input()\nvar best=input()\nvar i=1\nwh i<n{\nvar x=input()\nif x>best{best=x}else{}\ni=i+1\n}\nput be"
+  }
+ ],
+ "key": "dd81071d0197c20f",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 43
+}

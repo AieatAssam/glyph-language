@@ -32,7 +32,7 @@ export interface Decl extends Span {
   examples: Example[];
 }
 
-// From the `ex` keyword to the end of its expression.
+// From the `example` keyword to the end of its expression (RFC 0113 W2).
 export interface Example extends Span {
   kind: 'example';
   expr: Expr;
@@ -68,7 +68,7 @@ export interface CallStmt extends Span {
 }
 
 export interface PutStmt extends Span {
-  kind: 'put';
+  kind: 'print';
   value: Expr;
 }
 
@@ -81,18 +81,34 @@ export interface IfStmt extends Span {
 }
 
 export interface WhStmt extends Span {
-  kind: 'wh';
+  kind: 'while';
   cond: Expr;
   body: Block;
 }
 
-// value is null for a bare `ret` (C2).
+// value is null for a bare `return` (C2).
 export interface RetStmt extends Span {
-  kind: 'ret';
+  kind: 'return';
   value: Expr | null;
 }
 
-export type Stmt = LetStmt | VarStmt | AssignStmt | CallStmt | PutStmt | IfStmt | WhStmt | RetStmt;
+// `match e{arm ...}` (RFC 0116 M1). close is the span of the closing brace, which E0205 is reported at (M3).
+export interface MatchStmt extends Span {
+  kind: 'match';
+  scrutinee: Expr;
+  arms: Arm[];
+  close: Span;
+}
+
+// One arm (RFC 0116 M2, M4): a tag, its binder names (none for a bare tag), and the block it runs.
+export interface Arm extends Span {
+  kind: 'arm';
+  tag: Ident;
+  binders: Ident[];
+  body: Block;
+}
+
+export type Stmt = LetStmt | VarStmt | AssignStmt | CallStmt | PutStmt | IfStmt | WhStmt | RetStmt | MatchStmt;
 
 export interface IntLit extends Span {
   kind: 'int';
@@ -144,14 +160,28 @@ export interface GroupExpr extends Span {
 
 export type Expr = IntLit | BoolLit | TextLit | NameExpr | CallExpr | UnaryExpr | BinaryExpr | GroupExpr;
 
-export type Node = Decl | Param | Ident | Example | Block | Stmt | Expr;
+// A declared type (RFC 0116 D1): `type NAME{alt|alt}`. Its span runs from `type` to the closing brace.
+export interface TypeDecl extends Span {
+  kind: 'tdecl';
+  name: Ident;
+  alts: Alt[];
+}
+
+// One alternative: a tag and its field types, each `Int` or `Bool`. A bare tag has no fields (D1).
+export interface Alt extends Span {
+  kind: 'alt';
+  tag: Ident;
+  fields: Ident[];
+}
+
+export type Node = Decl | TypeDecl | Alt | Arm | Param | Ident | Example | Block | Stmt | Expr;
 
 export type NodeKind = Node['kind'];
 
-// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty-one.
+// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty-five.
 export const NODE_KINDS = [
-  'decl', 'param', 'ident', 'example', 'block',
-  'let', 'var', 'assign', 'call-stmt', 'put', 'if', 'wh', 'ret',
+  'decl', 'tdecl', 'alt', 'param', 'ident', 'example', 'block',
+  'let', 'var', 'assign', 'call-stmt', 'print', 'if', 'while', 'return', 'match', 'arm',
   'int', 'bool', 'text', 'name', 'call', 'unary', 'binary', 'group',
 ] as const;
 

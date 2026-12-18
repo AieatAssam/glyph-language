@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var a=input() var b=input() var c=0 if a+b==10{c=1}else{c=0} put c}"
+  }
+ ],
+ "key": "20d902b7f14c420d",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 33
+}

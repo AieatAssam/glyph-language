@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 145,
+     "start": 144
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var n=input() var k=1 var t=n/10 wh t>0{k=k+1 t=t/10}var target=sig(n,k) var m=0 var lim=1 var j=0 wh j<k{lim=lim"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 149
+}

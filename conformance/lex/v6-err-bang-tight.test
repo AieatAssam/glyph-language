@@ -3,6 +3,6 @@ id: lex/v6-err-bang-tight
 rfc: 0104
 kind: compile-error
 --- source
-main io{put!1}
+main io{print!1}
 --- expect-errors
-{"code":"E0001","span":{"start":11,"end":12}}
+{"code":"E0001","span":{"start":13,"end":14}}

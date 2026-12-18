@@ -3,6 +3,6 @@ id: kernel/kc-type-value
 rfc: 0109
 kind: compile-error
 --- source
-main io{put Int}
+main io{print Int}
 --- expect-errors
-{"code":"E0301","span":{"start":12,"end":15}}
+{"code":"E0301","span":{"start":14,"end":17}}

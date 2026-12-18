@@ -29,16 +29,17 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
         start: 0,
         end: 9,
       }],
+      types: [],
     },
   });
 });
 
-test('a block whose only item is a bare ret parses (G2: ret is last)', () => {
-  assert.deepEqual(parseText('g io{ret}').tree?.decls[0].body, {
+test('a block whose only item is a bare return parses (G2: return is last)', () => {
+  assert.deepEqual(parseText('g io{return}').tree?.decls[0].body, {
     kind: 'block',
-    stmts: [{ kind: 'ret', value: null, start: 5, end: 8 }],
+    stmts: [{ kind: 'return', value: null, start: 5, end: 11 }],
     start: 4,
-    end: 9,
+    end: 12,
   });
 });
 
@@ -63,17 +64,18 @@ test('f(n Int)Int{} parses the parameter and the result type, with no mark', () 
         start: 0,
         end: 13,
       }],
+      types: [],
     },
   });
 });
 
-test('f(n Int)Int{ret n+1} parses, and its block holds the ret value', () => {
-  // The body runs from the { at 11 to the } at 19, which ends the text (length 20).
-  const r = parseText('f(n Int)Int{ret n+1}');
+test('f(n Int)Int{return n+1} parses, and its block holds the return value', () => {
+  // The body runs from the { at 11 to the } at 22, which ends the text (length 23).
+  const r = parseText('f(n Int)Int{return n+1}');
   assert.ok('tree' in r);
   const body = r.tree.decls[0].body;
-  assert.deepEqual([body.start, body.end, body.stmts.length], [11, 20, 1]);
-  assert.equal(body.stmts[0].kind, 'ret');
+  assert.deepEqual([body.start, body.end, body.stmts.length], [11, 23, 1]);
+  assert.equal(body.stmts[0].kind, 'return');
 });
 
 test('a declaration with no parameters and no parentheses parses (RFC 0109 F1): f{}', () => {
@@ -90,6 +92,7 @@ test('a declaration with no parameters and no parentheses parses (RFC 0109 F1): 
         start: 0,
         end: 3,
       }],
+      types: [],
     },
   });
 });
@@ -102,16 +105,16 @@ test('two declarations in a row need no separator, and the second starts at its 
 });
 
 test('ptype and rtype: Int and Bool are accepted as a parameter type and as a result type', () => {
-  assert.ok('tree' in parseText('f(a Bool,b Int)Bool{ret a}'));
-  assert.ok('tree' in parseText('f(a Int)Int{ret a}'));
+  assert.ok('tree' in parseText('f(a Bool,b Int)Bool{return a}'));
+  assert.ok('tree' in parseText('f(a Int)Int{return a}'));
 });
 
 test('an empty program, with no tokens but EOF, is accepted', () => {
-  assert.deepEqual(parseText(''), { tree: { decls: [] } });
+  assert.deepEqual(parseText(''), { tree: { decls: [], types: [] } });
 });
 
-test('kc-fail-after-io: main io fail{put 1} gives E0100 at fail, since fail is no mark (RFC 0109 L1)', () => {
-  assert.deepEqual(parseText('main io fail{put 1}'), e0100(8, 12));
+test('kc-fail-after-io: main io fail{print 1} gives E0100 at fail, since fail is no mark (RFC 0109 L1)', () => {
+  assert.deepEqual(parseText('main io fail{print 1}'), e0100(8, 12));
 });
 
 test('kc-fail-after-name: main fail{} gives E0100 at fail (RFC 0109 L1)', () => {
@@ -138,12 +141,90 @@ test('a parameter with no type gives E0100 at the token after its name (G4)', ()
   assert.deepEqual(parseText('f(n)io{}'), e0100(3, 4));
 });
 
-test('main io{ex 1} gives E0100 at ex: ex is not a statement (G5)', () => {
-  assert.deepEqual(parseText('main io{ex 1}'), e0100(8, 10));
+// RFC 0104 G5 (RFC 0113 subtask 4): `example` follows a declaration's closing brace, or another example of it.
+test('sq(n Int)Int{return n*n}example sq(3)==9 parses, with the example bound to sq (G5)', () => {
+  const r = parseText('sq(n Int)Int{return n*n}example sq(3)==9');
+  assert.ok('tree' in r);
+  const [decl] = r.tree.decls;
+  assert.equal(decl.name.text, 'sq');
+  assert.equal(decl.examples.length, 1);
+  assert.deepEqual([decl.examples[0].start, decl.examples[0].end], [24, 40]);
 });
 
-test('fn main io{} gives E0100 at main: fn is an identifier, so main is unexpected (G12, RFC 0109 L3)', () => {
-  assert.deepEqual(parseText('fn main io{}'), e0100(3, 7));
+test('two examples after one block both bind to the declaration before them (G5)', () => {
+  const r = parseText('f{}example 1==1 example 2==2 main io{}');
+  assert.ok('tree' in r);
+  assert.equal(r.tree.decls.length, 2);
+  assert.equal(r.tree.decls[0].examples.length, 2);
+  assert.equal(r.tree.decls[1].examples.length, 0);
+});
+
+test('main io example 1 gives E0100 at example: a block is expected before any example (G5)', () => {
+  assert.deepEqual(parseText('main io example 1'), e0100(8, 15));
+});
+
+test('main io{example 1} gives E0100 at example: example is not a statement (G5)', () => {
+  assert.deepEqual(parseText('main io{example 1}'), e0100(8, 15));
+});
+
+// RFC 0116 L3 makes rtype `Int`, `Bool` or any IDENT, so `main` after `fn` is a result type. This
+// replaces the RFC 0109 G12 expectation (E0100 at main). The in-force conformance tests that still
+// expect E0100 there are named in the PR body.
+test('fn main io{} parses with fn as the name and main as the result type (RFC 0116 L3)', () => {
+  const r = parseText('fn main io{}');
+  assert.ok('tree' in r);
+  assert.equal(r.tree.decls[0].name.text, 'fn');
+  assert.deepEqual(r.tree.decls[0].result, { kind: 'ident', text: 'main', start: 3, end: 7 });
+});
+
+test('tdecl: type T{A|B} parses two bare tags, in order, with the declaration span from type to }', () => {
+  assert.deepEqual(parseText('type T{A|B}'), {
+    tree: {
+      decls: [],
+      types: [{
+        kind: 'tdecl',
+        name: { kind: 'ident', text: 'T', start: 5, end: 6 },
+        alts: [
+          { kind: 'alt', tag: { kind: 'ident', text: 'A', start: 7, end: 8 }, fields: [], start: 7, end: 8 },
+          { kind: 'alt', tag: { kind: 'ident', text: 'B', start: 9, end: 10 }, fields: [], start: 9, end: 10 },
+        ],
+        start: 0,
+        end: 11,
+      }],
+    },
+  });
+});
+
+test('fty: type T{A(Int,Bool)} keeps each field type as an Ident, in order (RFC 0116 D4)', () => {
+  const r = parseText('type T{A(Int,Bool)}');
+  assert.ok('tree' in r);
+  assert.deepEqual(r.tree.types[0].alts[0].fields.map((f) => f.text), ['Int', 'Bool']);
+});
+
+test('type N{} gives E0100 at the closing brace: a type has at least one tag (D2)', () => {
+  assert.deepEqual(parseText('type N{}'), e0100(7, 8));
+});
+
+test('type T{A(T)} gives E0100 at the field type T: fields are Int or Bool (D4)', () => {
+  assert.deepEqual(parseText('type T{A(T)}'), e0100(9, 10));
+});
+
+test('type T{A()} gives E0100 at the closing parenthesis: a bare tag is written A (D1)', () => {
+  assert.deepEqual(parseText('type T{A()}'), e0100(9, 10));
+});
+
+test('type match{A} gives E0003 at match: a keyword where a type name is needed (G3, D3)', () => {
+  assert.deepEqual(parseText('type match{A}'), { error: { code: 'E0003', start: 5, end: 10 } });
+});
+
+test('type T{A|} gives E0100 at the closing brace: an alt is needed after |', () => {
+  assert.deepEqual(parseText('type T{A|}'), e0100(9, 10));
+});
+
+test('a type declaration and a function may follow one another with no separator (L3 item)', () => {
+  const r = parseText('type T{A}f{}');
+  assert.ok('tree' in r);
+  assert.deepEqual([r.tree.types.length, r.tree.decls.map((d) => d.name.text)], [1, ['f']]);
 });
 
 test('a file that ends before the block gives E0100 at EOF (G13)', () => {

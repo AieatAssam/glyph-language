@@ -7,7 +7,7 @@
 // value is not a binding, so it is E0301 here (F6).
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
-import type { Ty } from './ops.ts';
+import { declTy, type Ty } from './ops.ts';
 
 // Names no binding or parameter may take (B5). input is the built-in of RFC 0114 (I1).
 const RESERVED = new Set(['Int', 'Bool', 'Byte', 'byte', 'int', 'input']);
@@ -25,10 +25,11 @@ interface Binding {
   mutable: boolean;
 }
 
-// The type that a parameter's type name gives (T6, F1). Only Int and Bool are types; anything else is
-// ? and has already been reported by the parser.
-export function paramType(name: string): Ty {
-  return name === 'Int' || name === 'Bool' ? name : '?';
+// The type that a parameter's or result's type name gives (T6, F1, D4). Int and Bool are types, and so
+// is each declared type name (RFC 0116 D4). Anything else is ?, and types.ts reports it as E0301.
+export function paramType(name: string, declared: ReadonlySet<string>): Ty {
+  if (name === 'Int' || name === 'Bool') return name;
+  return declared.has(name) ? declTy(name) : '?';
 }
 
 export class Scope {

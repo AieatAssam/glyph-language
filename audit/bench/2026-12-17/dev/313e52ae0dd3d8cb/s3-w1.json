@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 11,
+     "start": 10
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "row(m Int) Int io{var s=0 var i=0 wh i<m{s=s+input()i=i+1}ret s}main io{var k=input()wh k>0{var m=input()put r"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 56
+}

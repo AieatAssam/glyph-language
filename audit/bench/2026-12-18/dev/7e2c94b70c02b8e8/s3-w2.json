@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0301",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "=0 var prev=0 while more(){let x=input()if run!=0 and x==prev{run=run+1}else{run=1}prev=x if run>best{best=run}}print be"
+  }
+ ],
+ "key": "7e2c94b70c02b8e8",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 56
+}

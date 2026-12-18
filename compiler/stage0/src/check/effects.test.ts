@@ -3,7 +3,10 @@
 // are the files under conformance/kernel/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import type { Block, Decl, Expr, Ident, Stmt } from '../parser/ast.ts';
+import { lex } from '../lexer/index.ts';
+import { parse } from '../parser/index.ts';
 import { checkEffects } from './effects.ts';
 
 const id = (text: string, start: number): Ident => ({ kind: 'ident', text, start, end: start + text.length });
@@ -32,10 +35,10 @@ function errors(decls: Decl[]): { code: string; start: number; end: number }[] {
   return checkEffects(decls).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
 }
 
-test('kc-effect: put in a function without io is E0400 at the put keyword (F2)', () => {
-  // f{put 1}: put at bytes 2 to 5.
-  const f = decl(id('f', 0), false, block([{ kind: 'put', value: int('1', 6), start: 2, end: 7 }], 1, 8));
-  assert.deepEqual(errors([f]), [{ code: 'E0400', start: 2, end: 5 }]);
+test('kc-effect: print in a function without io is E0400 at the print keyword (F2)', () => {
+  // f{print 1}: print at bytes 2 to 7.
+  const f = decl(id('f', 0), false, block([{ kind: 'print', value: int('1', 8), start: 2, end: 9 }], 1, 10));
+  assert.deepEqual(errors([f]), [{ code: 'E0400', start: 2, end: 7 }]);
 });
 
 test('kc-effect-call: a call to an io function from a function without io is E0400 at the callee (F2)', () => {
@@ -48,7 +51,7 @@ test('kc-effect-call: a call to an io function from a function without io is E04
 test('F2: a function with io may put and call io functions', () => {
   const g = decl(id('g', 0), true, block([], 4, 6));
   const main = decl(id('main', 6), true, block([
-    { kind: 'put', value: int('1', 17), start: 13, end: 18 },
+    { kind: 'print', value: int('1', 17), start: 13, end: 18 },
     { kind: 'call-stmt', call: call(id('g', 19), 19, 22), start: 19, end: 22 },
   ], 11, 23));
   assert.deepEqual(errors([g, main]), []);
@@ -60,21 +63,48 @@ test('F2: a call to a function without io from a function without io is fine', (
   assert.deepEqual(errors([f, h]), []);
 });
 
-test('F2: put inside an if in a function without io is still E0400, at the put', () => {
-  // f{if true{put 1}}: put at bytes 10 to 13.
-  const thenBlock = block([{ kind: 'put', value: int('1', 14), start: 10, end: 15 }], 9, 16);
-  const f = decl(id('f', 0), false, block([{ kind: 'if', cond: bool(5), thenBlock, elseBlock: null, start: 2, end: 16 }], 1, 17));
-  assert.deepEqual(errors([f]), [{ code: 'E0400', start: 10, end: 13 }]);
+test('F2: print inside an if in a function without io is still E0400, at the print', () => {
+  // f{if true{print 1}}: print at bytes 10 to 15.
+  const thenBlock = block([{ kind: 'print', value: int('1', 16), start: 10, end: 17 }], 9, 18);
+  const f = decl(id('f', 0), false, block([{ kind: 'if', cond: bool(5), thenBlock, elseBlock: null, start: 2, end: 18 }], 1, 19));
+  assert.deepEqual(errors([f]), [{ code: 'E0400', start: 10, end: 15 }]);
 });
 
-test('F2: put of a call to an io function is two E0400 records, in source order', () => {
-  // g io{}f{put g()}: put at bytes 8 to 11, callee g at bytes 12 to 13.
+// RFC 0116 M7 (F2 through arms): a match arm's block is walked like any block. These cases are parsed
+// from text, because a match tree is easier to read as the source it stands for.
+function parsedErrors(text: string): { code: string; start: number; end: number }[] {
+  const { tokens, error } = lex(Buffer.from(text, 'utf8'));
+  assert.equal(error, null, text);
+  const parsed = parse(tokens);
+  if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
+  return checkEffects(parsed.tree.decls).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
+}
+
+test('M7: print in an arm of a function without io is E0400 at the print (RFC 0116 M7, F2)', () => {
+  const text = 'type T{A|B}f(t T){match t{A{print 1}B{print 2}}}main io{}';
+  assert.deepEqual(parsedErrors(text), [
+    { code: 'E0400', start: text.indexOf('print 1'), end: text.indexOf('print 1') + 5 },
+    { code: 'E0400', start: text.indexOf('print 2'), end: text.indexOf('print 2') + 5 },
+  ]);
+});
+
+test('M7: print in every arm of a function with io is fine (RFC 0116 M7, F2)', () => {
+  assert.deepEqual(parsedErrors('type T{A|B}f(t T)io{match t{A{print 1}B{print 2}}}main io{}'), []);
+});
+
+test('M7: a call to an io function in an arm is E0400 at the callee (RFC 0116 M7, F2)', () => {
+  const text = 'type T{A}g io{}f(t T){match t{A{g()}}}main io{}';
+  assert.deepEqual(parsedErrors(text), [{ code: 'E0400', start: text.indexOf('g()'), end: text.indexOf('g()') + 1 }]);
+});
+
+test('F2: print of a call to an io function is two E0400 records, in source order', () => {
+  // g io{}f{print g()}: print at bytes 8 to 13, callee g at bytes 14 to 15.
   const g = decl(id('g', 0), true, block([], 4, 6));
   const f = decl(id('f', 6), false, block([
-    { kind: 'put', value: call(id('g', 12), 12, 15), start: 8, end: 15 },
-  ], 7, 16));
+    { kind: 'print', value: call(id('g', 14), 14, 17), start: 8, end: 17 },
+  ], 7, 18));
   assert.deepEqual(errors([g, f]), [
-    { code: 'E0400', start: 8, end: 11 },
-    { code: 'E0400', start: 12, end: 13 },
+    { code: 'E0400', start: 8, end: 13 },
+    { code: 'E0400', start: 14, end: 15 },
   ]);
 });

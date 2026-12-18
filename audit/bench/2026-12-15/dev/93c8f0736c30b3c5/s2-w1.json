@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 69,
+     "start": 68
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "alse}d=d+1}ret n>=2}\nmain io{var n=input()var c=0 var i=0 wh i<n{var x=input()if isp(x){put x}else{c=c+1}i=i+1}put c}"
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 79
+}

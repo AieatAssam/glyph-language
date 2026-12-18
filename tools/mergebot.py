@@ -161,7 +161,7 @@ def cmd_ingest(root, pubdirs) -> dict:
     if not ok:
         raise SystemExit(f"audit chain broken at seq {bad}")
     thresholds = _rules(root)
-    appended = refused = 0
+    appended = refused = sessions = sessions_failed = 0
     for pub in map(Path, pubdirs):
         for ev in _load_pub_lines(pub / "events.jsonl"):
             st = S.load_state(root)
@@ -185,6 +185,8 @@ def cmd_ingest(root, pubdirs) -> dict:
             tpath = sess / "transcript.jsonl"
             digest = hashlib.sha256(tpath.read_bytes()).hexdigest() if tpath.exists() else None
             kind = "session_ended" if meta["outcome"] == "ok" else "session_failed"
+            sessions += 1
+            sessions_failed += kind == "session_failed"
             data = {"outcome": meta["outcome"], "usage": meta.get("usage", {}),
                     "transcript_sha256": digest}
             if audit.append_event(root, type=kind, actor=meta["agent"], session=meta["session"],
@@ -198,7 +200,8 @@ def cmd_ingest(root, pubdirs) -> dict:
                     f.write(tpath.read_bytes())
     sha = gitops.commit_all(root, "Audit: ingest\n\nBot: mergebot", paths=["audit"])
     gitops.remote_sync(root)
-    return {"appended": appended, "refused": refused, "commit": sha}
+    return {"appended": appended, "refused": refused, "commit": sha,
+            "sessions": sessions, "sessions_failed": sessions_failed}
 
 
 # ---- decide: RFC lifecycle and votes ----------------------------------------
@@ -767,6 +770,11 @@ def main(argv=None) -> int:
         out = cmd_bootstrap(root, a.wasm)
     elif a.cmd == "ingest":
         out = cmd_ingest(root, a.pubdirs)
+        if out["sessions"] and out["sessions_failed"] == out["sessions"]:
+            # Audit is already committed; fail the job so a dead phase is visible.
+            print(json.dumps(out, sort_keys=True))
+            print(f"all {out['sessions']} agent sessions failed", file=sys.stderr)
+            return 1
     elif a.cmd == "decide":
         out = cmd_decide(root)
     elif a.cmd == "merge":

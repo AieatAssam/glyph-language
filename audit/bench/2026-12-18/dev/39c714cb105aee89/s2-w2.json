@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 213,
+     "start": 212
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "1{return 2}return 4}\nmain io{var y=input()let m=input()let d=input()if m<3{y=y-1}let s=y+y/4-y/100+y/400+off(m)+d let r="
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 158
+}

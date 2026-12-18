@@ -3,6 +3,6 @@ id: kernel/kc-example-trap
 rfc: 0109
 kind: compile-error
 --- source
-f Int{ret 1}ex 1/0==0 main io{put f()}
+f Int{return 1}example 1/0==0 main io{print f()}
 --- expect-errors
-{"code":"E0202","span":{"start":12,"end":21}}
+{"code":"E0202","span":{"start":15,"end":29}}

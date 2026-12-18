@@ -1,3 +1,12 @@
+---
+status: accepted
+votes:
+  designer-prag: approve
+  designer-safe: approve
+  impl-1: approve
+  impl-2: approve
+  tester: approve
+---
 Class: language
 Slug: card-input
 

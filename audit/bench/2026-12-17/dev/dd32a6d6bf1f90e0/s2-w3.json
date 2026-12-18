@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 38,
+     "start": 37
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "h true{let k=input() if k>0{b=b+k put b}else{if k<0{if 0-k<=b{b=b+k}put b}else{put b}}}}"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 50
+}

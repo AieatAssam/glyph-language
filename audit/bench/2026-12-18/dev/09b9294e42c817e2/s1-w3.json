@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "tep(c Int,k Int)Int{\nvar r=c\nif k==1{r=c+1}else{if k==2{r=c-1}else{r=0}}\nreturn r\n}\nmain io{\nvar c=0\nwhile true{\nvar k=i"
+  }
+ ],
+ "key": "09b9294e42c817e2",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 68
+}

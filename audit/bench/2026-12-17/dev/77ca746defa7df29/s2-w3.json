@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 97,
+     "start": 96
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " d==3{ret s3}ret s4}\nmain io{var d=0 var s1=0 var s2=0 var s3=0 var s4=0 var o=0 var v=0 wh 1==1{o=input()if o==1{v=inpu"
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 187
+}

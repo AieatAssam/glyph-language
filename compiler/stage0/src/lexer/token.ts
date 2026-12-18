@@ -2,44 +2,51 @@
 // Erasable TypeScript only (Node 24 type stripping), so the kinds are a const object, not an enum.
 // Kind values are plain numbers, each used once; token.test.ts checks that they stay unique.
 
-// The fifteen keywords, in RFC 0104 rule 7 order. Keywords are lowercase only.
+// The seventeen keywords: the fifteen of RFC 0113 W1, then `type` and `match` (RFC 0116 L1).
+// Keywords are lowercase only.
 export const KEYWORDS = [
-  'let', 'var', 'if', 'else', 'wh', 'ret', 'true', 'false', 'and', 'or', 'not', 'ex', 'io', 'put', 'fail',
+  'let', 'var', 'if', 'else', 'while', 'return', 'true', 'false', 'and', 'or', 'not', 'example', 'io',
+  'print', 'fail', 'type', 'match',
 ] as const;
 
 export type Keyword = (typeof KEYWORDS)[number];
 
-// The seventeen punctuation and operator tokens, in RFC 0104 rule 10 order. There is no `:` or `;`.
+// The eighteen punctuation and operator tokens: the seventeen of RFC 0104 rule 10, then `|`
+// (RFC 0116 L2). There is no `:` or `;`.
 export const PUNCTUATION = [
-  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%',
+  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '|',
 ] as const;
 
 export type Punctuation = (typeof PUNCTUATION)[number];
 
 // Every token kind (RFC 0104 rule 12). Each keyword and each punctuation token has its own kind.
-// IDENT, INT, TEXT, NEWLINE and EOF are the other five. Values are unique: the values freed by the
-// removed keywords (fn, while, return, example) are reused, and KW_FAIL takes the next free value.
+// IDENT, INT, TEXT, NEWLINE and EOF are the other five. Values are unique: KW_PRINT, KW_WHILE,
+// KW_RETURN and KW_EXAMPLE keep the values of the words they replace (RFC 0113 W1), KW_FAIL takes
+// the next free value, PIPE takes the free value 19, and KW_TYPE and KW_MATCH take the next two (RFC 0116).
 export const Kind = {
-  KW_PUT: 0,
+  KW_PRINT: 0,
   KW_LET: 1,
   KW_VAR: 2,
   KW_IF: 3,
   KW_ELSE: 4,
-  KW_WH: 5,
-  KW_RET: 6,
+  KW_WHILE: 5,
+  KW_RETURN: 6,
   KW_TRUE: 7,
   KW_FALSE: 8,
   KW_AND: 9,
   KW_OR: 10,
   KW_NOT: 11,
-  KW_EX: 12,
+  KW_EXAMPLE: 12,
   KW_IO: 13,
   KW_FAIL: 37,
+  KW_TYPE: 38,
+  KW_MATCH: 39,
   LPAREN: 14,
   RPAREN: 15,
   LBRACE: 16,
   RBRACE: 17,
   COMMA: 18,
+  PIPE: 19,
   ASSIGN: 20,
   EQ: 21,
   NE: 22,
@@ -67,17 +74,19 @@ export const KEYWORD_KIND: Readonly<Record<Keyword, Kind>> = {
   var: Kind.KW_VAR,
   if: Kind.KW_IF,
   else: Kind.KW_ELSE,
-  wh: Kind.KW_WH,
-  ret: Kind.KW_RET,
+  while: Kind.KW_WHILE,
+  return: Kind.KW_RETURN,
   true: Kind.KW_TRUE,
   false: Kind.KW_FALSE,
   and: Kind.KW_AND,
   or: Kind.KW_OR,
   not: Kind.KW_NOT,
-  ex: Kind.KW_EX,
+  example: Kind.KW_EXAMPLE,
   io: Kind.KW_IO,
-  put: Kind.KW_PUT,
+  print: Kind.KW_PRINT,
   fail: Kind.KW_FAIL,
+  type: Kind.KW_TYPE,
+  match: Kind.KW_MATCH,
 };
 
 // Punctuation spelling to kind. The key order matches PUNCTUATION.
@@ -99,6 +108,7 @@ export const PUNCTUATION_KIND: Readonly<Record<Punctuation, Kind>> = {
   '*': Kind.STAR,
   '/': Kind.SLASH,
   '%': Kind.PERCENT,
+  '|': Kind.PIPE,
 };
 
 // One token. start and end are byte offsets, end exclusive. text is set only where the lexer keeps it.
@@ -109,7 +119,7 @@ export interface Token {
   text?: string;
 }
 
-// The kind of a keyword spelling, or null when the word is not one of the fifteen keywords.
+// The kind of a keyword spelling, or null when the word is not one of the seventeen keywords.
 // Only lowercase spellings match (rule 7).
 export function keywordKind(word: string): Kind | null {
   return Object.hasOwn(KEYWORD_KIND, word) ? KEYWORD_KIND[word as Keyword] : null;

@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 65,
+     "start": 64
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=false var c=input() wh c!=-1{if c==10{if seen{sum=sum+cur n=n+1}else{}cur=0 seen=false}else{if c==44{seen=true cur=0}el"
+  }
+ ],
+ "key": "e8ca31a6313fe2c6",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 111
+}

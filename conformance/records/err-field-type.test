@@ -1,0 +1,8 @@
+--- meta
+id: records/err-field-type
+rfc: 0116
+kind: compile-error
+--- source
+type T{A(T)}main io{}
+--- expect-errors
+{"code":"E0100","span":{"start":9,"end":10}}

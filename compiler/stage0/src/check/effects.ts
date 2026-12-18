@@ -37,9 +37,9 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
     case 'call-stmt':
       walkCall(s.call, io, out);
       break;
-    case 'put':
-      // The keyword `put` is 3 bytes from the start of the statement.
-      out.push(effectError(s.start, s.start + 'put'.length));
+    case 'print':
+      // The keyword `print` is the first five bytes of the statement.
+      out.push(effectError(s.start, s.start + 'print'.length));
       walkExpr(s.value, io, out);
       break;
     case 'if':
@@ -47,12 +47,17 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
       walkBlock(s.thenBlock, io, out);
       if (s.elseBlock !== null) walkBlock(s.elseBlock, io, out);
       break;
-    case 'wh':
+    case 'while':
       walkExpr(s.cond, io, out);
       walkBlock(s.body, io, out);
       break;
-    case 'ret':
+    case 'return':
       if (s.value !== null) walkExpr(s.value, io, out);
+      break;
+    case 'match':
+      // RFC 0116 M7: the scrutinee and each arm's block are walked like any other statements.
+      walkExpr(s.scrutinee, io, out);
+      for (const arm of s.arms) walkBlock(arm.body, io, out);
       break;
   }
 }
