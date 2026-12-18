@@ -1,0 +1,8 @@
+--- meta
+id: spell/err-while-name
+rfc: 0113
+kind: compile-error
+--- source
+main io{let while=1}
+--- expect-errors
+{"code":"E0003","span":{"start":12,"end":17}}

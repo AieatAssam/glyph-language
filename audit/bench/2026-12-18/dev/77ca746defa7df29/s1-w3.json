@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```glyph\nskipline(c Int)Int io{var d=c while d!=10 and d!=-1{d=input()}if d==10{return input()}else{"
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 136
+}

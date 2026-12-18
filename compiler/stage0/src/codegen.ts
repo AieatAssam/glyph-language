@@ -318,7 +318,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       i = call(inner, i, ctx);
       const result = t.text === INPUT ? 'i64' : ctx.unit.fns.get(t.text ?? '')?.result;
       if (result) for (let j = slotsOfVT(result).length; j > 0; j--) ctx.code.drop();
-    } else if (t.kind === Kind.KW_RET) {
+    } else if (t.kind === Kind.KW_RETURN) {
       // ret returns from the declaration, from any block that holds it (the parser made it the last item
       // of its block). Its value, if any, is left on the stack, then the depth is left (TR2), then the
       // function returns. leave touches no stack value, so the value stays for the return.
@@ -332,7 +332,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       ctx.code.call(ctx.unit.leave).return_();
       returns = true;
       i = inner.length;
-    } else if (t.kind === Kind.KW_PUT && inner[i + 1]?.kind === Kind.TEXT) {
+    } else if (t.kind === Kind.KW_PRINT && inner[i + 1]?.kind === Kind.TEXT) {
       // The text's bytes are placed in memory, and print_text writes them with a LF after.
       const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
       const unit = ctx.unit;
@@ -341,7 +341,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
       unit.dataEnd += bytes.length;
       i += 2;
-    } else if (t.kind === Kind.KW_PUT) {
+    } else if (t.kind === Kind.KW_PRINT) {
       // `put EXPR` prints an Int. The expression ends where the next statement starts.
       const end = intExpr(inner, i + 1, ctx);
       ctx.code.call(ctx.unit.p.printInt);
@@ -350,7 +350,7 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       const r = ifStatement(inner, i, ctx);
       i = r.next;
       returns = r.returns;
-    } else if (t.kind === Kind.KW_WH) {
+    } else if (t.kind === Kind.KW_WHILE) {
       i = whileStatement(inner, i, ctx);
     } else if (t.kind === Kind.KW_MATCH) {
       const r = matchStatement(inner, i, ctx);

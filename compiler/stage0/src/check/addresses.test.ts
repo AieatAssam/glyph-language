@@ -14,7 +14,7 @@ function treeOf(text: string) {
 }
 
 test('a declaration and its examples have stable addresses, examples numbered from 1 (A1)', () => {
-  const table = symbolTable(treeOf('sq(n Int)Int{ret n*n}ex sq(3)==9 ex sq(1)==1 main io{}'), 'glyph/x.gl');
+  const table = symbolTable(treeOf('sq(n Int)Int{return n*n}example sq(3)==9 example sq(1)==1 main io{}'), 'glyph/x.gl');
   assert.deepEqual(
     [...table.keys()],
     ['glyph/x.gl::sq', 'glyph/x.gl::sq#1', 'glyph/x.gl::sq#2', 'glyph/x.gl::main'],
@@ -53,7 +53,8 @@ test('a type, its tags and a function each keep their own key in one file (F6)',
   assert.equal(table.size, 4);
 });
 
-test('an example entry spans from ex to the end of its expression (A1, EX3)', () => {
-  const table = symbolTable(treeOf('f Int{ret 1}ex 1==2 main io{put f()}'), 'x.gl');
-  assert.deepEqual(table.get('x.gl::f#1'), { start: 12, end: 19 });
+test('an example entry spans from example to the end of its expression (A1, EX3)', () => {
+  // f Int{return 1}example 1==2: the example keyword is at bytes 15 to 22, its expression ends at 27.
+  const table = symbolTable(treeOf('f Int{return 1}example 1==2 main io{print f()}'), 'x.gl');
+  assert.deepEqual(table.get('x.gl::f#1'), { start: 15, end: 27 });
 });

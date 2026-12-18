@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 15,
+     "start": 14
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "isprime(x Int) Bool{if x<2{return false}var d=2 while d<=x/d{if x%d==0{return false}d=d+1}return true}main io{var "
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 85
+}

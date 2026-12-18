@@ -3,6 +3,6 @@ id: kernel/kc-example-budget
 rfc: 0109
 kind: compile-error
 --- source
-spin Int{wh true{}ret 0}ex spin()==0 main io{}
+spin Int{while true{}return 0}example spin()==0 main io{}
 --- expect-errors
-{"code":"E0202","span":{"start":24,"end":36}}
+{"code":"E0202","span":{"start":30,"end":47}}

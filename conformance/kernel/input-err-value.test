@@ -3,6 +3,6 @@ id: kernel/input-err-value
 rfc: 0114
 kind: compile-error
 --- source
-main io{put input}
+main io{print input}
 --- expect-errors
-{"code":"E0301","span":{"start":12,"end":17}}
+{"code":"E0301","span":{"start":14,"end":19}}

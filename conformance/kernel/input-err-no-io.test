@@ -3,6 +3,6 @@ id: kernel/input-err-no-io
 rfc: 0114
 kind: compile-error
 --- source
-f Int{ret input()}main io{put f()}
+f Int{return input()}main io{print f()}
 --- expect-errors
-{"code":"E0400","span":{"start":10,"end":15}}
+{"code":"E0400","span":{"start":13,"end":18}}

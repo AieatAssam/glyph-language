@@ -80,7 +80,7 @@ function compileText(text: string): Uint8Array {
 }
 
 test('a declared parameter and result pass by slots, and a constructor returns them (RFC 0116 V1, V5)', () => {
-  const bytes = compileText('type P{Pt(Int,Int)|Q}mk(x Int)P{ret Pt(x,2)}id(p P)P{ret p}main io{let p=mk(1)let q=id(p)}');
+  const bytes = compileText('type P{Pt(Int,Int)|Q}mk(x Int)P{return Pt(x,2)}id(p P)P{return p}main io{let p=mk(1)let q=id(p)}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
@@ -90,38 +90,38 @@ test('var and assignment copy every slot of a declared value (RFC 0116 V5)', () 
 });
 
 test('a call statement drops the slots of a declared result (RFC 0116 V5)', () => {
-  const bytes = compileText('type T{A(Int,Bool)|B}mk(n Int)T{ret A(n,true)}main io{mk(3)}');
+  const bytes = compileText('type T{A(Int,Bool)|B}mk(n Int)T{return A(n,true)}main io{mk(3)}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
 test('a Bool field in a position that is an Int for another tag is widened (Decision 2)', () => {
-  const bytes = compileText('type T{A(Bool)|B(Int)}mk(b Bool)T{ret A(b)}main io{let t=mk(true)}');
+  const bytes = compileText('type T{A(Bool)|B(Int)}mk(b Bool)T{return A(b)}main io{let t=mk(true)}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
 test('a program with no declared types is unchanged by the declared-value path', () => {
-  const bytes = compileText('add(a Int,b Int)Int{ret a+b}main io{put add(1,2)}');
+  const bytes = compileText('add(a Int,b Int)Int{return a+b}main io{print add(1,2)}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
 // Match (RFC 0116 M1 to M5; Decision 3): the tag of the scrutinee selects the arm, every arm but the last
 // is tested, and each arm opens its binders from the value's slots at the start of its block.
 test('a match over the conformance variant-area program validates (RFC 0116 M1, M2, M4, Decision 3)', () => {
-  const bytes = compileText('type Shape{Circle(Int)|Rect(Int,Int)}area(s Shape)Int{match s{Circle(r){ret 3*r*r}Rect(w,h){ret w*h}}}main io{put area(Rect(2,3))put area(Circle(2))}');
+  const bytes = compileText('type Shape{Circle(Int)|Rect(Int,Int)}area(s Shape)Int{match s{Circle(r){return 3*r*r}Rect(w,h){return w*h}}}main io{print area(Rect(2,3))print area(Circle(2))}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
 test('a match on a bare tag with a result in every arm validates (RFC 0116 M2, M7)', () => {
-  const bytes = compileText('type T{A|B}f(t T)Int{match t{A{ret 1}B{ret 2}}}main io{put f(A)}');
+  const bytes = compileText('type T{A|B}f(t T)Int{match t{A{return 1}B{return 2}}}main io{print f(A)}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
 test('a Bool binder is read from an Int-sized slot, so it is wrapped to i32 (Decision 2)', () => {
-  const bytes = compileText('type T{A(Bool)|B(Int)}main io{let t=A(true)match t{A(f){if f{put 1}}B(n){put n}}}');
+  const bytes = compileText('type T{A(Bool)|B(Int)}main io{let t=A(true)match t{A(f){if f{print 1}}B(n){print n}}}');
   assert.equal(WebAssembly.validate(bytes), true);
 });
 
 test('a match on a var, with an assignment in an arm, validates (RFC 0116 M5)', () => {
-  const bytes = compileText('type T{A(Int)|B}main io{var t=B t=A(5)match t{A(n){put n}B{put 0}}}');
+  const bytes = compileText('type T{A(Int)|B}main io{var t=B t=A(5)match t{A(n){print n}B{print 0}}}');
   assert.equal(WebAssembly.validate(bytes), true);
 });

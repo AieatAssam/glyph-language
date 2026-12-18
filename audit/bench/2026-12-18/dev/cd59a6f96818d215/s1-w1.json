@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 131,
+     "start": 130
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "\"withdraw 30 from A\" if ok(a,30){a=a-30 print\"withdrawn 30\"}else{print\"rejected: insufficient funds\"}print\"transfer 50 f"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 172
+}
