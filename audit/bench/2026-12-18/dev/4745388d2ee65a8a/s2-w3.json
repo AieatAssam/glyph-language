@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 23,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ype Op{Enq(Int)|Deq}\n\nmain io {\n  var q = 0\n  var n = 0\n  var c = input()\n  while c != 0 {\n    if c > 0 {\n      q = q * "
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 107
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 88,
+     "start": 87
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "n=n-1 var op=input() var k=input() var x=input() var y=input() if op==1{if k==0{a0=a0+x p0=y}else{if k==1{a1=a1+x p1=y}e"
+  }
+ ],
+ "key": "33b7372cf1fde4ff",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 231
+}

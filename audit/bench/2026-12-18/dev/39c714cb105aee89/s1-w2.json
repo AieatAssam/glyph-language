@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 27,
+     "start": 26
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "Int,m Int,d Int)Int{\nvar t=0\nif m==1{t=0}\nif m==2{t=3}\nif m==3{t=2}\nif m==4{t=5}\nif m==5{t=0}\nif m==6{t=3}\nif m==7{t=5}\n"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 195
+}
