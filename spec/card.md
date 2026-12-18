@@ -29,7 +29,7 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 # Card: lexical
 
-Source: UTF-8, no BOM. TAB, CR and other control characters: E0001. LF outside text: E0002.
+Source: UTF-8, no BOM. TAB, CR and other control characters: E0001.
 
 Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (17): let var if else while return true false and or not example io print fail type match. Other words are identifiers: fn Byte byte int Int Bool. Binding Int, Bool, Byte, byte, int or input, or a function name: E0300.
 
@@ -41,4 +41,4 @@ TEXT: `"..."`. Raw LF allowed. Escapes `\"` and `\\` only; other `\`: E0005. Unc
 
 No comments: `//` is two `/`. Other printable ASCII (`: ; [ ] . # ' ? @ $ ^ & ~`, backquote, backslash outside text, and `!` not before `=`): E0001.
 
-Layout: between two tokens, one space if both touch a word character, else nothing. No leading or trailing whitespace. Any other gap: E0002, fix gives the canonical gap. Lexer stops at the first lexical error.
+Layout: spaces and LF are free between tokens, except `1put` (no gap between two word characters): E0002, fix one space. Lexer stops at the first lexical error.
