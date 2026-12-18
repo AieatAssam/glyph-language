@@ -50,7 +50,8 @@ export function binaryOp(op: string, l: Ty, r: Ty, opStart: number, opEnd: numbe
   let ok: boolean;
   if (ARITH.has(op) || ORDER.has(op)) ok = l === 'Int' && r === 'Int';
   else if (LOGIC.has(op)) ok = l === 'Bool' && r === 'Bool';
-  else ok = l === r && !isDeclared(l); // == and != on two Int, or two Bool; never on a declared value (V4)
+  // == and != on two Int, or two Bool; never on a declared value (V4) or an array (RFC 0115 M3)
+  else ok = l === r && l !== '[Int]' && !isDeclared(l);
   if (ok) return { ty: resultOf(op), diag: null };
   return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }
