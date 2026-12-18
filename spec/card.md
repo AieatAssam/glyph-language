@@ -4,7 +4,9 @@ Source: *.gl, compiler glyphc
 
 # Card: kernel
 
-Types: Int, Bool. Text literal only as the whole argument of put.
+Types: Int, Bool, declared. Text literal only as the whole argument of put.
+Type decl: type N{A(T,...)|B} (fields Int or Bool; a bare tag has none).
+Value: A(e,...) or B. Stmt: match e{A(x,...)block B block}, one arm per tag, fields read there only.
 Stmts, no separator: let x=e | var x=e | x=e (var only) | f(a) | put e | if e{}else{} | wh e{} | ret [e] (last in a block).
 Decl: name [(p T,...)] [R] [io] {block} [ex e]. Params: name T. No parameters: no parentheses.
 Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
@@ -29,14 +31,14 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 Source: UTF-8, no BOM. TAB, CR and other control characters: E0001. LF outside text: E0002.
 
-Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (15): let var if else wh ret true false and or not ex io put fail. Other words are identifiers: fn while return example print Byte byte int Int Bool. Binding Int, Bool, Byte, byte, int or input, or a function name: E0300.
+Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (17): let var if else wh ret true false and or not ex io put fail type match. Other words are identifiers: fn while return example print Byte byte int Int Bool. Binding Int, Bool, Byte, byte, int or input, or a function name: E0300.
 
-Tokens: `( ) { } , = == != < <= > >= + - * / %`, INT, TEXT, IDENT, EOF.
+Tokens: `( ) { } , = == != < <= > >= + - * / % |`, INT, TEXT, IDENT, EOF.
 
 INT: `0`, or 1-9 then digits. Max 9223372036854775807 (checker: E0500). Leading zero: E0006, fix drops zeros.
 
 TEXT: `"..."`. Raw LF allowed. Escapes `\"` and `\\` only; other `\`: E0005. Unclosed at end of file: E0005.
 
-No comments: `//` is two `/`. Other printable ASCII (`: ; [ ] . # ' ? @ $ ^ & | ~`, backquote, backslash outside text, and `!` not before `=`): E0001.
+No comments: `//` is two `/`. Other printable ASCII (`: ; [ ] . # ' ? @ $ ^ & ~`, backquote, backslash outside text, and `!` not before `=`): E0001.
 
 Layout: between two tokens, one space if both touch a word character, else nothing. No leading or trailing whitespace. Any other gap: E0002, fix gives the canonical gap. Lexer stops at the first lexical error.

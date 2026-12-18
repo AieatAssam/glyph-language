@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 69,
+     "start": 68
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{a=a+12 b=b-1}else{} var k=b%100 var j=b/100 var h=(d+13*(a+1)/5+k+k/4+j/4+5*j)%7 ret (h+5)%7+1}\nmain io{let y=input() l"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 96
+}

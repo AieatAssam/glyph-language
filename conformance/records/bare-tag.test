@@ -1,0 +1,10 @@
+--- meta
+id: records/bare-tag
+rfc: 0116
+kind: run
+--- source
+type Dir{N|E}turn(d Dir)Dir{match d{N{ret E}E{ret N}}}main io{match turn(N){N{put 1}E{put 2}}}
+--- expect-stdout
+2
+--- expect-exit
+0

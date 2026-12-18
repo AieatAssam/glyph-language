@@ -55,3 +55,40 @@ test('declaration order does not matter: main may come first, and later function
 test('the earliest error is the one returned, when a duplicate comes before a missing main', () => {
   assert.deepEqual(check('f{}f{}'), { code: 'E0300', start: 3, end: 4 });
 });
+
+// RFC 0116 D3: type names, tags and function names share one namespace (F6).
+test('a type name equal to an earlier tag is E0300 at the type name', () => {
+  assert.deepEqual(check('type T{A}type A{B}main io{}'), { code: 'E0300', start: 14, end: 15 });
+});
+
+test('a tag repeated within one type is E0300 at the second tag', () => {
+  assert.deepEqual(check('type T{A|A}main io{}'), { code: 'E0300', start: 9, end: 10 });
+});
+
+test('a tag repeated across two types is E0300 at the second tag', () => {
+  assert.deepEqual(check('type T{A}type U{A}main io{}'), { code: 'E0300', start: 16, end: 17 });
+});
+
+test('a tag named like an earlier function is E0300 at the tag', () => {
+  assert.deepEqual(check('f{}type T{f}main io{}'), { code: 'E0300', start: 10, end: 11 });
+});
+
+test('a type named like an earlier function is E0300 at the type name', () => {
+  assert.deepEqual(check('f{}type f{A}main io{}'), { code: 'E0300', start: 8, end: 9 });
+});
+
+test('a second type with the same name is E0300 at the second name', () => {
+  assert.deepEqual(check('type T{A}type T{B}main io{}'), { code: 'E0300', start: 14, end: 15 });
+});
+
+test('a type named with a reserved name is E0300 at the name (B5)', () => {
+  assert.deepEqual(check('type Int{A}main io{}'), { code: 'E0300', start: 5, end: 8 });
+});
+
+test('a tag named with a reserved name is E0300 at the tag (B5)', () => {
+  assert.deepEqual(check('type T{Bool}main io{}'), { code: 'E0300', start: 7, end: 11 });
+});
+
+test('distinct type names and tags, with main, pass', () => {
+  assert.equal(check('type T{A|B}type U{C(Int)}main io{}'), null);
+});

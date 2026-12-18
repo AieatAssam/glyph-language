@@ -1,5 +1,6 @@
-// Return analysis (RFC 0109 F3; subtask 10). A block returns if its last item is `ret`, or if its last
-// item is an `if` with an `else` whose two blocks both return. A `wh` never returns. A function with a
+// Return analysis (RFC 0109 F3, as amended by RFC 0116 M7; subtasks 10 and 11). A block returns if its
+// last item is `ret`, or if its last item is an `if` with an `else` whose two blocks both return, or if
+// its last item is a `match` whose every arm's block returns (M7). A `wh` never returns. A function with a
 // result clause whose body does not return is E0201 at the closing `}` of its body (the last byte of
 // the body span). A bare `ret` is always the last item of its block (parser/stmt.ts), so it counts as a
 // return here whether or not it has a value; its value is checked by calls.ts (F4).
@@ -16,6 +17,8 @@ export function returns(stmts: readonly Stmt[]): boolean {
   if (last.kind === 'if' && last.elseBlock !== null) {
     return returns(last.thenBlock.stmts) && returns(last.elseBlock.stmts);
   }
+  // M7: a match returns when every arm returns. The grammar gives each match at least one arm (L3).
+  if (last.kind === 'match') return last.arms.every((arm) => returns(arm.body.stmts));
   return false;
 }
 

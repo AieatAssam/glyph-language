@@ -72,3 +72,25 @@ test('F4: a bare ret in a function with no result is fine, and so is ret in a ne
 test('kc-fn-value: a function name used as a value is E0301 at the name (F6)', () => {
   assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{let f=add}'), [{ code: 'E0301', start: 42, end: 45 }]);
 });
+
+// RFC 0116 V1, V2: a tag built with fields follows E6. A count error is E0200 at the tag.
+test('a tag built with fields of the right types passes (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A(Int)}main io{let a=A(1)}'), []);
+  assert.deepEqual(errors('type T{A(Int,Bool)}main io{let a=A(1,true)}'), []);
+});
+
+test('a tag built with too few arguments is E0200 at the tag (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A(Int,Bool)}main io{let a=A(1)}'), [{ code: 'E0200', start: 33, end: 34 }]);
+});
+
+test('a tag built with an argument of the wrong type is E0200 at the argument (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A(Int)}main io{let a=A(true)}'), [{ code: 'E0200', start: 30, end: 34 }]);
+});
+
+test('a bare tag written A() is E0200 at the tag (RFC 0116 V2)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=A()}'), [{ code: 'E0200', start: 23, end: 24 }]);
+});
+
+test('a bare tag given arguments is E0200 at the tag (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=A(1)}'), [{ code: 'E0200', start: 23, end: 24 }]);
+});

@@ -18,13 +18,19 @@
 //   E0200  call of a function with no result used as a value (T5), at the call
 //   E0200  ret value of the wrong type, or a value from a function with no result (F4), at the value;
 //          a bare ret in a function with a result (F4), at ret
+//   E0301  parameter or result type that is not Int, Bool or a declared type (RFC 0116 D4), at the type
+//   E0200  a tag with fields used bare (RFC 0116 V2), at the tag; a tag used as a statement (V3), at it
+//   E0200, E0205, E0206, E0300  match checks (RFC 0116 M1 to M5), in match.ts
 //
-// The return analysis (F3, E0201) is in returns.ts, and the effect rules (F2, E0400) are in effects.ts.
+// A bare tag is a value of its declared type (V2). The return analysis (F3, E0201) is in returns.ts,
+// and the effect rules (F2, E0400) are in effects.ts.
 import type { Diagnostic } from '../diagnostic.ts';
 import type { Expr, Stmt } from '../parser/ast.ts';
-import type { Program } from '../parser/index.ts';
+import type { Ident, Program } from '../parser/index.ts';
 import { paramType, Scope } from './bindings.ts';
-import { callType, type Sigs, signatures } from './calls.ts';
+import { callType, type Sigs, signatures, tagCallType } from './calls.ts';
+import { declared, type Declared } from './declared.ts';
+import { checkMatch } from './match.ts';
 import { binaryOp, conditionOp, type Ty, unaryOp } from './ops.ts';
 import { checkError } from './record.ts';
 
@@ -38,23 +44,29 @@ export interface Env {
   sc: Scope;
   sigs: Sigs;
   result: Ty | null;
+  decls: Declared;
 }
 
 // Returns every types-and-literals error in the program, in source order.
 export function checkTypes(tree: Program): Diagnostic[] {
   const out: Diagnostic[] = [];
-  const sc = new Scope(new Set(tree.decls.map((d) => d.name.text)));
-  const sigs = signatures(tree.decls);
+  const decls = declared(tree);
+  const sc = new Scope(decls.taken);
+  const sigs = signatures(tree.decls, decls.names);
   for (const decl of tree.decls) {
+    // D4: a parameter or result type is Int, Bool or a declared type name, and any other name is E0301.
+    for (const p of decl.params ?? []) checkTypeName(p.type, decls, out);
+    if (decl.result !== null) checkTypeName(decl.result, decls, out);
     const env: Env = {
       out,
       sc,
       sigs,
-      result: decl.result === null ? null : paramType(decl.result.text),
+      result: decl.result === null ? null : paramType(decl.result.text, decls.names),
+      decls,
     };
     // The parameters and the body share one frame (B4).
     sc.push();
-    for (const p of decl.params ?? []) sc.declare(p.name, paramType(p.type.text), false, out);
+    for (const p of decl.params ?? []) sc.declare(p.name, paramType(p.type.text, decls.names), false, out);
     walkStmts(decl.body.stmts, env);
     sc.pop();
     // An example sees no parameter or binding (EX2).
@@ -65,6 +77,12 @@ export function checkTypes(tree: Program): Diagnostic[] {
     }
   }
   return out.sort((a, b) => a.span.start - b.span.start);
+}
+
+// D4: a type name is Int, Bool or a declared type name. Any other name is E0301 at it.
+function checkTypeName(t: Ident, decls: Declared, out: Diagnostic[]): void {
+  if (t.text === 'Int' || t.text === 'Bool' || decls.names.has(t.text)) return;
+  out.push(record('E0301', t.start, t.end));
 }
 
 function walkStmts(stmts: readonly Stmt[], env: Env): void {
@@ -87,6 +105,12 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
         putArg(s.value, env);
         break;
       case 'call-stmt':
+        // A tag used as a statement is E0200 at the tag (V3). Its arguments are still typed (E7).
+        if (env.decls.tags.has(s.call.callee.text)) {
+          for (const a of s.call.args) typeOf(a, env);
+          out.push(record('E0200', s.call.callee.start, s.call.callee.end));
+          break;
+        }
         // A call statement drops the result, so a function with no result is allowed here (T5).
         callType(s.call, env.sigs, (x) => typeOf(x, env), false, out);
         break;
@@ -110,6 +134,10 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
       case 'ret':
         returnValue(s, env);
         break;
+      case 'match':
+        // M1 to M5 (match.ts). The scrutinee is typed first, then each arm is checked and walked.
+        checkMatch(s, typeOf(s.scrutinee, env), env, (stmts) => walkStmts(stmts, env));
+        break;
     }
   }
 }
@@ -130,11 +158,12 @@ function returnValue(s: Extract<Stmt, { kind: 'ret' }>, env: Env): void {
 }
 
 // The one argument of put (P1, T3). A text literal is allowed here and only here, with no
-// parentheses around it. Any other expression must be Int, or unknown after an error.
+// parentheses around it. Any other expression must be Int, or unknown after an error. A Bool and a
+// declared value are both E0200 at the argument (V4).
 function putArg(e: Expr, env: Env): void {
   if (e.kind === 'text') return;
   const ty = typeOf(e, env);
-  if (ty !== 'Bool') return;
+  if (ty === 'Int' || ty === '?') return;
   env.out.push(record('E0200', e.start, e.end));
 }
 
@@ -163,12 +192,27 @@ export function typeOf(e: Expr, env: Env): Ty {
     case 'group':
       // Parentheses have no type of their own (T3: a text literal in parentheses is still outside put).
       return typeOf(e.inner, env);
-    case 'name':
+    case 'name': {
+      // V2: a bare tag is a value of its declared type. A tag with fields is E0200 at the tag. A binding
+      // may not take a tag name (D3, E0300 at the binding), so a tag name here is never a binding.
+      const tag = env.decls.tags.get(e.text);
+      if (tag !== undefined) {
+        if (tag.fields.length > 0) {
+          env.out.push(record('E0200', e.start, e.end));
+          return '?';
+        }
+        return tag.ty;
+      }
       // B3 and T6: a name is typed by its binding, or is E0301 when none is in scope.
       return env.sc.resolve(e, env.out);
-    case 'call':
-      // A call in an expression has a value, so a function with no result is E0200 (T5).
+    }
+    case 'call': {
+      // A tag applied to arguments builds a value (V1). Otherwise a call in an expression has a value,
+      // so a function with no result is E0200 (T5).
+      const tag = env.decls.tags.get(e.callee.text);
+      if (tag !== undefined) return tagCallType(e, tag, (x) => typeOf(x, env), env.out);
       return callType(e, env.sigs, (x) => typeOf(x, env), true, env.out);
+    }
     case 'unary': {
       const r = unaryOp(e.op, typeOf(e.operand, env), e.start, e.start + e.op.length);
       if (r.diag !== null) env.out.push(r.diag);

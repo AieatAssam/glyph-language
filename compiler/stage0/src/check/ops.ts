@@ -11,8 +11,21 @@
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 
-// A type: Int, Bool, or ? for an unknown type after an error or for a name or call not yet typed.
-export type Ty = 'Int' | 'Bool' | '?';
+// A type: Int, Bool, a declared type (RFC 0116 D1), or ? for an unknown type after an error or for a
+// name or call not yet typed. A declared type is `type:N` for its name N; a colon is not in any name,
+// so it never equals Int or Bool.
+export type DeclTy = `type:${string}`;
+export type Ty = 'Int' | 'Bool' | '?' | DeclTy;
+
+// The type of the declared type named name.
+export function declTy(name: string): DeclTy {
+  return `type:${name}`;
+}
+
+// True for a declared type. No operator takes one (RFC 0116 V4), and put takes only Int (P1).
+export function isDeclared(t: Ty): boolean {
+  return t.startsWith('type:');
+}
 
 // The outcome of checking one operator: its type, and the error at the operator when there is one.
 export interface OpResult {
@@ -36,7 +49,7 @@ export function binaryOp(op: string, l: Ty, r: Ty, opStart: number, opEnd: numbe
   let ok: boolean;
   if (ARITH.has(op) || ORDER.has(op)) ok = l === 'Int' && r === 'Int';
   else if (LOGIC.has(op)) ok = l === 'Bool' && r === 'Bool';
-  else ok = l === r; // == and != on two Int, or two Bool
+  else ok = l === r && !isDeclared(l); // == and != on two Int, or two Bool; never on a declared value (V4)
   if (ok) return { ty: resultOf(op), diag: null };
   return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }
