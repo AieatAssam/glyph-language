@@ -284,6 +284,8 @@ Implementers must:
 - Lex these words as `IDENT`, not as keywords. Report E0300 at the new name when one is bound (RFC 0109 B5).
 - Designers: reword `spec/card.md` line 32 to say these words lex as identifiers but may not be bound (E0300). That is a spec edit and is not made by this ruling.
 
+**Correction (2026-12-18, see the entry below): the words `while`, `return`, `example` and `print` are not identifiers. RFC 0113 made them keywords. The rest of this entry stands.**
+
 ## 2026-12-11, plan line RFC 0104 subtask 14 (related: issue #1206, left open)
 
 Question: subtask 14 is blocked on (a), an accepted definition of the `glyphc fmt FILE` subcommand. The runner calls it (`tools/check/conformance.py`, the `fmt` kind), but no accepted RFC defines it, and `compiler/stage0/src/cli.ts` has only `check`, `run`, `build` and `explain`. Does any accepted text let an implementer build it?
@@ -318,3 +320,21 @@ Implementers must:
 - Do not reject a second `ex` clause, and do not add a limit on their number.
 
 Designers: the Decl line of `spec/card.md` should give `{ex e}` in place of `[ex e]`. RFC 0113 W4 changes the spelling of `ex` on that line to `example`; that spelling change is separate. This ruling makes no spec edit.
+
+## 2026-12-18, issues #1199 (correction to the 2026-12-11 entry)
+
+Question: the 2026-12-11 ruling on issue #1199 says `while`, `return`, `example` and `print` lex as `IDENT` and may be bound (with E0300). RFC 0113 (accepted, later) makes all four keywords and reserved. Which holds for these four words?
+
+governs: RFC 0113
+
+retire: none. No conformance test in the tree binds or declares any of the four words as a name, so none is retired or rewritten by this ruling.
+
+Ruling: RFC 0113 governs for `while`, `return`, `example` and `print`. It was accepted later, and W1 and W3 name these words directly: they are keywords, each its own token kind, and a binding, parameter or declaration that takes one is E0003 at the word. The 2026-12-11 entry was wrong to lex them as `IDENT` by RFC 0104 rule 6; that rule is superseded for these words by RFC 0113 W1. The 2026-12-11 entry stands for the other words it names: `fn`, `Int`, `Bool`, `Byte`, `byte` and `int` lex as `IDENT`, and binding them is E0300 (RFC 0109 B5). The spellings `wh`, `ret`, `ex` and `put` are no longer keywords (RFC 0113 W1) and lex as `IDENT`. This entry adds no language design.
+
+Implementers must:
+
+- Lex `while`, `return`, `example` and `print` as keywords, each its own token kind (RFC 0113 W1). Lex `wh`, `ret`, `ex` and `put` as `IDENT` (RFC 0113 W1).
+- Use the RFC 0113 spellings in the grammar: `"while"`, `"return"`, `"example"` and `"print"` in place of `"wh"`, `"ret"`, `"ex"` and `"put"` (RFC 0113 W2).
+- A binding, parameter or declaration that takes `while`, `return`, `example` or `print` is E0003 at the word (RFC 0113 W3, RFC 0104 G3), not E0300. Do not report E0300 for these four.
+- Keep `fn`, `Int`, `Bool`, `Byte`, `byte` and `int` as `IDENT`, with E0300 when bound (RFC 0109 B5).
+- Designers: `spec/core/lexical.md` rule 7, the grammar productions, `spec/core/records.md` L1 and the card's lexical and kernel lines still use the old spellings or list the new words as identifiers. That is a contradiction with RFC 0113, filed as an open issue. This entry makes no spec edit.
