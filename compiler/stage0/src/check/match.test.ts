@@ -56,8 +56,8 @@ test('M5: assigning to a binder is E0303 at the target (B2)', () => {
   assert.deepEqual(errors('type T{A(Int)}main io{match A(1){A(n){n=2}}}'), [{ code: 'E0303', start: 38, end: 39 }]);
 });
 
-test('M5: a binder is a value of its field type, so put of it passes', () => {
-  assert.deepEqual(errors('type T{A(Int)|B}main io{match A(1){A(n){put n}B{}}}'), []);
+test('M5: a binder is a value of its field type, so print of it passes', () => {
+  assert.deepEqual(errors('type T{A(Int)|B}main io{match A(1){A(n){print n}B{}}}'), []);
 });
 
 test('M1: a scrutinee that is not of a declared type is E0200 at the scrutinee', () => {
@@ -66,7 +66,7 @@ test('M1: a scrutinee that is not of a declared type is E0200 at the scrutinee',
 
 test('M5: a binder is not visible after its arm', () => {
   assert.deepEqual(
-    errors('type T{A(Int)}main io{match A(1){A(n){}}put n}'),
-    [{ code: 'E0301', start: 44, end: 45 }],
+    errors('type T{A(Int)}main io{match A(1){A(n){}}print n}'),
+    [{ code: 'E0301', start: 46, end: 47 }],
   );
 });

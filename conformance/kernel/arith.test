@@ -3,7 +3,7 @@ id: kernel/arith
 rfc: 0109
 kind: run
 --- source
-main io{put 7/-2 put-7%3 put 2*3+4*5 put-3+1 put 3*(1+2)}
+main io{print 7/-2 print-7%3 print 2*3+4*5 print-3+1 print 3*(1+2)}
 --- expect-stdout
 -3
 -1

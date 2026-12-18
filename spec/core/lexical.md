@@ -12,7 +12,7 @@ Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar 
    - (a) a control character in it (rule 2) is E0001 at the first such character;
    - (b) otherwise, a gap that is not the canonical gap is E0002, with the gap as span and the canonical gap as the fix replacement. Where a space is missing between two word tokens, the span is zero-length at the point between them.
 
-   The canonical form of a program is one line, with no indentation, no trailing LF and no other whitespace. Examples: `ret n` (one space); `if n<2{` (none); `put (1)` is E0002 at the space after `put`; `main io{`, LF, `put 1}` is E0002 at the LF.
+   The canonical form of a program is one line, with no indentation, no trailing LF and no other whitespace. Examples: `return n` (one space); `if n<2{` (none); `print (1)` is E0002 at the space after `print`; `main io{`, LF, `print 1}` is E0002 at the LF.
 
 5. **Comments.** There are none. `/` is always the division token. `//` is two `/` tokens, and the grammar rejects it (E0100).
 
@@ -20,9 +20,9 @@ Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar 
 
 7. **Keywords.** Exactly seventeen words are keywords, all lowercase:
 
-   `let var if else wh ret true false and or not ex io put fail type match`
+   `let var if else while return true false and or not example io print fail type match`
 
-   Each keyword lexes as its own token kind, never as an identifier. No other word is reserved.
+   Each keyword lexes as its own token kind, never as an identifier. No other word is reserved. The words `wh`, `ret`, `ex` and `put` are identifiers (RFC 0113 W1).
 
 8. **Integer literals.** A decimal integer is `0`, or a digit from `1` to `9` followed by zero or more digits. It has no sign and no underscore. A literal with a leading zero (`007`, `00`) is E0006 at the literal. Its fix replaces the literal with its digits without leading zeros, keeping one digit: `007` becomes `7`, `00` becomes `0`. The value must be at most 9223372036854775807. A larger literal is E0500, reported by the checker. The check applies to the literal alone, before any unary `-`.
 

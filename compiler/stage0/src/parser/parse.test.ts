@@ -1,4 +1,4 @@
-// Tests for the walking-skeleton parser (RFC 0104 grammar, decl and put). Each case lexes a source
+// Tests for the walking-skeleton parser (RFC 0104 grammar, decl and print; RFC 0113 W2). Each case lexes a source
 // text in canonical layout and parses it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,18 +12,18 @@ const parseText = (text: string) => {
   return parse(tokens);
 };
 
-const PROGRAM = 'main io{put 1}';
+const PROGRAM = 'main io{print 1}';
 
-test('the walking-skeleton program parses to one function whose body is one put of 1', () => {
+test('the walking-skeleton program parses to one function whose body is one print of 1', () => {
   assert.deepEqual(parseText(PROGRAM), {
     tree: {
       fn: {
         name: { text: 'main', start: 0, end: 4 },
         body: {
-          callee: { text: 'put', start: 8, end: 11 },
-          arg: { text: '1', start: 12, end: 13 },
+          callee: { text: 'print', start: 8, end: 13 },
+          arg: { text: '1', start: 14, end: 15 },
           start: 8,
-          end: 13,
+          end: 15,
         },
         start: 0,
         end: PROGRAM.length,
@@ -40,7 +40,7 @@ test('an empty block parses to a function with no call (RFC 0104 block)', () => 
 
 test('a block that is not closed is E0100 at end of file', () => {
   assert.deepEqual(parseText('main io{'), { error: { code: 'E0100', start: 8, end: 8 } });
-  assert.deepEqual(parseText('main io{put 1'), { error: { code: 'E0100', start: 13, end: 13 } });
+  assert.deepEqual(parseText('main io{print 1'), { error: { code: 'E0100', start: 15, end: 15 } });
 });
 
 test('a parameter list is E0100 at the opening parenthesis (G9)', () => {
@@ -52,19 +52,19 @@ test('the old fn spelling is E0100 at the name after fn (G12)', () => {
 });
 
 test('a missing io mark is E0100 at the opening brace', () => {
-  assert.deepEqual(parseText('main{put 1}'), { error: { code: 'E0100', start: 4, end: 5 } });
+  assert.deepEqual(parseText('main{print 1}'), { error: { code: 'E0100', start: 4, end: 5 } });
 });
 
-test('a statement other than put is E0100 at its first token', () => {
-  assert.deepEqual(parseText('main io{ret 1}'), { error: { code: 'E0100', start: 8, end: 11 } });
+test('a statement other than print is E0100 at its first token', () => {
+  assert.deepEqual(parseText('main io{return 1}'), { error: { code: 'E0100', start: 8, end: 14 } });
 });
 
-test('a put with a name as its argument is E0100, since only an integer is accepted here', () => {
-  assert.deepEqual(parseText('main io{put x}'), { error: { code: 'E0100', start: 12, end: 13 } });
+test('a print with a name as its argument is E0100, since only an integer is accepted here', () => {
+  assert.deepEqual(parseText('main io{print x}'), { error: { code: 'E0100', start: 14, end: 15 } });
 });
 
-test('a second put is E0100 at its put keyword', () => {
-  assert.deepEqual(parseText('main io{put 1 put 2}'), { error: { code: 'E0100', start: 14, end: 17 } });
+test('a second print is E0100 at its print keyword', () => {
+  assert.deepEqual(parseText('main io{print 1 print 2}'), { error: { code: 'E0100', start: 16, end: 21 } });
 });
 
 test('an empty file is E0100 at end of file, which is at offset 0', () => {

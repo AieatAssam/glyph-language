@@ -3,7 +3,7 @@
 // tokens[at]. Its block is read by parseBlock in stmt.ts, and each expression is handed to the
 // ExprParser that the caller passes in. The tree is the one in ast.ts.
 //
-//   decl = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "ex" expr }
+//   decl = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "example" expr }
 //
 // The marks come in that order (G10): result type, then io. Any other token where the block is
 // expected, such as `fail`, is E0100 at that token.
@@ -137,7 +137,7 @@ export function parseDecl(tokens: readonly Token[], at: number, expr: ExprParser
   i = block.next;
 
   const examples: Example[] = [];
-  while (tokens[i].kind === Kind.KW_EX) {
+  while (tokens[i].kind === Kind.KW_EXAMPLE) {
     const clause = expr(tokens, i + 1);
     if ('code' in clause) return clause;
     examples.push({ kind: 'example', expr: clause.expr, start: tokens[i].start, end: clause.span.end });
