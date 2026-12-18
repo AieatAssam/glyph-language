@@ -141,6 +141,8 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
     for (const ex of decl.examples) {
       const inner = tokensWithin(tokens, ex.start, ex.end);
       const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], locals: [], result: 'i32', steps: null };
+      // Entry to an example resets the heap (RFC 0115 EX, H4), since all examples share one instance here.
+      if (unit.arrays !== null) ctx.code.call(unit.arrays.reset);
       if (boolExpr(inner, 0, ctx) !== inner.length) throw new Error('codegen: an example must be one Bool expression');
       const name = `example${checks.length}`;
       m.exportFunc(name, m.addFunc([], ['i32'], ctx.code));
@@ -237,6 +239,8 @@ function innerTokens(tokens: readonly Token[], decl: Decl): Token[] {
 // The code and locals of one declaration's function. Its parameters are locals 0 to arity - 1.
 function bodyOf(tokens: readonly Token[], decl: Decl, fn: Fn, unit: Unit): { code: Op; locals: Slot[] } {
   const ctx: Ctx = { unit, code: new Op(), scopes: [new Map()], locals: [], result: fn.result, steps: null };
+  // Entry to main resets the heap (RFC 0115 H4): a run starts with an empty heap.
+  if (decl.name.text === 'main' && unit.arrays !== null) ctx.code.call(unit.arrays.reset);
   // Entry adds one level to the call depth, and traps stack-exhausted past MAX_DEPTH (RFC 0109 TR2).
   // Every exit below, a ret or the end of a body with no result, takes that level back.
   ctx.code.call(unit.enter);

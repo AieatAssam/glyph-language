@@ -16,8 +16,10 @@
 # `wh`, `ret`, `ex` and `put` are ordinary names, so the grammar does not reject them as identifiers.
 # The production names (wh_stmt, ret_stmt, put_stmt) keep their RFC 0104 names; only the quoted words change.
 #
-# RFC 0116 L3 adds the type declaration (item, tdecl, alt, fty) and makes ptype and rtype any IDENT.
-# A declared type name is then a ptype or rtype; the checker decides whether it is declared (D4).
+# RFC 0116 L3 adds the type declaration (item, tdecl, alt, fty) and makes a parameter type and rtype any IDENT.
+# A declared type name is then a parameter type or rtype; the checker decides whether it is declared (D4).
+# RFC 0115 T1 adds the array type `[Int]` (arr_type) as a result type, and as a parameter type with no gap
+# before it: `a[Int]`, as canonical layout gives.
 #
 # ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
 # the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
@@ -33,8 +35,7 @@ decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "*
 tdecl      <- "type" " " ident "{" alt ( "|" alt )* "}"
 alt        <- ident ( "(" fty ( "," fty )* ")" )?
 fty        <- "Int" ![A-Za-z0-9_] / "Bool" ![A-Za-z0-9_]
-param      <- ident " "+ ptype
-ptype      <- ident / arr_type
+param      <- ident ( " "+ ident / arr_type )
 rtype      <- ident / arr_type
 arr_type   <- "[" "Int" "]"
 block      <- "{" " "* ( stmt " "* )* ( ret_stmt " "* )? "}"

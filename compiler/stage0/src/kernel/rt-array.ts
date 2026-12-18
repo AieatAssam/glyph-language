@@ -25,6 +25,9 @@ export interface ArrayRuntime {
   get: number;
   // Function index of set(h: i32, i: i64, x: i64). It writes element i of the array at h (RFC 0115 A5).
   set: number;
+  // Function index of reset(): the heap's bump pointer goes back to HEAP_BASE (RFC 0115 H4). The compiler calls it
+  // on entry to main and to each example, so no earlier run's blocks are reused by mistake.
+  reset: number;
 }
 
 export function addArrayRuntime(m: ModuleBuilder, heap: HeapRuntime, rt: TrapRuntime): ArrayRuntime {
@@ -92,5 +95,5 @@ export function addArrayRuntime(m: ModuleBuilder, heap: HeapRuntime, rt: TrapRun
     .localGet(1).i32WrapI64().i32Const(WORD).i32Mul().i32Add()
     .localGet(2).i64Store(0));
 
-  return { make, push, get, set };
+  return { make, push, get, set, reset: heap.reset };
 }
