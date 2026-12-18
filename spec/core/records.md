@@ -20,7 +20,7 @@ V2. A bare tag is a value of its type. A tag with fields used bare is E0200 at t
 
 V3. A tag used as a statement is E0200 at it.
 
-V4. Each operator of RFC 0109 E3 rejects a declared value: E0200 at the operator. `put` of a declared value is E0200 at the argument (P1).
+V4. Each operator of RFC 0109 E3 rejects a declared value: E0200 at the operator. `print` of a declared value is E0200 at the argument (P1).
 
 V5. A value is copied on assignment and on argument passing. It has a fixed size and needs no allocation. No trap kind is added.
 
@@ -46,6 +46,6 @@ L1. `type` and `match` are keywords. The keyword list has seventeen words (`lexi
 
 L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). It has no gap beside it: a space beside `|` is E0002 (`lexical.md` rule 4).
 
-S1. A statement starts with `let`, `var`, `put`, `if`, `wh`, `match` or a name, never with an operator, `(` or a literal (RFC 0109 L2, as amended).
+S1. A statement starts with `let`, `var`, `print`, `if`, `while`, `match` or a name, never with an operator, `(` or a literal (RFC 0109 L2, as amended).
 
 A1. A type is addressed `<file>::<Name>` and a tag `<file>::<Tag>`, as declarations are (RFC 0109 A1, as amended).
