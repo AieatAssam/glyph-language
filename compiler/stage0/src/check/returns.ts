@@ -13,7 +13,7 @@ import { checkError } from './record.ts';
 export function returns(stmts: readonly Stmt[]): boolean {
   const last = stmts[stmts.length - 1];
   if (last === undefined) return false;
-  if (last.kind === 'ret') return true;
+  if (last.kind === 'return') return true;
   if (last.kind === 'if' && last.elseBlock !== null) {
     return returns(last.thenBlock.stmts) && returns(last.elseBlock.stmts);
   }

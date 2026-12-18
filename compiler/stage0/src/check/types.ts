@@ -101,7 +101,7 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
         sc.assign(s.target, ty, s.value, out);
         break;
       }
-      case 'put':
+      case 'print':
         putArg(s.value, env);
         break;
       case 'call-stmt':
@@ -125,13 +125,13 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
           sc.pop();
         }
         break;
-      case 'wh':
+      case 'while':
         checkCond(s.cond, env);
         sc.push();
         walkStmts(s.body.stmts, env);
         sc.pop();
         break;
-      case 'ret':
+      case 'return':
         returnValue(s, env);
         break;
       case 'match':
@@ -145,9 +145,9 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
 // The ret rules (F4). A bare ret is fine only with no result clause. A value must match the result,
 // and a function with no result takes no value. A value of type ? has already reported its error,
 // and an unknown result type (?) is not compared, so neither gets a second error (E8).
-function returnValue(s: Extract<Stmt, { kind: 'ret' }>, env: Env): void {
+function returnValue(s: Extract<Stmt, { kind: 'return' }>, env: Env): void {
   if (s.value === null) {
-    if (env.result !== null) env.out.push(record('E0200', s.start, s.start + 'ret'.length));
+    if (env.result !== null) env.out.push(record('E0200', s.start, s.start + 'return'.length));
     return;
   }
   const got = typeOf(s.value, env);

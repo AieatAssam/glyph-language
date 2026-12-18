@@ -3,7 +3,7 @@ id: records/ret-all-arms
 rfc: 0116
 kind: run
 --- source
-type T{A|B}f(t T)Int{match t{A{ret 1}B{ret 2}}}main io{put f(A)put f(B)}
+type T{A|B}f(t T)Int{match t{A{return 1}B{return 2}}}main io{print f(A)print f(B)}
 --- expect-stdout
 1
 2

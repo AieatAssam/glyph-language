@@ -32,7 +32,7 @@ export interface Decl extends Span {
   examples: Example[];
 }
 
-// From the `ex` keyword to the end of its expression.
+// From the `example` keyword to the end of its expression (RFC 0113 W2).
 export interface Example extends Span {
   kind: 'example';
   expr: Expr;
@@ -68,7 +68,7 @@ export interface CallStmt extends Span {
 }
 
 export interface PutStmt extends Span {
-  kind: 'put';
+  kind: 'print';
   value: Expr;
 }
 
@@ -81,14 +81,14 @@ export interface IfStmt extends Span {
 }
 
 export interface WhStmt extends Span {
-  kind: 'wh';
+  kind: 'while';
   cond: Expr;
   body: Block;
 }
 
-// value is null for a bare `ret` (C2).
+// value is null for a bare `return` (C2).
 export interface RetStmt extends Span {
-  kind: 'ret';
+  kind: 'return';
   value: Expr | null;
 }
 
@@ -181,7 +181,7 @@ export type NodeKind = Node['kind'];
 // Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty-five.
 export const NODE_KINDS = [
   'decl', 'tdecl', 'alt', 'param', 'ident', 'example', 'block',
-  'let', 'var', 'assign', 'call-stmt', 'put', 'if', 'wh', 'ret', 'match', 'arm',
+  'let', 'var', 'assign', 'call-stmt', 'print', 'if', 'while', 'return', 'match', 'arm',
   'int', 'bool', 'text', 'name', 'call', 'unary', 'binary', 'group',
 ] as const;
 

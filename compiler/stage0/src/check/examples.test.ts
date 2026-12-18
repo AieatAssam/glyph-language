@@ -15,43 +15,43 @@ function recordOf(src: string): { code: string; span: { start: number; end: numb
 }
 
 test('kc-example-type: an example that is not Bool is E0200 at the example (EX2)', () => {
-  // f Int{ret 1}ex 1: the example 1 is at bytes 15 to 16.
-  assert.deepEqual(recordOf('f Int{ret 1}ex 1 main io{put f()}'), { code: 'E0200', span: { start: 15, end: 16 } });
+  // f Int{return 1}example 1: the example 1 is at bytes 23 to 24.
+  assert.deepEqual(recordOf('f Int{return 1}example 1 main io{print f()}'), { code: 'E0200', span: { start: 23, end: 24 } });
 });
 
 test('an example that is Bool, and calls no io function, passes', () => {
-  assert.equal(recordOf('f{}ex 1==1 main io{}'), null);
-  assert.equal(recordOf('double(x Int)Int{ret x*2}ex double(3)==6 main io{}'), null);
+  assert.equal(recordOf('f{}example 1==1 main io{}'), null);
+  assert.equal(recordOf('double(x Int)Int{return x*2}example double(3)==6 main io{}'), null);
 });
 
 test('kc-effect-example: an example that calls an io function is E0400 at the callee (EX2)', () => {
-  // say Int io{ret 1}ex say()==1: the callee say is at bytes 20 to 23.
+  // say Int io{return 1}example say()==1: the callee say is at bytes 28 to 31.
   assert.deepEqual(
-    recordOf('say Int io{ret 1}ex say()==1 main io{put say()}'),
-    { code: 'E0400', span: { start: 20, end: 23 } },
+    recordOf('say Int io{return 1}example say()==1 main io{print say()}'),
+    { code: 'E0400', span: { start: 28, end: 31 } },
   );
 });
 
 test('an unbound name in an example is E0301 at the name (the types pass errors are not dropped)', () => {
-  // f{}ex nope==1: the name nope is at bytes 6 to 10.
-  assert.deepEqual(recordOf('f{}ex nope==1 main io{}'), { code: 'E0301', span: { start: 6, end: 10 } });
+  // f{}example nope==1: the name nope is at bytes 11 to 15.
+  assert.deepEqual(recordOf('f{}example nope==1 main io{}'), { code: 'E0301', span: { start: 11, end: 15 } });
 });
 
 test('a call with the wrong arity in an example is E0200 at the callee name', () => {
-  // double(x Int)Int{ret x*2}ex double(1,2)==2: the callee double is at bytes 28 to 34.
+  // double(x Int)Int{return x*2}example double(1,2)==2: the callee double is at bytes 36 to 42.
   assert.deepEqual(
-    recordOf('double(x Int)Int{ret x*2}ex double(1,2)==2 main io{}'),
-    { code: 'E0200', span: { start: 28, end: 34 } },
+    recordOf('double(x Int)Int{return x*2}example double(1,2)==2 main io{}'),
+    { code: 'E0200', span: { start: 36, end: 42 } },
   );
 });
 
 test('an integer literal above the Int range in an example is E0500 at the literal', () => {
-  // f{}ex 9223372036854775808==1: the literal is at bytes 6 to 25.
-  assert.deepEqual(recordOf('f{}ex 9223372036854775808==1 main io{}'), { code: 'E0500', span: { start: 6, end: 25 } });
+  // f{}example 9223372036854775808==1: the literal is at bytes 11 to 30.
+  assert.deepEqual(recordOf('f{}example 9223372036854775808==1 main io{}'), { code: 'E0500', span: { start: 11, end: 30 } });
 });
 
 test('C0: examples are checked only when no other error is reported', () => {
-  // The example 1 would be E0200 at byte 15, but the if condition is E0200 at byte 28, and only that
+  // The example 1 would be E0200 at byte 23, but the if condition is E0200 at byte 36, and only that
   // error is reported.
-  assert.deepEqual(recordOf('f Int{ret 1}ex 1 main io{if 1{}}'), { code: 'E0200', span: { start: 28, end: 29 } });
+  assert.deepEqual(recordOf('f Int{return 1}example 1 main io{if 1{}}'), { code: 'E0200', span: { start: 36, end: 37 } });
 });

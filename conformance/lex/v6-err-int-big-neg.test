@@ -3,6 +3,6 @@ id: lex/v6-err-int-big-neg
 rfc: 0104
 kind: compile-error
 --- source
-main io{put-9223372036854775808}
+main io{print-9223372036854775808}
 --- expect-errors
-{"code":"E0500","span":{"start":12,"end":31}}
+{"code":"E0500","span":{"start":14,"end":33}}

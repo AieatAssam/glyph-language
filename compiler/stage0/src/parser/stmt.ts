@@ -1,15 +1,15 @@
 // Blocks and statements (RFC 0104 grammar: block, stmt, args; G1, G2, G3, G7, G11). The trees are
-// the ones in ast.ts: a block holds its statements in order, and a `ret` is the last of them.
+// the ones in ast.ts: a block holds its statements in order, and a `return` is the last of them.
 //
-//   block = "{" { stmt } [ "ret" [ expr ] ] "}"
+//   block = "{" { stmt } [ "return" [ expr ] ] "}"
 //   stmt  = "let" IDENT "=" expr | "var" IDENT "=" expr | IDENT "=" expr | IDENT "(" [ args ] ")"
-//         | "put" expr | "if" expr block [ "else" block ] | "wh" expr block
+//         | "print" expr | "if" expr block [ "else" block ] | "while" expr block
 //         | "match" expr "{" arm { arm } "}"
 //   arm   = IDENT [ "(" IDENT { "," IDENT } ")" ] block      (RFC 0116 L3 matchst, arm)
 //
 // Expressions come from the ExprParser that the caller passes in (parser/expr.ts, subtask 9).
-// Statements have no separator (G1). Only `}` or `ret` may end the statement list, so `ret` is the
-// last item (G2).
+// Statements have no separator (G1). Only `}` or `return` may end the statement list, so `return` is
+// the last item (G2).
 import { Kind, type Token } from '../lexer/token.ts';
 import type { Arm, Block, CallExpr, Expr, Ident, Stmt } from './ast.ts';
 import { errAt, type ParseError, nameErr } from './errors.ts';
@@ -17,17 +17,17 @@ import type { ExprParser, Span } from './decl.ts';
 
 type Step = { stmt: Stmt; next: number } | ParseError;
 
-// The kinds that start a statement. Any other token before `}` or `ret` is E0100 at that token.
+// The kinds that start a statement. Any other token before `}` or `return` is E0100 at that token.
 function startsStmt(kind: number): boolean {
-  return kind === Kind.KW_LET || kind === Kind.KW_VAR || kind === Kind.IDENT || kind === Kind.KW_PUT
-    || kind === Kind.KW_IF || kind === Kind.KW_WH || kind === Kind.KW_MATCH;
+  return kind === Kind.KW_LET || kind === Kind.KW_VAR || kind === Kind.IDENT || kind === Kind.KW_PRINT
+    || kind === Kind.KW_IF || kind === Kind.KW_WHILE || kind === Kind.KW_MATCH;
 }
 
 function identOf(t: Token): Ident {
   return { kind: 'ident', text: t.text ?? '', start: t.start, end: t.end };
 }
 
-// Reads "{" { stmt } [ "ret" [ expr ] ] "}" starting at the "{" at index at. The span is the block's
+// Reads "{" { stmt } [ "return" [ expr ] ] "}" starting at the "{" at index at. The span is the block's
 // braces, and the block is its tree.
 export function parseBlock(
   tokens: readonly Token[],
@@ -43,7 +43,7 @@ export function parseBlock(
     stmts.push(step.stmt);
     i = step.next;
   }
-  if (tokens[i].kind === Kind.KW_RET) {
+  if (tokens[i].kind === Kind.KW_RETURN) {
     const ret = tokens[i];
     i += 1;
     let value: Expr | null = null;
@@ -55,9 +55,9 @@ export function parseBlock(
       end = v.span.end;
       i = v.next;
     }
-    stmts.push({ kind: 'ret', value, start: ret.start, end });
+    stmts.push({ kind: 'return', value, start: ret.start, end });
   }
-  // G2: after the statements and an optional ret, only `}` may follow.
+  // G2: after the statements and an optional return, only `}` may follow.
   if (tokens[i].kind !== Kind.RBRACE) return errAt(tokens[i]);
   const span: Span = { start: tokens[at].start, end: tokens[i].end };
   return { span, block: { kind: 'block', stmts, start: span.start, end: span.end }, next: i + 1 };
@@ -82,10 +82,10 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
       }
       return { stmt: { kind: 'var', name, value: value.expr, start: t.start, end }, next: value.next };
     }
-    case Kind.KW_PUT: {
+    case Kind.KW_PRINT: {
       const value = expr(tokens, at + 1);
       if ('code' in value) return value;
-      return { stmt: { kind: 'put', value: value.expr, start: t.start, end: value.span.end }, next: value.next };
+      return { stmt: { kind: 'print', value: value.expr, start: t.start, end: value.span.end }, next: value.next };
     }
     case Kind.KW_IF: {
       const cond = expr(tokens, at + 1);
@@ -109,12 +109,12 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
         next: otherwise.next,
       };
     }
-    case Kind.KW_WH: {
+    case Kind.KW_WHILE: {
       const cond = expr(tokens, at + 1);
       if ('code' in cond) return cond;
       const body = parseBlock(tokens, cond.next, expr);
       if ('code' in body) return body;
-      return { stmt: { kind: 'wh', cond: cond.expr, body: body.block, start: t.start, end: body.span.end }, next: body.next };
+      return { stmt: { kind: 'while', cond: cond.expr, body: body.block, start: t.start, end: body.span.end }, next: body.next };
     }
     case Kind.IDENT: {
       const after = tokens[at + 1];
@@ -139,7 +139,7 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
 }
 
 // Reads "match" expr "{" arm { arm } "}" starting at the `match` keyword at index at (L3 matchst).
-// The scrutinee is read by the same path as an if or wh condition, which stops before "{". An empty
+// The scrutinee is read by the same path as an if or while condition, which stops before "{". An empty
 // match is E0100 at its closing brace, since one arm is needed (RFC 0116 Decision 5). The span of
 // that closing brace is kept as close, for the missing-arm check (M3).
 function matchStmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {

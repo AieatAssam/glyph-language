@@ -3,6 +3,6 @@ id: kernel/kc-effect
 rfc: 0109
 kind: compile-error
 --- source
-f{put 1}main io{f()}
+f{print 1}main io{f()}
 --- expect-errors
-{"code":"E0400","span":{"start":2,"end":5}}
+{"code":"E0400","span":{"start":2,"end":7}}
