@@ -89,10 +89,19 @@ interface Ctx { unit: Unit; code: Op; scopes: Scope[]; locals: Slot[]; result: R
 // Returns the bytes of a WASI command module for the declarations of one program, with the tokens
 // they were parsed from and the program's type declarations (RFC 0116). main is the entry. Throws an
 // Error for a program outside the shape generated.
-export function generateProgram(tokens: readonly Token[], decls: readonly Decl[], typeDecls: readonly TypeDeclLike[] = []): Uint8Array {
+// With options.module (RFC 0117 MD7), the declarations are a module: no main is needed and none is
+// exported, so only its examples are generated and run (EX3).
+export function generateProgram(
+  tokens: readonly Token[],
+  decls: readonly Decl[],
+  typeDecls: readonly TypeDeclLike[] = [],
+  options: { module?: boolean } = {},
+): Uint8Array {
   const main = decls.find((d) => d.name.text === 'main');
-  if (main === undefined) throw new Error(`codegen: the function must be main, not ${decls[0]?.name.text ?? ''}`);
-  if (main.params !== null || main.result !== null) {
+  if (main === undefined && options.module !== true) {
+    throw new Error(`codegen: the function must be main, not ${decls[0]?.name.text ?? ''}`);
+  }
+  if (main !== undefined && (main.params !== null || main.result !== null)) {
     throw new Error('codegen: main takes no parameters and has no result');
   }
   const m = new ModuleBuilder();
@@ -149,7 +158,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
       checks.push({ name, start: ex.start, end: ex.end });
     }
   }
-  m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
+  if (main !== undefined) m.exportFunc('_start', unit.fns.get('main')?.index ?? 0);
   const bytes = m.toBytes();
   runExamples(bytes, checks);
   return bytes;

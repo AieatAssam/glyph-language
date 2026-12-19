@@ -107,6 +107,18 @@ function parseAlt(tokens: readonly Token[], at: number): { alt: Alt; next: numbe
   return { alt, next: i };
 }
 
+export type UseStep = { use: Use; next: number } | ParseError;
+
+// Reads `use NAME` starting at the `use` keyword at tokens[at] (RFC 0117 grammar: use = "use"
+// IDENT). Where NAME is required, a keyword is E0003 and any other token is E0100 (G3, MD1).
+export function parseUse(tokens: readonly Token[], at: number): UseStep {
+  const kw = tokens[at];
+  const nameTok = tokens[at + 1];
+  if (nameTok.kind !== Kind.IDENT) return nameErr(nameTok);
+  const use: Use = { kind: 'use', name: identOf(nameTok), start: kw.start, end: nameTok.end };
+  return { use, next: at + 2 };
+}
+
 export function parseDecl(tokens: readonly Token[], at: number, expr: ExprParser): DeclStep {
   const nameTok = tokens[at];
   if (nameTok.kind !== Kind.IDENT) return nameErr(nameTok);

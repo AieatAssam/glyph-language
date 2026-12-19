@@ -46,13 +46,13 @@ test('io is the io keyword and has no text', () => {
   assert.deepEqual(at('io'), { token: { kind: Kind.KW_IO, start: 0, end: 2 } });
 });
 
-test('every one of the seventeen keywords lexes as its own kind', () => {
+test('every one of the eighteen keywords lexes as its own kind', () => {
   const kinds = [
     Kind.KW_LET, Kind.KW_VAR, Kind.KW_IF, Kind.KW_ELSE, Kind.KW_WHILE, Kind.KW_RETURN,
     Kind.KW_TRUE, Kind.KW_FALSE, Kind.KW_AND, Kind.KW_OR, Kind.KW_NOT, Kind.KW_EXAMPLE, Kind.KW_IO,
-    Kind.KW_PRINT, Kind.KW_FAIL, Kind.KW_TYPE, Kind.KW_MATCH,
+    Kind.KW_PRINT, Kind.KW_FAIL, Kind.KW_TYPE, Kind.KW_MATCH, Kind.KW_USE,
   ];
-  assert.equal(KEYWORDS.length, 17);
+  assert.equal(KEYWORDS.length, 18);
   KEYWORDS.forEach((word, i) => {
     assert.deepEqual(at(word), { token: { kind: kinds[i], start: 0, end: word.length } }, word);
   });
@@ -67,6 +67,12 @@ test('a word that only contains type or match, or differs in case, is an identif
   for (const word of ['types', 'matches', 'retype', 'Type', 'Match', 'MATCH', 'match_', 'typeA']) {
     assert.deepEqual(at(word), ident(word), word);
   }
+});
+
+test('use is a keyword (RFC 0117); Use and usex are identifiers', () => {
+  assert.deepEqual(at('use'), { token: { kind: Kind.KW_USE, start: 0, end: 3 } });
+  assert.deepEqual(at('Use'), ident('Use'));
+  assert.deepEqual(at('usex'), ident('usex'));
 });
 
 test('lex/kw-fail: fail is a keyword, and failure is an identifier', () => {

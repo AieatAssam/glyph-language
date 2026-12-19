@@ -1,0 +1,10 @@
+--- meta
+id: lex/kw-use-cap-name
+rfc: 0117
+kind: run
+--- source
+main io{let Use=1 print Use}
+--- expect-stdout
+1
+--- expect-exit
+0

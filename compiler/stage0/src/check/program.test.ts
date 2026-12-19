@@ -5,16 +5,16 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { lex } from '../lexer/index.ts';
 import { parse, type Program } from '../parser/index.ts';
-import { checkProgram } from './program.ts';
+import { checkProgram, type ProgramOptions } from './program.ts';
 
 // The record for a source text, as code and span. Null when the program passes.
-function check(text: string): { code: string; start: number; end: number } | null {
+function check(text: string, options: ProgramOptions = {}): { code: string; start: number; end: number } | null {
   const { tokens } = lex(Buffer.from(text, 'utf8'));
   const parsed = parse(tokens);
   if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
   const tree: Program = parsed.tree;
   const eof = tokens[tokens.length - 1].start;
-  const d = checkProgram(tree, eof);
+  const d = checkProgram(tree, eof, options);
   return d === null ? null : { code: d.code, start: d.span.start, end: d.span.end };
 }
 
@@ -91,4 +91,19 @@ test('a tag named with a reserved name is E0300 at the tag (B5)', () => {
 
 test('distinct type names and tags, with main, pass', () => {
   assert.equal(check('type T{A|B}type U{C(Int)}main io{}'), null);
+});
+
+// RFC 0117 MD5: a module has no main, so the missing-main check (M1) does not apply to it.
+test('module: f(a Int)Int{return a+1} checked as a module gives no record', () => {
+  assert.equal(check('f(a Int)Int{return a+1}', { module: true }), null);
+});
+
+test('module: a main declared in it is E0300 at main, not E0302 or E0200', () => {
+  assert.deepEqual(check('main io{}', { module: true }), { code: 'E0300', start: 0, end: 4 });
+  assert.deepEqual(check('main(n Int)io{}', { module: true }), { code: 'E0300', start: 0, end: 4 });
+});
+
+test('module: a reserved name and a duplicate are still E0300 (MD5 keeps F6 and B5)', () => {
+  assert.deepEqual(check('Int{}', { module: true }), { code: 'E0300', start: 0, end: 3 });
+  assert.deepEqual(check('f{}f{}', { module: true }), { code: 'E0300', start: 3, end: 4 });
 });

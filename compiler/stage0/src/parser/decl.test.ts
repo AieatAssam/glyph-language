@@ -29,6 +29,7 @@ test('main io{} parses to one declaration with no parameters, an io mark and an 
         start: 0,
         end: 9,
       }],
+      uses: [],
       types: [],
     },
   });
@@ -64,6 +65,7 @@ test('f(n Int)Int{} parses the parameter and the result type, with no mark', () 
         start: 0,
         end: 13,
       }],
+      uses: [],
       types: [],
     },
   });
@@ -92,6 +94,7 @@ test('a declaration with no parameters and no parentheses parses (RFC 0109 F1): 
         start: 0,
         end: 3,
       }],
+      uses: [],
       types: [],
     },
   });
@@ -110,7 +113,41 @@ test('ptype and rtype: Int and Bool are accepted as a parameter type and as a re
 });
 
 test('an empty program, with no tokens but EOF, is accepted', () => {
-  assert.deepEqual(parseText(''), { tree: { decls: [], types: [] } });
+  assert.deepEqual(parseText(''), { tree: { decls: [], uses: [], types: [] } });
+});
+
+const e0003 = (start: number, end: number) => ({ error: { code: 'E0003', start, end } });
+
+test('use util main io{print f(1)} parses to one Use and one Decl (RFC 0117 grammar)', () => {
+  const r = parseText('use util main io{print f(1)}');
+  assert.ok('tree' in r);
+  assert.deepEqual(r.tree.uses, [{
+    kind: 'use',
+    name: { kind: 'ident', text: 'util', start: 4, end: 8 },
+    start: 0,
+    end: 8,
+  }]);
+  assert.deepEqual(r.tree.decls.map((d) => d.name.text), ['main']);
+  assert.equal(r.tree.decls[0].name.start, 9);
+});
+
+test('use after a declaration keeps the declaration order, and uses keep source order (RFC 0117)', () => {
+  const r = parseText('f(a Int)Int{return a}use b main io{}use c');
+  assert.ok('tree' in r);
+  assert.deepEqual(r.tree.decls.map((d) => d.name.text), ['f', 'main']);
+  assert.deepEqual(r.tree.uses.map((u) => u.name.text), ['b', 'c']);
+});
+
+test('use NAME is E0003 at the keyword when a keyword is the name (RFC 0117 MD1)', () => {
+  assert.deepEqual(parseText('use use main io{}'), e0003(4, 7));
+});
+
+test('use NAME is E0100 at the token when the name is not an identifier (RFC 0117 grammar)', () => {
+  assert.deepEqual(parseText('use 1 main io{}'), e0100(4, 5));
+});
+
+test('use inside a block is E0100 at the keyword (RFC 0117 MD1)', () => {
+  assert.deepEqual(parseText('main io{use a}'), e0100(8, 11));
 });
 
 test('kc-fail-after-io: main io fail{print 1} gives E0100 at fail, since fail is no mark (RFC 0109 L1)', () => {
@@ -181,6 +218,7 @@ test('tdecl: type T{A|B} parses two bare tags, in order, with the declaration sp
   assert.deepEqual(parseText('type T{A|B}'), {
     tree: {
       decls: [],
+      uses: [],
       types: [{
         kind: 'tdecl',
         name: { kind: 'ident', text: 'T', start: 5, end: 6 },

@@ -1,0 +1,10 @@
+--- meta
+id: lex/kw-use-digit-name
+rfc: 0117
+kind: run
+--- source
+main io{let use1=3 print use1}
+--- expect-stdout
+3
+--- expect-exit
+0
