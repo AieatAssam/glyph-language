@@ -318,3 +318,20 @@ Implementers must:
 - Do not reject a second `ex` clause, and do not add a limit on their number.
 
 Designers: the Decl line of `spec/card.md` should give `{ex e}` in place of `[ex e]`. RFC 0113 W4 changes the spelling of `ex` on that line to `example`; that spelling change is separate. This ruling makes no spec edit.
+
+## 2026-12-15, issues #1270
+
+Question: `spec/card.md` says binding `input` is E0300. RFC 0109 rule B5 lists `Int`, `Bool`, `Byte`, `byte`, `int` and function names, and does not list `input`. Two texts disagree on whether a binding named `input` is E0300.
+
+governs: RFC 0114 (accepted, later than RFC 0109; amends RFC 0109 B5 and F6 to add `input`)
+
+retire: none
+
+Ruling: RFC 0114 governs. It was accepted after RFC 0109, and its rule I1 says `input` is a reserved name: a binding, parameter or declaration that takes it is E0300 at the name, and RFC 0109 B5 and F6 are amended to list it. So the card line is right, and the B5 text is stale until RFC 0114 is applied to it. This ruling adds no name. The name was reserved by RFC 0114, which is accepted; this ruling only says which accepted text holds.
+
+Implementers must:
+
+- Read RFC 0109 B5 as amended by RFC 0114 I1: the reserved names are `Int`, `Bool`, `Byte`, `byte`, `int`, `input`, and function names.
+- Report E0300 at the new name when a binding, parameter or declaration takes `input` (RFC 0114 I1).
+- Lex `input` as `IDENT`, not as a keyword (RFC 0114 I1 adds no keyword).
+- Designers: the B5 text in `rfcs/0109-kernel-v47.md` is not edited by this ruling. Its amendment in RFC 0114 governs.
