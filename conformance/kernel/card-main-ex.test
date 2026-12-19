@@ -1,0 +1,10 @@
+--- meta
+id: kernel/card-main-ex
+rfc: 0120
+kind: run
+--- source
+main io{print 1}example 1==1
+--- expect-stdout
+1
+--- expect-exit
+0
