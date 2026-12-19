@@ -23,6 +23,7 @@ export type Punctuation = (typeof PUNCTUATION)[number];
 // IDENT, INT, TEXT, NEWLINE and EOF are the other five. Values are unique: KW_PRINT, KW_WHILE,
 // KW_RETURN and KW_EXAMPLE keep the values of the words they replace (RFC 0113 W1), KW_FAIL takes
 // the next free value, PIPE takes the free value 19, and KW_TYPE and KW_MATCH take the next two (RFC 0116).
+// KW_USE takes the free value 42, since 40 and 41 are LBRACKET and RBRACKET (RFC 0115 T1).
 export const Kind = {
   KW_PRINT: 0,
   KW_LET: 1,
@@ -41,7 +42,7 @@ export const Kind = {
   KW_FAIL: 37,
   KW_TYPE: 38,
   KW_MATCH: 39,
-  KW_USE: 40,
+  KW_USE: 42,
   LPAREN: 14,
   RPAREN: 15,
   LBRACE: 16,

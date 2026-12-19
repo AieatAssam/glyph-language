@@ -55,10 +55,10 @@ test('there are twenty punctuation kinds, one per token', () => {
   assert.equal(new Set(kinds).size, 20);
 });
 
-test('every kind value is unique (rule 12): 42 kinds, no two equal', () => {
+test('every kind value is unique (rule 12): 43 kinds, no two equal', () => {
   const values = Object.values(Kind);
-  assert.equal(values.length, 42);
-  assert.equal(new Set(values).size, 42);
+  assert.equal(values.length, 43);
+  assert.equal(new Set(values).size, 43);
 });
 
 test('the keyword and punctuation kinds are all members of Kind', () => {
@@ -120,4 +120,10 @@ test('lex/kw-print: print is KW_PRINT', () => {
 test('let wh=1 lexes as KW_LET IDENT ASSIGN INT: wh is a name', () => {
   const kinds = lex(Buffer.from('let wh=1')).tokens.map((t) => t.kind);
   assert.deepEqual(kinds.slice(0, 4), [Kind.KW_LET, Kind.IDENT, Kind.ASSIGN, Kind.INT]);
+});
+
+test('use is KW_USE, and no keyword shares a kind with [ or ] (RFC 0117, RFC 0115 T1)', () => {
+  assert.deepEqual(lex(Buffer.from('use')).tokens[0], { kind: Kind.KW_USE, start: 0, end: 3 });
+  assert.notEqual(Kind.KW_USE, Kind.LBRACKET);
+  assert.notEqual(Kind.KW_USE, Kind.RBRACKET);
 });
