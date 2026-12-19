@@ -12,7 +12,7 @@
 // `type NAME{alt|alt}`. ptype and rtype are now `Int`, `Bool` or any IDENT (L3): whether a name
 // is a declared type is the checker's job (D4, E0301), so the parser takes any IDENT there.
 import { Kind, type Token } from '../lexer/token.ts';
-import type { Alt, Decl, Example, Ident, Param, Span, TypeDecl } from './ast.ts';
+import type { Alt, Decl, Example, Ident, Param, Span, TypeDecl, Use } from './ast.ts';
 import { errAt, type ParseError, nameErr } from './errors.ts';
 import type { Expr } from './ast.ts';
 import { parseBlock } from './stmt.ts';
@@ -105,6 +105,18 @@ function parseAlt(tokens: readonly Token[], at: number): { alt: Alt; next: numbe
     end: tokens[i - 1].end,
   };
   return { alt, next: i };
+}
+
+export type UseStep = { use: Use; next: number } | ParseError;
+
+// Reads `use NAME` starting at the `use` keyword at tokens[at] (RFC 0117 grammar: use = "use"
+// IDENT). Where NAME is required, a keyword is E0003 and any other token is E0100 (G3, MD1).
+export function parseUse(tokens: readonly Token[], at: number): UseStep {
+  const kw = tokens[at];
+  const nameTok = tokens[at + 1];
+  if (nameTok.kind !== Kind.IDENT) return nameErr(nameTok);
+  const use: Use = { kind: 'use', name: identOf(nameTok), start: kw.start, end: nameTok.end };
+  return { use, next: at + 2 };
 }
 
 export function parseDecl(tokens: readonly Token[], at: number, expr: ExprParser): DeclStep {

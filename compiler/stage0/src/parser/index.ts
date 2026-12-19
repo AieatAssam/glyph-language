@@ -1,18 +1,19 @@
 // Parser entry (RFC 0104 grammar: program = { decl } EOF; RFC 0116 L3: program = { item } EOF with
-// item = decl | tdecl). The parser reads the tokens that the lexer returns for a file that has no
+// item = decl | tdecl; RFC 0117: program = { use | decl } EOF, use = "use" IDENT, kept in `uses`). The parser reads the tokens that the lexer returns for a file that has no
 // lexical error, and gives a tree or one E0100 (or E0003 for a keyword used as a name).
 // The tree keeps declarations and type declarations in two lists, each in source order.
 import { Kind, type Token } from '../lexer/token.ts';
-import { type Decl, type ExprParser, type ParseError, parseDecl, parseTypeDecl } from './decl.ts';
-import type { TypeDecl } from './ast.ts';
+import { type Decl, type ExprParser, type ParseError, parseDecl, parseTypeDecl, parseUse } from './decl.ts';
+import type { TypeDecl, Use } from './ast.ts';
 import { parseExpr } from './expr.ts';
 
 export type { Decl, ParseError, Param, Ident, Span } from './decl.ts';
-export type { Alt, TypeDecl } from './ast.ts';
+export type { Alt, TypeDecl, Use } from './ast.ts';
 export type { Expr } from './expr.ts';
 
 export interface Program {
   decls: Decl[];
+  uses: Use[];
   types: TypeDecl[];
 }
 
@@ -28,9 +29,17 @@ export function parse(tokens: readonly Token[], expr: ExprParser = parseExpr): P
     throw new Error('parse: tokens must be the output of lex() and end in EOF');
   }
   const decls: Decl[] = [];
+  const uses: Use[] = [];
   const types: TypeDecl[] = [];
   let i = 0;
   while (toks[i].kind !== Kind.EOF) {
+    if (toks[i].kind === Kind.KW_USE) {
+      const step = parseUse(toks, i);
+      if ('code' in step) return { error: step };
+      uses.push(step.use);
+      i = step.next;
+      continue;
+    }
     if (toks[i].kind === Kind.KW_TYPE) {
       const step = parseTypeDecl(toks, i);
       if ('code' in step) return { error: step };
@@ -43,5 +52,5 @@ export function parse(tokens: readonly Token[], expr: ExprParser = parseExpr): P
     decls.push(step.decl);
     i = step.next;
   }
-  return { tree: { decls, types } };
+  return { tree: { decls, uses, types } };
 }

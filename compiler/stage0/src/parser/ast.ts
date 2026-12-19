@@ -32,6 +32,13 @@ export interface Decl extends Span {
   examples: Example[];
 }
 
+// `use NAME` at top level (RFC 0117 grammar). The span runs from the `use` keyword to the end of
+// NAME. It is a program-level import, not a declaration, so it is not in Node.
+export interface Use extends Span {
+  kind: 'use';
+  name: Ident;
+}
+
 // From the `example` keyword to the end of its expression (RFC 0113 W2).
 export interface Example extends Span {
   kind: 'example';

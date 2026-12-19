@@ -27,8 +27,9 @@
 # rule inside `!` records no hit for the coverage check. Ceiling: none known. Upgrade path: none needed.
 
 program    <- decls "\n"? !.
-decls      <- ( " "* item )* " "*
+decls      <- ( " "* ( use / item ) )* " "*
 item       <- decl / tdecl
+use        <- "use" " "+ ident
 decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? " "* block ( " "* "example" " "* expr )*
 tdecl      <- "type" " " ident "{" alt ( "|" alt )* "}"
 alt        <- ident ( "(" fty ( "," fty )* ")" )?
@@ -60,5 +61,5 @@ unary      <- ( "-" / "not" ) " "* unary / primary
 primary    <- int / text / "true" / "false" / call_expr / ident / "(" " "* expr " "* ")"
 text       <- "\"" text_char* "\""
 text_char  <- "\\\\" / "\\\"" / [^"\\]
-ident      <- !( ( "let" / "var" / "if" / "else" / "while" / "return" / "true" / "false" / "and" / "or" / "not" / "example" / "io" / "print" / "fail" / "type" / "match" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
+ident      <- !( ( "let" / "var" / "if" / "else" / "while" / "return" / "true" / "false" / "and" / "or" / "not" / "example" / "io" / "print" / "fail" / "type" / "match" / "use" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
 int        <- [0-9]+
