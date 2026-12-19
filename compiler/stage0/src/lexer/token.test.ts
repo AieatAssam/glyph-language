@@ -20,7 +20,7 @@ const RFC_KEYWORDS = [
 
 // The seventeen punctuation tokens of RFC 0104 rule 10, then | (RFC 0116 L2).
 const RFC_PUNCTUATION = [
-  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '|',
+  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '|', '[', ']',
 ];
 
 test('the keywords equal the RFC 0113 list plus type and match, in order', () => {
@@ -44,26 +44,21 @@ test('while, return, example, print and fail each have their own kind', () => {
   assert.equal(new Set(own).size, 5);
 });
 
-test('the punctuation spellings equal the RFC 0104 tokens plus |, in order', () => {
+test('the punctuation spellings equal the RFC 0104 tokens plus | and, from RFC 0115 T1, [ and ], in order', () => {
   assert.deepEqual([...PUNCTUATION], RFC_PUNCTUATION);
   assert.deepEqual(Object.keys(PUNCTUATION_KIND), RFC_PUNCTUATION);
 });
 
-test('there are eighteen punctuation kinds, one per token', () => {
+test('there are twenty punctuation kinds, one per token', () => {
   const kinds = RFC_PUNCTUATION.map((p) => PUNCTUATION_KIND[p as keyof typeof PUNCTUATION_KIND]);
-  assert.equal(kinds.length, 18);
-  assert.equal(new Set(kinds).size, 18);
+  assert.equal(kinds.length, 20);
+  assert.equal(new Set(kinds).size, 20);
 });
 
-test('every kind value is unique (rule 12): 41 kinds, no two equal', () => {
+test('every kind value is unique (rule 12): 42 kinds, no two equal', () => {
   const values = Object.values(Kind);
-  assert.equal(values.length, 41);
-  assert.equal(new Set(values).size, 41);
-});
-
-test('use is KW_USE, the free value 40 (RFC 0117)', () => {
-  assert.equal(KEYWORD_KIND.use, Kind.KW_USE);
-  assert.equal(Kind.KW_USE, 40);
+  assert.equal(values.length, 42);
+  assert.equal(new Set(values).size, 42);
 });
 
 test('the keyword and punctuation kinds are all members of Kind', () => {
