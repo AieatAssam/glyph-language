@@ -1,0 +1,10 @@
+--- meta
+id: lex/kw-use-inside-word
+rfc: 0117
+kind: run
+--- source
+main io{let reuse=4 print reuse}
+--- expect-stdout
+4
+--- expect-exit
+0
