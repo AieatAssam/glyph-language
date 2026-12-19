@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 29,
+     "start": 29
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "t],h Int)Int{var i=0var r=-1while r==-1 and i<len(k){if k[i]==h{r=i}else{i=i+1}}return r}main io{var keys=arr()var vals="
+  }
+ ],
+ "key": "2ad1a398ce5164a2",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 185
+}
