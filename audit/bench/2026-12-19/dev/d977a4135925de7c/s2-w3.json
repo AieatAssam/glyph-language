@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " s=input()let n=len(s)var total=0 var i=0 while i<n{let v=val(s[i])var nxt=0 if i+1<n{nxt=val(s[i+1])}if v<nxt{total=tot"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 142
+}

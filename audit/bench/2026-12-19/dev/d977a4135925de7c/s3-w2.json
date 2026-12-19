@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 17,
+     "start": 16
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "value(c Int)Int{\nif c==73{return 1}else{}\nif c==86{return 5}else{}\nif c==88{return 10}else{}\nif c==76{return 50}else"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 138
+}
