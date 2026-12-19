@@ -12,7 +12,7 @@
 // `type NAME{alt|alt}`. ptype and rtype are now `Int`, `Bool` or any IDENT (L3): whether a name
 // is a declared type is the checker's job (D4, E0301), so the parser takes any IDENT there.
 import { Kind, type Token } from '../lexer/token.ts';
-import type { Alt, Decl, Example, Ident, Param, Span, TypeDecl } from './ast.ts';
+import type { Alt, ArrayType, Decl, Example, Ident, Param, Span, TypeDecl, TypeNode } from './ast.ts';
 import { errAt, type ParseError, nameErr } from './errors.ts';
 import type { Expr } from './ast.ts';
 import { parseBlock } from './stmt.ts';
@@ -120,10 +120,15 @@ export function parseDecl(tokens: readonly Token[], at: number, expr: ExprParser
     i = list.next;
   }
 
-  let result: Ident | null = null;
+  let result: TypeNode | null = null;
   if (tokens[i].kind === Kind.IDENT) {
     result = identOf(tokens[i]);
     i += 1;
+  } else if (tokens[i].kind === Kind.LBRACKET) {
+    const arr = parseArrayType(tokens, i);
+    if ('code' in arr) return arr;
+    result = arr.type;
+    i = arr.next;
   }
 
   let io: Span | null = null;
@@ -178,12 +183,31 @@ function parseParams(tokens: readonly Token[], at: number): { params: Param[]; n
   }
 }
 
+// Reads the array type `[Int]` (arr_type, RFC 0115 T1) starting at the "[" at index at. The element must be the
+// IDENT Int, and "]" must follow it. Any other token there is E0100 at that token, so `[Bool]` is E0100
+// at Bool.
+export function parseArrayType(tokens: readonly Token[], at: number): { type: ArrayType; next: number } | ParseError {
+  const elem = tokens[at + 1];
+  if (elem.kind !== Kind.IDENT || elem.text !== 'Int') return errAt(elem);
+  const close = tokens[at + 2];
+  if (close.kind !== Kind.RBRACKET) return errAt(close);
+  const type: ArrayType = { kind: 'array', text: '[Int]', start: tokens[at].start, end: close.end };
+  return { type, next: at + 3 };
+}
+
 // Reads one param, `IDENT ptype`. A keyword as the name is E0003 (G3); any other non-IDENT is E0100.
 function parseParam(tokens: readonly Token[], at: number): { param: Param; next: number } | ParseError {
   const nameTok = tokens[at];
   if (nameTok.kind !== Kind.IDENT) return nameErr(nameTok);
   const typeTok = tokens[at + 1];
-  // ptype (L3): Int, Bool or a declared type name, which is any IDENT. Any other token is E0100.
+  // ptype (L3): Int, Bool or a declared type name, which is any IDENT, or the array type [Int] (T1).
+  // Any other token is E0100.
+  if (typeTok.kind === Kind.LBRACKET) {
+    const arr = parseArrayType(tokens, at + 1);
+    if ('code' in arr) return arr;
+    const param: Param = { kind: 'param', name: identOf(nameTok), type: arr.type, start: nameTok.start, end: arr.type.end };
+    return { param, next: arr.next };
+  }
   if (typeTok.kind !== Kind.IDENT) return errAt(typeTok);
   const param: Param = {
     kind: 'param',
