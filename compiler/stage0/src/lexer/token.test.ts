@@ -12,10 +12,10 @@ import {
   keywordKind,
 } from './token.ts';
 
-// The fifteen keywords of RFC 0113 W1, in its order, then type and match (RFC 0116 L1).
+// The fifteen keywords of RFC 0113 W1, in its order, then type and match (RFC 0116 L1), then use (RFC 0117).
 const RFC_KEYWORDS = [
   'let', 'var', 'if', 'else', 'while', 'return', 'true', 'false', 'and', 'or', 'not', 'example', 'io',
-  'print', 'fail', 'type', 'match',
+  'print', 'fail', 'type', 'match', 'use',
 ];
 
 // The seventeen punctuation tokens of RFC 0104 rule 10, then | (RFC 0116 L2).
@@ -28,10 +28,10 @@ test('the keywords equal the RFC 0113 list plus type and match, in order', () =>
   assert.deepEqual(Object.keys(KEYWORD_KIND), RFC_KEYWORDS);
 });
 
-test('there are seventeen keyword kinds, one per keyword', () => {
+test('there are eighteen keyword kinds, one per keyword', () => {
   const kinds = RFC_KEYWORDS.map((word) => KEYWORD_KIND[word as keyof typeof KEYWORD_KIND]);
-  assert.equal(kinds.length, 17);
-  assert.equal(new Set(kinds).size, 17);
+  assert.equal(kinds.length, 18);
+  assert.equal(new Set(kinds).size, 18);
 });
 
 test('while, return, example, print and fail each have their own kind', () => {
@@ -55,10 +55,15 @@ test('there are eighteen punctuation kinds, one per token', () => {
   assert.equal(new Set(kinds).size, 18);
 });
 
-test('every kind value is unique (rule 12): 40 kinds, no two equal', () => {
+test('every kind value is unique (rule 12): 41 kinds, no two equal', () => {
   const values = Object.values(Kind);
-  assert.equal(values.length, 40);
-  assert.equal(new Set(values).size, 40);
+  assert.equal(values.length, 41);
+  assert.equal(new Set(values).size, 41);
+});
+
+test('use is KW_USE, the free value 40 (RFC 0117)', () => {
+  assert.equal(KEYWORD_KIND.use, Kind.KW_USE);
+  assert.equal(Kind.KW_USE, 40);
 });
 
 test('the keyword and punctuation kinds are all members of Kind', () => {
