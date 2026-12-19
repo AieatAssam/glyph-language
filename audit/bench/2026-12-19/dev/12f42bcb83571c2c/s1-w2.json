@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 345,
+     "start": 345
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "p]=code[pc+1]sp=sp+1pc=pc+2}if op==2{sp=sp-1pc=pc+1}if op==3{st[sp]=st[sp-1]sp=sp+1pc=pc+1}if op==4{let t=st[sp-1]st[sp-"
+  }
+ ],
+ "key": "12f42bcb83571c2c",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 351
+}
