@@ -21,7 +21,7 @@ export interface Io {
 }
 
 const VERSION = 'glyphc 0.0.0';
-const USAGE = 'usage: glyphc --version | check FILE | run FILE | build FILE -o OUT';
+const USAGE = 'usage: glyphc --version | check [--module] FILE | run FILE | build FILE -o OUT';
 
 // Returns the exit status: 0 for --version and for explain with a known code, 1 for a path that is
 // not a source file and for explain with an unknown code, 2 for everything else in this subtask.
@@ -37,13 +37,15 @@ export function run(argv: readonly string[], io: Io): number {
     io.stdout.write(`${line}\n`);
     return 0;
   }
+  // `check --module FILE` (RFC 0117 MD5) takes the path rule of `check FILE`, so the flag is dropped here.
+  const args = argv[0] === 'check' && argv[1] === '--module' ? ['check', ...argv.slice(2)] : argv;
   // The source-file rule comes first. The path is not read, so a missing file gives the same record.
-  const [sub, path] = argv;
+  const [sub, path] = args;
   if (isFileCommand(sub) && path !== undefined && !isSourceFile(path)) {
     io.stderr.write(`${toJsonLine(notSourceFile())}\n`);
     return 1;
   }
-  if (isCompileCommand(argv)) {
+  if (isCompileCommand(args)) {
     // ponytail: see the note at the top of this file.
     io.stderr.write('glyphc: no front end yet\n');
     return 2;

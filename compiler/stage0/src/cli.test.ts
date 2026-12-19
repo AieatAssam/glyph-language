@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from './cli.ts';
 
-const USAGE = 'usage: glyphc --version | check FILE | run FILE | build FILE -o OUT\n';
+const USAGE = 'usage: glyphc --version | check [--module] FILE | run FILE | build FILE -o OUT\n';
 
 function call(argv: string[]): { code: number; out: string; err: string } {
   const out: string[] = [];

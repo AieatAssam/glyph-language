@@ -45,9 +45,13 @@ export function gateRecord(
 }
 
 // The check --module of a file: its gate (MD6), then own, the checks of the module alone (MD5).
-// own is passed in, so this file does not depend on the checker.
-export function moduleCheck(read: Reader, own: (source: Buffer) => Diagnostic | null): ModuleCheck {
+// own is passed in, so this file does not depend on the checker. It gets the source and the path,
+// since the module's own imports are read from its directory.
+export function moduleCheck(
+  read: Reader,
+  own: (source: Buffer, path: string) => Diagnostic | null,
+): ModuleCheck {
   const check: ModuleCheck = (path, source, inProgress) =>
-    gateRecord(path, source, read, check, inProgress) ?? own(source);
+    gateRecord(path, source, read, check, inProgress) ?? own(source, path);
   return check;
 }
