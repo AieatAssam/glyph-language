@@ -81,9 +81,9 @@ export function checkDiagnostic(buf: Buffer, options: CheckOptions = {}): Diagno
     types: [...tree.types, ...modules.flatMap((m) => m.tree.types)],
   };
   const found: Diagnostic[] = [
-    ...checkTypes(seen),
-    ...checkReturns(seen),
-    ...checkEffects(seen.decls),
+    ...checkTypes(seen, tree),
+    ...checkReturns(seen, tree),
+    ...checkEffects(seen.decls, tree.decls),
   ];
   if (found.length > 0) {
     found.sort((a, b) => a.span.start - b.span.start);
