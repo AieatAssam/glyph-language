@@ -8,7 +8,10 @@
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 import type { Decl, Ident, Program } from '../parser/index.ts';
-import { RESERVED } from './bindings.ts';
+
+// Names no function may take (RFC 0109 B5, and RFC 0114 I1 for input). Exported so the module
+// reserved-name check (RFC 0117 MD2) reuses this set and does not copy it.
+export const RESERVED = new Set(['Int', 'Bool', 'Byte', 'byte', 'int', 'input']);
 
 // Returns the record for the first program error, or null. eof is the byte offset of the
 // end-of-file token, where a missing `main` is reported (M1).

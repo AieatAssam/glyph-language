@@ -14,13 +14,15 @@ import { checkExamples } from './check/examples.ts';
 import { checkProgram } from './check/program.ts';
 import { checkReturns } from './check/returns.ts';
 import { checkTypes } from './check/types.ts';
+import { firstReservedImport } from './modules/names.ts';
 import { lex } from './lexer/index.ts';
 import { parse } from './parser/index.ts';
 
 // Returns the record line for the first lexical, syntax or checker error in buf, or null when buf
-// passes. The program pass (RFC 0109 F6, B5, M1) runs first, on the parser's declarations after a
-// clean parse (C0). The types, return and effect passes run after it, and the earliest of their
-// errors by position is the one returned.
+// passes. The reserved-name check of a `use` (RFC 0117 MD2) runs first after a clean parse, and
+// stops the file. The program pass (RFC 0109 F6, B5, M1) runs next, on the parser's declarations.
+// The types, return and effect passes run after it, and the earliest of their errors by position is
+// the one returned.
 export function checkRecord(buf: Buffer): string | null {
   const lexed = lexRecord(buf);
   if (lexed !== null) return lexed;
@@ -28,6 +30,10 @@ export function checkRecord(buf: Buffer): string | null {
   const parsed = parse(tokens);
   if (!('tree' in parsed)) {
     return toJsonLine({ code: parsed.error.code, span: { start: parsed.error.start, end: parsed.error.end } });
+  }
+  const reserved = firstReservedImport(parsed.tree.uses);
+  if (reserved !== null) {
+    return toJsonLine({ code: 'E0300', span: { start: reserved.start, end: reserved.end } });
   }
   const eof = tokens[tokens.length - 1].start;
   const program = checkProgram(parsed.tree, eof);
