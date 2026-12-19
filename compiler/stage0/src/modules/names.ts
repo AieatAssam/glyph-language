@@ -9,7 +9,8 @@ import type { Ident, Use } from '../parser/index.ts';
 // The codes a `use` can give before any module is checked (MD2). E0305 is the gate's code (MD6).
 export type ModuleError = 'E0300' | 'E0305';
 
-export type ModuleSource = { source: Buffer } | { code: ModuleError };
+// A module's path (its key for the gate's cycle check) and source, or the code of its failure.
+export type ModuleSource = { path: string; source: Buffer } | { code: ModuleError };
 
 // The path of the module file for NAME in dir (MD2), or null when NAME is not a word.
 // ponytail: the lexer already excludes a name that is not a word, since a use takes an IDENT
@@ -44,5 +45,5 @@ export function readModule(
   const path = moduleFile(dir, name);
   if (path === null) return { code: 'E0305' };
   const source = read(path);
-  return source === undefined ? { code: 'E0305' } : { source };
+  return source === undefined ? { code: 'E0305' } : { path, source };
 }
