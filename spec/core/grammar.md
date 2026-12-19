@@ -38,7 +38,7 @@ The grammar needs one token of lookahead. No statement starts with `(`, a unary 
 
 Syntax rules. Each names the token that carries E0100 or E0003.
 
-G1. Statements and declarations have no separator. The parser never sees a gap: lexical rule 4 checks gaps first.
+G1. Statements and declarations have no separator. The parser never sees a gap (lexical rule 4).
 
 G2. `return` ends its block. After `return [expr]`, any token other than `}` is E0100 at that token. So `{return print 1}` is E0100 at `print`, and `{return x=1}` is E0100 at `=`.
 

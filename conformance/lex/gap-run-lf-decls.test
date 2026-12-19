@@ -1,0 +1,11 @@
+--- meta
+id: lex/gap-run-lf-decls
+rfc: 0119
+kind: run
+--- source
+f(n Int)Int{return n*2}
+main io{print f(4)}
+--- expect-stdout
+8
+--- expect-exit
+0

@@ -1,8 +1,10 @@
 --- meta
 id: lex/v6-fmt-space-punct
 rfc: 0104
-kind: compile-error
+kind: run
 --- source
 main io{print (1)}
---- expect-errors
-{"code":"E0002","span":{"start":13,"end":14},"fix":{"span":{"start":13,"end":14},"replacement":""}}
+--- expect-stdout
+1
+--- expect-exit
+0
