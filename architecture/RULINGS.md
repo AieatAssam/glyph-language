@@ -163,7 +163,6 @@ governs: RFC 0109 (grammar and spacing); RFC 0020 only for the forms that in-for
 retire: none
 
 Ruling: `spec/core/grammar.md` as amended by RFC 0109 is the grammar, and lexical rule 4 is the spacing. The RFC 0020 forms in the peg file bind only as far as the in-force test `parse/legacy-fn-print-two` needs them, by the 2026-12-07 ruling. Whether RFC 0020 stays accepted-but-needed or is superseded is the owner's decision (issue #1148). This ruling gives `print` no meaning (2026-12-06 ruling). The peg header's condition "until RFC 0105 retires it" names an event that is not in force: RFC 0105 is superseded and does not name RFC 0020.
-
 Implementers must:
 
 - Make the peg spacing exact: each gap is none or one space exactly as lexical rule 4 gives. Remove the `" "*` looseness and its ponytail note.
@@ -335,3 +334,48 @@ Implementers must:
 - Report E0300 at the new name when a binding, parameter or declaration takes `input` (RFC 0114 I1).
 - Lex `input` as `IDENT`, not as a keyword (RFC 0114 I1 adds no keyword).
 - Designers: the B5 text in `rfcs/0109-kernel-v47.md` is not edited by this ruling. Its amendment in RFC 0114 governs.
+
+## 2026-12-19, issue #1334
+
+Question: `spec/core/lexical.md` rule 4, and the Source and Layout lines of `spec/card.md`, make LF outside a text literal E0002 and make every gap other than the canonical gap E0002. RFC 0121 (accepted) replaces rules 3 and 4 of RFC 0104 and the card's Source and Layout lines: spaces and LF between tokens are accepted in any amount, and E0002 applies only to two word tokens with no space or LF between them. Which holds?
+
+governs: RFC 0121
+
+retire: lex/v6-fmt-two-spaces
+retire: lex/v6-fmt-space-punct
+retire: lex/v6-fmt-newline
+retire: lex/v6-fmt-trailing-lf
+retire: lex/v6-fmt-leading-space
+retire: lex/v6-first-error-only
+retire: lex/v6-err-only-lf
+retire: kernel/cli-newline-only
+
+Ruling: RFC 0121 governs. It was accepted later than RFC 0104, and it names rules 3 and 4 and the card's Source and Layout lines as the text it amends. Its Design gives the replacement gap rule in full. The grammar gets no gap rule (RFC 0121, Design): gaps belong to the lexer. The rulings of 2026-12-09 (issue #1181) and 2026-12-11 (issue #1203) rest on rule 4 as RFC 0104 wrote it, so their spacing parts are replaced by this ruling. Their other parts stand. The eight tests above are the ones RFC 0121's test plan rewrites.
+
+Implementers must:
+
+- Build RFC 0121 rules 3 and 4 in the lexer. Two word tokens with no space or LF between them are E0002, with a zero-length span at the point between them and one space as the fix. Any other gap of spaces and LF is accepted, in any amount. A control character in a gap is E0001 (rule 4a).
+- Remove the gap rules from `spec/grammar.peg` (the `" "*` and `" "+` forms). RFC 0121 gives the grammar no gap rule.
+- Keep `lex/v6-fmt-missing-space` as it is. RFC 0121 keeps E0002 for two word tokens with no space.
+- Rewrite the eight tests above to the expectations in RFC 0121's test plan, in the implementing PR.
+- Designers: `spec/core/lexical.md` rule 4 and the card's Source and Layout lines still carry the old text. Rewriting them is a spec edit and is not made by this ruling.
+
+## 2026-12-19, issues #1335 and #1338
+
+Question: `spec/core/records.md` D4 and `spec/core/grammar.md` G4 make `Text` as a parameter or result type E0301, and `spec/card.md` (its Types line) does not give RFC 0128's Text rules. RFC 0128 (accepted, later than RFC 0109 and RFC 0116) makes `Text` a type that may be the type of a parameter, a result, a `let` and a `var` (T3), and gives it equality, `len`, `at` and `line()` (T4 to T8). Which holds?
+
+governs: RFC 0128
+
+retire: parse/v6-err-ptype-text
+retire: parse/v6-gram-ptype
+retire: records/err-unknown-type
+retire: kernel/kc-fn-word
+
+Ruling: RFC 0128 governs for `Text`. It was accepted later, and its Amends line names RFC 0109 rules T3, B5 and F6 and the Types and Trap lines of the card. So `Text` is a valid parameter and result type, and E0301 is not given at it in those positions. Its own rules give `Text` its meaning (T1 to T12). The spec text in `records.md` D4 and `grammar.md` G4, and the card's Types line, are stale against RFC 0128. Designers revise them; this ruling makes no spec edit. The four tests above expect E0301 at `Text` in a parameter or result type or as a declaration, which RFC 0128 no longer gives, so the implementing PR rewrites them.
+
+Implementers must:
+
+- Accept `Text` as a parameter, result, `let` and `var` type (RFC 0128 T1, T3). E0301 at `Text` remains where `Text` is used as a value (T1).
+- Keep `Text` as a field type out of records: a `type` field is `Int` or `Bool` (T3, records D4).
+- Reserve `Text`, `line` and `at` as RFC 0128 T1 says: a binding, parameter or declaration that takes one is E0300 at the name. The implementing PR checks the in-force tests for those names and rewrites any that bind them.
+- Rewrite or retire the four tests above to what RFC 0128 gives for the same source.
