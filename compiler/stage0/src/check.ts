@@ -6,9 +6,9 @@
 // passes (check/types.ts, returns.ts, effects.ts) get a record. Ceiling: the record is the first error
 // only, and the passes run on the whole tree, so a later pass's error earlier in the file wins by
 // position. Upgrade path: RFC 0109 fixes the order of passes; then this file follows it.
-// ponytail: a file with imports gets no example run (EX3): codegen does not yet emit calls into
-// another module (RFC 0117 subtask 10). Ceiling: a false example in a file with a `use` is not
-// reported. Upgrade path: subtask 10, then this branch runs for every file.
+// ponytail: an entry with a `use` gets no example run (EX3): codegen does not yet emit calls into
+// another module (RFC 0117 subtask 10). Ceiling: a false example in such an entry is not reported,
+// though a module's examples are run (MD7). Upgrade path: subtask 10, then this branch runs for every file.
 import type { Buffer } from 'node:buffer';
 import { compile } from './compile.ts';
 import { toJsonLine, type Diagnostic } from './diagnostic.ts';
@@ -92,10 +92,14 @@ export function checkDiagnostic(buf: Buffer, options: CheckOptions = {}): Diagno
   // C0: the examples are checked only when no other error is reported (EX2, subtask 12).
   const examples = checkExamples(tree);
   if (examples.length > 0) return examples[0];
-  if (modules.length > 0) return null;
+  // ponytail: an entry with a use line gets no example run. Its examples may call an imported function,
+  // and codegen does not yet emit calls into another module (RFC 0117 subtask 10). A module's examples
+  // do run (MD7): a call it makes to an import makes codegen throw, so its examples then give no record.
+  // Ceiling: those examples go unreported. Upgrade path: subtask 10.
+  if (modules.length > 0 && options.module !== true) return null;
   // EX3: then each example is run, through the same codegen that build and run use. A false example
   // or a trapping one is E0202 with its span (subtask 19). Any other reason is not a record.
-  const ran = compile(buf);
+  const ran = compile(buf, { module: options.module === true });
   if (!('wasm' in ran) && ran.code === 'E0202' && ran.span !== undefined) {
     return { code: 'E0202', span: ran.span };
   }
