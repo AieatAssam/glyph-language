@@ -10,11 +10,13 @@
 // A `build` of one gets the compile reason on standard error and exit 1, since the reason is the only
 // useful output. Ceiling: `run` and `build` generate only the forms codegen.ts names in its ponytail.
 // Upgrade path: the codegen RFC that generates the rest of the kernel and then the standard library.
+// `run` and `build` compile the entry with the modules its `use` lines name (RFC 0117 MD8), through
+// modules/program.ts; a file with no `use` line compiles as it did before.
 import { Buffer } from 'node:buffer';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { checkFileRecord } from './check.ts';
 import { run as runCli } from './cli.ts';
-import { compile } from './compile.ts';
+import { compileProgram } from './modules/program.ts';
 import { isSourceFile } from './source-file.ts';
 import { run as runWasm } from '../../../toolkit/run.ts';
 
@@ -41,7 +43,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (sub === 'run' && argv.length === 2 && isSourceFile(path) && existsSync(path)) {
-    const compiled = compile(Buffer.from(readFileSync(path)));
+    const compiled = compileProgram({ path, source: Buffer.from(readFileSync(path)) }, readSource);
     if ('wasm' in compiled) {
       const r = await runWasm(compiled.wasm);
       process.stdout.write(r.stdout);
@@ -56,7 +58,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (sub === 'build' && argv.length === 4 && argv[2] === '-o' && argv[3] !== '' &&
       isSourceFile(path) && existsSync(path)) {
-    const compiled = compile(Buffer.from(readFileSync(path)));
+    const compiled = compileProgram({ path, source: Buffer.from(readFileSync(path)) }, readSource);
     if ('wasm' in compiled) {
       writeFileSync(argv[3], compiled.wasm);
       return 0;
