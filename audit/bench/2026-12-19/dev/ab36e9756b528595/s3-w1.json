@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 14,
+     "start": 13
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "letter(c Int) Bool {\n  return (c >= 65 and c <= 90) or (c >= 97 and c <= 122)\n}\n\nlower(c Int) Int {\n  if c >= 65 "
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 340
+}

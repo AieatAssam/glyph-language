@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 17,
+     "start": 16
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "gcd(a Int,b Int) Int {\nvar x=a\nvar y=b\nwhile y!=0{\nlet t=x%y\nx=y\ny=t\n}\nreturn x\n}\nmain io {\nlet a=input()\nlet b=inpu"
+  }
+ ],
+ "key": "bc36291987d8d943",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 66
+}

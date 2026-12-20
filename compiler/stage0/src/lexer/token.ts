@@ -11,10 +11,10 @@ export const KEYWORDS = [
 
 export type Keyword = (typeof KEYWORDS)[number];
 
-// The eighteen punctuation and operator tokens: the seventeen of RFC 0104 rule 10, then `|`
-// (RFC 0116 L2). There is no `:` or `;`.
+// The twenty punctuation and operator tokens: the seventeen of RFC 0104 rule 10, then `|` (RFC 0116 L2),
+// then `[` and `]` (RFC 0115 T1). There is no `:` or `;`.
 export const PUNCTUATION = [
-  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '|',
+  '(', ')', '{', '}', ',', '=', '==', '!=', '<', '<=', '>', '>=', '+', '-', '*', '/', '%', '|', '[', ']',
 ] as const;
 
 export type Punctuation = (typeof PUNCTUATION)[number];
@@ -64,6 +64,8 @@ export const Kind = {
   TEXT: 34,
   NEWLINE: 35,
   EOF: 36,
+  LBRACKET: 40,
+  RBRACKET: 41,
 } as const;
 
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -109,6 +111,8 @@ export const PUNCTUATION_KIND: Readonly<Record<Punctuation, Kind>> = {
   '/': Kind.SLASH,
   '%': Kind.PERCENT,
   '|': Kind.PIPE,
+  '[': Kind.LBRACKET,
+  ']': Kind.RBRACKET,
 };
 
 // One token. start and end are byte offsets, end exclusive. text is set only where the lexer keeps it.

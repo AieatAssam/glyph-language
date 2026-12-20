@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var c=input() var commas=0 var has=false while c!=-1{if c==10{if has{print commas+1}has=false commas=0}else{has=t"
+  }
+ ],
+ "key": "3ec4125a217c6f69",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 65
+}

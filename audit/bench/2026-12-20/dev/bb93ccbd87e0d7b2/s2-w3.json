@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 14,
+     "start": 13
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sort(a[Int]){\nlet n=len(a)\nvar i=1\nwhile i<n{\nvar j=i\nvar go=true\nwhile go{\nif j>0{\nif a[j-1]>a[j]{\nvar t=a[j-1]\n"
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 186
+}

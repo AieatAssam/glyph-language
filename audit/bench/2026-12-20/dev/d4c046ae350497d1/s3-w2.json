@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 286,
+     "start": 285
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "while j<10{t[j]=c[j] j=j+1}r=v q=0 ok=true while q<k{d=r%10 t[d]=t[d]-1 if t[d]<0{ok=false}else{}r=r/10 q=q+1}if ok{prin"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 205
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 107,
+     "start": 106
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "e true{var a=input() var b=input() let g=gcd(a,b) print g print a/g*b}}"
+  }
+ ],
+ "key": "bc36291987d8d943",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 61
+}

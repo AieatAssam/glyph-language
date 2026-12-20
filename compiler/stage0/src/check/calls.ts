@@ -19,9 +19,15 @@ export interface Sig {
 
 export type Sigs = ReadonlyMap<string, Sig>;
 
-// The built-in input() (RFC 0114 I1, I4): no parameters, result Int. It is not a declaration, and its
-// name is reserved (B5), so no declaration can shadow it. Its io effect is checked in effects.ts (I2).
-const INPUT: Sig = { params: [], result: 'Int' };
+// The built-ins: input() (RFC 0114 I1, I4), and arr, len and push (RFC 0115 A1 to A3). None is a declaration,
+// and each name is reserved (B5, A6), so no declaration can shadow one. push has no result, so a use of it
+// as a value is E0200 at the call (T5, A3). input's io effect is checked in effects.ts (I2).
+const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
+  ['input', { params: [], result: 'Int' }],
+  ['arr', { params: [], result: '[Int]' }],
+  ['len', { params: ['[Int]'], result: 'Int' }],
+  ['push', { params: ['[Int]', 'Int'], result: null }],
+]);
 
 export type CallExpr = Extract<Expr, { kind: 'call' }>;
 
@@ -51,7 +57,7 @@ export function callType(
 ): Ty {
   const argTys = e.args.map(argType);
   const callee = { start: e.callee.start, end: e.callee.end };
-  const sig = e.callee.text === 'input' ? INPUT : sigs.get(e.callee.text);
+  const sig = BUILTINS.get(e.callee.text) ?? sigs.get(e.callee.text);
   if (sig === undefined) {
     out.push(record('E0301', callee.start, callee.end));
     return '?';

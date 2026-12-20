@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 5,
+     "start": 4
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ok(b [Int],s Int,j Int,p Int,pl Int) Bool{if j-s<pl{return false}else{}var k=0 while k<pl{if b[s+k]!=b[p"
+  }
+ ],
+ "key": "1f523b9b7a1150eb",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 171
+}

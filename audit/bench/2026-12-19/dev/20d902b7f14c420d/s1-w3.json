@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 120,
+     "start": 119
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=j+1}i=i+1}return c}\nmain io{var n=input()var a=arr()var i=0 while i<n{push(a,input())i=i+1}print count(a,n)}"
+  }
+ ],
+ "key": "20d902b7f14c420d",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 92
+}

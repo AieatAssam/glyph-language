@@ -14,8 +14,9 @@
 //   E0200  assignment of a value of another type (B2), at the value
 //   E0200  put of a value that is not Int (P1), at the expression; put of a text literal is fine
 //   E0200  operand of the wrong type (E3), at the operator; condition not Bool (E5), at the condition
-//   E0200  argument count (E6), at the callee; argument type (E6), at the argument
+//   E0200  index of a name that is not an array, at the name; index not Int (RFC 0115 A4, A7), at the index
 //   E0200  call of a function with no result used as a value (T5), at the call
+//   E0200  argument count (E6), at the callee; argument type (E6), at the argument
 //   E0200  ret value of the wrong type, or a value from a function with no result (F4), at the value;
 //          a bare ret in a function with a result (F4), at ret
 //   E0301  parameter or result type that is not Int, Bool or a declared type (RFC 0116 D4), at the type
@@ -25,8 +26,8 @@
 // A bare tag is a value of its declared type (V2). The return analysis (F3, E0201) is in returns.ts,
 // and the effect rules (F2, E0400) are in effects.ts.
 import type { Diagnostic } from '../diagnostic.ts';
-import type { Expr, Stmt } from '../parser/ast.ts';
-import type { Ident, Program } from '../parser/index.ts';
+import type { Expr, Stmt, TypeNode } from '../parser/ast.ts';
+import type { Program } from '../parser/index.ts';
 import { paramType, Scope } from './bindings.ts';
 import { callType, type Sigs, signatures, tagCallType } from './calls.ts';
 import { declared, type Declared } from './declared.ts';
@@ -80,8 +81,9 @@ export function checkTypes(tree: Program): Diagnostic[] {
 }
 
 // D4: a type name is Int, Bool or a declared type name. Any other name is E0301 at it.
-function checkTypeName(t: Ident, decls: Declared, out: Diagnostic[]): void {
-  if (t.text === 'Int' || t.text === 'Bool' || decls.names.has(t.text)) return;
+// The array type [Int] is a type too (RFC 0115 T1).
+function checkTypeName(t: TypeNode, decls: Declared, out: Diagnostic[]): void {
+  if (t.text === 'Int' || t.text === 'Bool' || t.text === '[Int]' || decls.names.has(t.text)) return;
   out.push(record('E0301', t.start, t.end));
 }
 
@@ -99,6 +101,16 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
       case 'assign': {
         const ty = typeOf(s.value, env);
         sc.assign(s.target, ty, s.value, out);
+        break;
+      }
+      case 'index-assign': {
+        // A[i]=x (RFC 0115 A5, M2). It changes the contents of the array, so it is never E0303. The name must be
+        // an array (E0200 at the name, or E0301 when unknown), the index Int (E0200), the value Int (E0200).
+        const arr = env.sc.resolve(s.target, out);
+        if (arr !== '[Int]' && arr !== '?') out.push(record('E0200', s.target.start, s.target.end));
+        checkIndex(s.index, env);
+        const val = typeOf(s.value, env);
+        if (val !== 'Int' && val !== '?') out.push(record('E0200', s.value.start, s.value.end));
         break;
       }
       case 'print':
@@ -167,6 +179,12 @@ function putArg(e: Expr, env: Env): void {
   env.out.push(record('E0200', e.start, e.end));
 }
 
+// The index of A[i] is Int (RFC 0115 A4), else E0200 at the index expression. An unknown index is not reported again.
+function checkIndex(index: Expr, env: Env): void {
+  const ty = typeOf(index, env);
+  if (ty !== 'Int' && ty !== '?') env.out.push(record('E0200', index.start, index.end));
+}
+
 // The condition of if or wh is Bool (E5), at the condition.
 function checkCond(e: Expr, env: Env): void {
   const d = conditionOp(typeOf(e, env), e.start, e.end);
@@ -192,6 +210,18 @@ export function typeOf(e: Expr, env: Env): Ty {
     case 'group':
       // Parentheses have no type of their own (T3: a text literal in parentheses is still outside put).
       return typeOf(e.inner, env);
+    case 'index': {
+      // A[i] (RFC 0115 A4, A7): the indexed name must be an array, else E0200 at it, and the index is Int.
+      // The element type is Int. A failed name gives ?, so the read is not typed further (E8).
+      const arr = env.sc.resolve(e.array, env.out);
+      if (arr !== '[Int]') {
+        if (arr !== '?') env.out.push(record('E0200', e.array.start, e.array.end));
+        checkIndex(e.index, env);
+        return '?';
+      }
+      checkIndex(e.index, env);
+      return 'Int';
+    }
     case 'name': {
       // V2: a bare tag is a value of its declared type. A tag with fields is E0200 at the tag. A binding
       // may not take a tag name (D3, E0300 at the binding), so a tag name here is never a binding.

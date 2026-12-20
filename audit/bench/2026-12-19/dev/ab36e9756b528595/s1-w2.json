@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 66,
+     "start": 65
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "c+32}else{}return r}\npal(s[Int])Bool{var i=0 var j=len(s)-1 var ok=true while i<j{if s[i]!=s[j]{ok=false}i=i+1 j=j-1}ret"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 165
+}
