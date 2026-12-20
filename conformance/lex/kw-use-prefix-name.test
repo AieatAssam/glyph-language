@@ -1,0 +1,10 @@
+--- meta
+id: lex/kw-use-prefix-name
+rfc: 0117
+kind: run
+--- source
+main io{let usex=2 print usex}
+--- expect-stdout
+2
+--- expect-exit
+0

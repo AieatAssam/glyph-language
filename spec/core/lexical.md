@@ -18,11 +18,11 @@ Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar 
 
 6. **Identifiers.** An identifier is one ASCII letter or `_`, followed by zero or more ASCII letters, digits or `_`. Identifiers are case-sensitive. A non-ASCII character outside a text literal is E0001 at that character. `Int`, `Bool` and `fn` are identifiers.
 
-7. **Keywords.** Exactly seventeen words are keywords, all lowercase:
+7. **Keywords.** Exactly eighteen words are keywords, all lowercase:
 
-   `let var if else while return true false and or not example io print fail type match`
+   `let var if else while return true false and or not example io print fail type match use`
 
-   Each keyword lexes as its own token kind, never as an identifier. No other word is reserved. The words `wh`, `ret`, `ex` and `put` are identifiers (RFC 0113 W1).
+   Each keyword lexes as its own token kind, never as an identifier. No other word is reserved. The words `wh`, `ret`, `ex` and `put` are identifiers (RFC 0113 W1). `use` is the eighteenth keyword, added by RFC 0117.
 
 8. **Integer literals.** A decimal integer is `0`, or a digit from `1` to `9` followed by zero or more digits. It has no sign and no underscore. A literal with a leading zero (`007`, `00`) is E0006 at the literal. Its fix replaces the literal with its digits without leading zeros, keeping one digit: `007` becomes `7`, `00` becomes `0`. The value must be at most 9223372036854775807. A larger literal is E0500, reported by the checker. The check applies to the literal alone, before any unary `-`.
 

@@ -2,11 +2,11 @@
 // Erasable TypeScript only (Node 24 type stripping), so the kinds are a const object, not an enum.
 // Kind values are plain numbers, each used once; token.test.ts checks that they stay unique.
 
-// The seventeen keywords: the fifteen of RFC 0113 W1, then `type` and `match` (RFC 0116 L1).
+// The eighteen keywords: the fifteen of RFC 0113 W1, then `type` and `match` (RFC 0116 L1), then `use` (RFC 0117).
 // Keywords are lowercase only.
 export const KEYWORDS = [
   'let', 'var', 'if', 'else', 'while', 'return', 'true', 'false', 'and', 'or', 'not', 'example', 'io',
-  'print', 'fail', 'type', 'match',
+  'print', 'fail', 'type', 'match', 'use',
 ] as const;
 
 export type Keyword = (typeof KEYWORDS)[number];
@@ -23,6 +23,7 @@ export type Punctuation = (typeof PUNCTUATION)[number];
 // IDENT, INT, TEXT, NEWLINE and EOF are the other five. Values are unique: KW_PRINT, KW_WHILE,
 // KW_RETURN and KW_EXAMPLE keep the values of the words they replace (RFC 0113 W1), KW_FAIL takes
 // the next free value, PIPE takes the free value 19, and KW_TYPE and KW_MATCH take the next two (RFC 0116).
+// KW_USE takes the free value 42, since 40 and 41 are LBRACKET and RBRACKET (RFC 0115 T1).
 export const Kind = {
   KW_PRINT: 0,
   KW_LET: 1,
@@ -41,6 +42,7 @@ export const Kind = {
   KW_FAIL: 37,
   KW_TYPE: 38,
   KW_MATCH: 39,
+  KW_USE: 42,
   LPAREN: 14,
   RPAREN: 15,
   LBRACE: 16,
@@ -89,6 +91,7 @@ export const KEYWORD_KIND: Readonly<Record<Keyword, Kind>> = {
   fail: Kind.KW_FAIL,
   type: Kind.KW_TYPE,
   match: Kind.KW_MATCH,
+  use: Kind.KW_USE,
 };
 
 // Punctuation spelling to kind. The key order matches PUNCTUATION.
@@ -123,7 +126,7 @@ export interface Token {
   text?: string;
 }
 
-// The kind of a keyword spelling, or null when the word is not one of the seventeen keywords.
+// The kind of a keyword spelling, or null when the word is not one of the eighteen keywords.
 // Only lowercase spellings match (rule 7).
 export function keywordKind(word: string): Kind | null {
   return Object.hasOwn(KEYWORD_KIND, word) ? KEYWORD_KIND[word as Keyword] : null;

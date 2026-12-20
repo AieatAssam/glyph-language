@@ -9,15 +9,16 @@ import type { Diagnostic } from '../diagnostic.ts';
 import type { Block, CallExpr, Decl, Expr, Stmt } from '../parser/ast.ts';
 
 // Returns every E0400 in the declarations, in source order. A function with `io` is not checked: it
-// may call and put freely (F2).
-export function checkEffects(decls: readonly Decl[]): Diagnostic[] {
+// may call and put freely (F2). decls holds the imported declarations too (RFC 0117 MD3), for the io
+// marks of callees; only the declarations of own are walked (MD6), so each error lies in that file.
+export function checkEffects(decls: readonly Decl[], own: readonly Decl[] = decls): Diagnostic[] {
   // input is a built-in with the io effect (RFC 0114 I2).
   const io = new Set<string>(['input']);
   for (const d of decls) {
     if (d.io !== null) io.add(d.name.text);
   }
   const out: Diagnostic[] = [];
-  for (const d of decls) {
+  for (const d of own) {
     if (d.io === null) walkBlock(d.body, io, out);
   }
   return out.sort((a, b) => a.span.start - b.span.start);

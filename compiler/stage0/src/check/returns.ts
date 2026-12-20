@@ -24,9 +24,10 @@ export function returns(stmts: readonly Stmt[]): boolean {
 
 // Returns every E0201 in the program, in declaration order. Functions with no result clause are not
 // checked (F1, F3).
-export function checkReturns(tree: Program): Diagnostic[] {
+// own is the set of declarations checked (RFC 0117 MD6); it defaults to tree.
+export function checkReturns(tree: Program, own: Program = tree): Diagnostic[] {
   const out: Diagnostic[] = [];
-  for (const decl of tree.decls) {
+  for (const decl of own.decls) {
     if (decl.result === null || returns(decl.body.stmts)) continue;
     // decl.body ends just after the closing }, so the brace is the byte before its end.
     out.push(checkError({ code: 'E0201', start: decl.body.end - 1, end: decl.body.end }));

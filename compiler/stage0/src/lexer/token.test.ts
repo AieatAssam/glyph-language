@@ -12,10 +12,10 @@ import {
   keywordKind,
 } from './token.ts';
 
-// The fifteen keywords of RFC 0113 W1, in its order, then type and match (RFC 0116 L1).
+// The fifteen keywords of RFC 0113 W1, in its order, then type and match (RFC 0116 L1), then use (RFC 0117).
 const RFC_KEYWORDS = [
   'let', 'var', 'if', 'else', 'while', 'return', 'true', 'false', 'and', 'or', 'not', 'example', 'io',
-  'print', 'fail', 'type', 'match',
+  'print', 'fail', 'type', 'match', 'use',
 ];
 
 // The seventeen punctuation tokens of RFC 0104 rule 10, then | (RFC 0116 L2).
@@ -28,10 +28,10 @@ test('the keywords equal the RFC 0113 list plus type and match, in order', () =>
   assert.deepEqual(Object.keys(KEYWORD_KIND), RFC_KEYWORDS);
 });
 
-test('there are seventeen keyword kinds, one per keyword', () => {
+test('there are eighteen keyword kinds, one per keyword', () => {
   const kinds = RFC_KEYWORDS.map((word) => KEYWORD_KIND[word as keyof typeof KEYWORD_KIND]);
-  assert.equal(kinds.length, 17);
-  assert.equal(new Set(kinds).size, 17);
+  assert.equal(kinds.length, 18);
+  assert.equal(new Set(kinds).size, 18);
 });
 
 test('while, return, example, print and fail each have their own kind', () => {
@@ -55,10 +55,10 @@ test('there are twenty punctuation kinds, one per token', () => {
   assert.equal(new Set(kinds).size, 20);
 });
 
-test('every kind value is unique (rule 12): 42 kinds, no two equal', () => {
+test('every kind value is unique (rule 12): 43 kinds, no two equal', () => {
   const values = Object.values(Kind);
-  assert.equal(values.length, 42);
-  assert.equal(new Set(values).size, 42);
+  assert.equal(values.length, 43);
+  assert.equal(new Set(values).size, 43);
 });
 
 test('the keyword and punctuation kinds are all members of Kind', () => {
@@ -120,4 +120,10 @@ test('lex/kw-print: print is KW_PRINT', () => {
 test('let wh=1 lexes as KW_LET IDENT ASSIGN INT: wh is a name', () => {
   const kinds = lex(Buffer.from('let wh=1')).tokens.map((t) => t.kind);
   assert.deepEqual(kinds.slice(0, 4), [Kind.KW_LET, Kind.IDENT, Kind.ASSIGN, Kind.INT]);
+});
+
+test('use is KW_USE, and no keyword shares a kind with [ or ] (RFC 0117, RFC 0115 T1)', () => {
+  assert.deepEqual(lex(Buffer.from('use')).tokens[0], { kind: Kind.KW_USE, start: 0, end: 3 });
+  assert.notEqual(Kind.KW_USE, Kind.LBRACKET);
+  assert.notEqual(Kind.KW_USE, Kind.RBRACKET);
 });

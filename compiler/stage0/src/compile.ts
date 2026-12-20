@@ -14,7 +14,8 @@ export type Compiled =
 
 // There is no fallback for the RFC 0020 spelling (`fn main() io { print(1) }`). Its conformance test
 // kernel/print-one is not in the tree, so the RFC 0104 front end alone decides every source.
-export function compile(buf: Buffer): Compiled {
+// With options.module (RFC 0117 MD7), buf is a module: it is generated without a main, for its examples.
+export function compile(buf: Buffer, options: { module?: boolean } = {}): Compiled {
   try {
     const lexed = lex(buf);
     if (lexed.error !== null) {
@@ -26,7 +27,7 @@ export function compile(buf: Buffer): Compiled {
     }
     const decls = parsed.tree.decls;
     if (decls.length === 0) return { reason: 'codegen: the walking skeleton needs a main declaration' };
-    return { wasm: generateProgram(lexed.tokens, decls, parsed.tree.types) };
+    return { wasm: generateProgram(lexed.tokens, decls, parsed.tree.types, options) };
   } catch (e) {
     // An example that is false or traps is E0202 with its span (RFC 0109 EX3).
     if (e instanceof ExampleError) return { reason: e.message, code: 'E0202', span: { start: e.start, end: e.end } };

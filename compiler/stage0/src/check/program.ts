@@ -10,9 +10,18 @@ import { checkError } from './record.ts';
 import type { Decl, Ident, Program } from '../parser/index.ts';
 import { RESERVED } from './bindings.ts';
 
+// The names no function may take (RFC 0109 B5, RFC 0114 I1, RFC 0115 A6), one set in bindings.ts. The
+// module reserved-name check (RFC 0117 MD2) reads it from here.
+export { RESERVED };
+
+export interface ProgramOptions {
+  // A module (RFC 0117 MD5) has no main: it is checked without M1 and a main in it is E0300.
+  module?: boolean;
+}
+
 // Returns the record for the first program error, or null. eof is the byte offset of the
 // end-of-file token, where a missing `main` is reported (M1).
-export function checkProgram(tree: Program, eof: number): Diagnostic | null {
+export function checkProgram(tree: Program, eof: number, options: ProgramOptions = {}): Diagnostic | null {
   const found: Diagnostic[] = [];
   const seen = new Set<string>();
   let main: Decl | null = null;
@@ -33,7 +42,10 @@ export function checkProgram(tree: Program, eof: number): Diagnostic | null {
   for (const decl of tree.decls) {
     if (decl.name.text === 'main' && main === null) main = decl;
   }
-  if (main === null) {
+  if (options.module) {
+    // RFC 0117 MD5: a module has no main, so a main declared in one is E0300 at its name.
+    if (main !== null) found.push(checkError({ code: 'E0300', start: main.name.start, end: main.name.end }));
+  } else if (main === null) {
     found.push(checkError({ code: 'E0302', start: eof, end: eof }));
   } else if (main.result !== null || (main.params !== null && main.params.length > 0)) {
     // main takes no parameters and has no result (M1).

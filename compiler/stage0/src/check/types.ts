@@ -48,13 +48,15 @@ export interface Env {
   decls: Declared;
 }
 
-// Returns every types-and-literals error in the program, in source order.
-export function checkTypes(tree: Program): Diagnostic[] {
+// Returns every types-and-literals error in the program, in source order. The names and signatures
+// come from tree, which holds the imported declarations too (RFC 0117 MD3). Only the declarations of
+// own are walked, so each error lies in the file own belongs to (MD6). own defaults to tree.
+export function checkTypes(tree: Program, own: Program = tree): Diagnostic[] {
   const out: Diagnostic[] = [];
   const decls = declared(tree);
   const sc = new Scope(decls.taken);
   const sigs = signatures(tree.decls, decls.names);
-  for (const decl of tree.decls) {
+  for (const decl of own.decls) {
     // D4: a parameter or result type is Int, Bool or a declared type name, and any other name is E0301.
     for (const p of decl.params ?? []) checkTypeName(p.type, decls, out);
     if (decl.result !== null) checkTypeName(decl.result, decls, out);
