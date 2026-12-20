@@ -1,0 +1,10 @@
+{
+ "actual": "A B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\n",
+ "key": "0ae9e9b9a5308b65",
+ "kind": "read",
+ "match": false,
+ "pass": false,
+ "predicted": "A B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB A\nB C\nC A\nB C\nA B\nA C\nB C",
+ "probe": 1,
+ "sample": 1
+}
