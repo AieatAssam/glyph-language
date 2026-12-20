@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 33,
+     "start": 32
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "Int,k Int,c[Int])io{\nif p==k{\nprint v\n}else{\nvar d=0\nwhile d<10{\nif c[d]>0{\nc[d]=c[d]-1\ngen(p+1,v*10+d,k,c)\nc[d]=c[d]+1\n"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 169
+}

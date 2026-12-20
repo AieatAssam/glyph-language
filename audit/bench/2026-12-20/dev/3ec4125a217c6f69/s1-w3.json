@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 49,
+     "start": 48
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ding=0 var c=input() while c!=-1{pending=1 if c==44{fields=fields+1}else{if c==10{print fields fields=1 pending=0}}c=inp"
+  }
+ ],
+ "key": "3ec4125a217c6f69",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 60
+}
