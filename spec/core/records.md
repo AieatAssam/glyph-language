@@ -42,7 +42,7 @@ M7. A block returns if its last item is a `match` whose every arm's block return
 
 ## Lexical, statements and addresses
 
-L1. `type` and `match` are keywords. The keyword list has seventeen words (`lexical.md` rule 7; RFC 0113 W1, as amended).
+L1. `type` and `match` are keywords. The keyword list has eighteen words (`lexical.md` rule 7; RFC 0113 W1, as amended; RFC 0117 adds `use`, the eighteenth word).
 
 L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). It has no gap beside it: a space beside `|` is E0002 (`lexical.md` rule 4).
 

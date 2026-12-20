@@ -9,6 +9,7 @@ Type decl: type N{A(T,...)|B} (fields Int or Bool; a bare tag has none).
 Value: A(e,...) or B. Stmt: match e{A(x,...)block B block}, one arm per tag, fields read there only.
 Stmts, no separator: let x=e | var x=e | x=e (var only) | a[i]=x | f(a) | print e | if e{}else{} | while e{} | return [e] (last in a block).
 Decl: name [(p T,...)] [R] [io] {block} [example e]. Params: name T. No parameters: no parentheses.
+Modules: top-level "use NAME" imports every top-level name of NAME.gl in the same directory, not transitively. Module file: glyphc check --module F, no main. Missing, main, cyclic or failing module: E0305 at NAME.
 Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
 Array [Int]: arr() new; len(a); push(a,x) is a statement; a[i] reads Int. Arrays are handles, never copied. No == or print of arrays.
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
@@ -32,7 +33,7 @@ Codes: E0001-E0099 lexical, E0100-E0199 syntax, E0200-E0299 types, E0300-E0399 n
 
 Source: UTF-8, no BOM. TAB, CR and other control characters: E0001. LF outside text: E0002.
 
-Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (17): let var if else while return true false and or not example io print fail type match. Other words are identifiers: fn Byte byte int Int Bool. Binding Int, Bool, Byte, byte, int, input, arr, len or push, or a function name: E0300.
+Word: ASCII letter or `_`, then letters, digits, `_`. Case-sensitive. Keywords (18): let var if else while return true false and or not example io print fail type match use. Other words are identifiers: fn Byte byte int Int Bool. Binding Int, Bool, Byte, byte, int, input, arr, len or push, or a function name: E0300.
 
 Tokens: `( ) [ ] { } , = == != < <= > >= + - * / % |`, INT, TEXT, IDENT, EOF.
 
