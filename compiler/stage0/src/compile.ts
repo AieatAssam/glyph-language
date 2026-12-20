@@ -26,7 +26,7 @@ export function compile(buf: Buffer): Compiled {
     }
     const decls = parsed.tree.decls;
     if (decls.length === 0) return { reason: 'codegen: the walking skeleton needs a main declaration' };
-    return { wasm: generateProgram(lexed.tokens, decls) };
+    return { wasm: generateProgram(lexed.tokens, decls, parsed.tree.types) };
   } catch (e) {
     // An example that is false or traps is E0202 with its span (RFC 0109 EX3).
     if (e instanceof ExampleError) return { reason: e.message, code: 'E0202', span: { start: e.start, end: e.end } };

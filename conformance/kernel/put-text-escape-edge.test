@@ -3,7 +3,7 @@ id: kernel/put-text-escape-edge
 rfc: 0109
 kind: run
 --- source
-main io{put"\\"put"\""}
+main io{print"\\"print"\""}
 --- expect-stdout
 \
 "

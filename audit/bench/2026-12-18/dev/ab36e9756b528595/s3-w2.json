@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "I can't write this program yet, because the Glyph card doesn't define what the task needs. Writing code a"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 285
+}

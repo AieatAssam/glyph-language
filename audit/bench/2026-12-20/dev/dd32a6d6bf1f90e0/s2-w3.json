@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 12,
+     "start": 11
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "step(b Int, x Int) Int {\nvar r=b\nif x<0 {\nif 0-x<=b { r=b+x }\n} else {\nr=b+x\n}\nreturn r\n}\nmain io {\nvar b=0\nvar"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 79
+}

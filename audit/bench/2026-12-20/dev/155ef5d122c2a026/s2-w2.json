@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```glyph\nskip() Int io{var c=input()while c==32 or c==10{c=input()}return c}\nreadint() Int io{var c="
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 333
+}

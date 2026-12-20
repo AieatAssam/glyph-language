@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 66,
+     "start": 65
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "r s4=0 var x=input() wh x!=-1{var c=x x=input() var d=x x=input() if d==117{wh x!=32{x=input()} x=input() var v=0 wh x!="
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 201
+}

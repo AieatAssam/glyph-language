@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 15,
+     "start": 14
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "rev(a[Int])io{\nvar i=len(a)-1\nwhile i>=0{\nprint a[i]\ni=i-1\n}\n}\nmain io{\nvar a=arr()\nvar c=input()\nwhile c!=-1{\nif "
+  }
+ ],
+ "key": "6175e44b030f6c39",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 73
+}

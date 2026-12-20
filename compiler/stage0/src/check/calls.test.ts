@@ -21,12 +21,13 @@ function errors(text: string): Found[] {
 }
 
 test('E6: a call with the right number and types of arguments passes', () => {
-  assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{put add(1,2)}'), []);
-  assert.deepEqual(errors('pick(b Bool)Int{if b{ret 1}ret 2}main io{put pick(true)}'), []);
+  assert.deepEqual(errors('add(a Int,b Int)Int{return a+b}main io{print add(1,2)}'), []);
+  assert.deepEqual(errors('pick(b Bool)Int{if b{return 1}return 2}main io{print pick(true)}'), []);
 });
 
 test('kc-arity: too few arguments is E0200 at the callee name (E6)', () => {
-  assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{put add(1)}'), [{ code: 'E0200', start: 40, end: 43 }]);
+  // add(a Int,b Int)Int{return a+b}main io{print add(1)}: the callee add is at bytes 45 to 48.
+  assert.deepEqual(errors('add(a Int,b Int)Int{return a+b}main io{print add(1)}'), [{ code: 'E0200', start: 45, end: 48 }]);
 });
 
 test('E6: too many arguments is E0200 at the callee name, not at the extra argument', () => {
@@ -46,7 +47,7 @@ test('T5: a call of a function with no result as a statement is fine', () => {
 });
 
 test('a call of a function with a result as a statement is fine, and its value is dropped', () => {
-  assert.deepEqual(errors('f Int{ret 1}main io{f()}'), []);
+  assert.deepEqual(errors('f Int{return 1}main io{f()}'), []);
 });
 
 test('an unknown callee is E0301 at the name (E8: the call takes ?, with no more error)', () => {
@@ -54,21 +55,47 @@ test('an unknown callee is E0301 at the name (E8: the call takes ?, with no more
 });
 
 test('kc-ret-value: a value returned from a function with no result is E0200 at the value (F4)', () => {
-  assert.deepEqual(errors('f io{ret 1}main io{f()}'), [{ code: 'E0200', start: 9, end: 10 }]);
+  // f io{return 1}: the value 1 is at bytes 12 to 13.
+  assert.deepEqual(errors('f io{return 1}main io{f()}'), [{ code: 'E0200', start: 12, end: 13 }]);
 });
 
-test('kc-ret-bare: a bare ret in a function with a result is E0200 at ret (F4)', () => {
-  assert.deepEqual(errors('f Int io{ret}main io{put f()}'), [{ code: 'E0200', start: 9, end: 12 }]);
+test('kc-ret-bare: a bare return in a function with a result is E0200 at return (F4)', () => {
+  // f Int io{return}: return is at bytes 9 to 15.
+  assert.deepEqual(errors('f Int io{return}main io{print f()}'), [{ code: 'E0200', start: 9, end: 15 }]);
 });
 
 test('F4: a return value of the wrong type is E0200 at the value', () => {
-  assert.deepEqual(errors('f Int{ret true}main io{put f()}'), [{ code: 'E0200', start: 10, end: 14 }]);
+  // f Int{return true}: the value true is at bytes 13 to 17.
+  assert.deepEqual(errors('f Int{return true}main io{print f()}'), [{ code: 'E0200', start: 13, end: 17 }]);
 });
 
-test('F4: a bare ret in a function with no result is fine, and so is ret in a nested if', () => {
-  assert.deepEqual(errors('g(n Int)io{if n==0{ret}put n}main io{g(0)}'), []);
+test('F4: a bare return in a function with no result is fine, and so is return in a nested if', () => {
+  assert.deepEqual(errors('g(n Int)io{if n==0{return}print n}main io{g(0)}'), []);
 });
 
 test('kc-fn-value: a function name used as a value is E0301 at the name (F6)', () => {
-  assert.deepEqual(errors('add(a Int,b Int)Int{ret a+b}main io{let f=add}'), [{ code: 'E0301', start: 42, end: 45 }]);
+  // add(a Int,b Int)Int{return a+b}main io{let f=add}: the name add is at bytes 45 to 48.
+  assert.deepEqual(errors('add(a Int,b Int)Int{return a+b}main io{let f=add}'), [{ code: 'E0301', start: 45, end: 48 }]);
+});
+
+// RFC 0116 V1, V2: a tag built with fields follows E6. A count error is E0200 at the tag.
+test('a tag built with fields of the right types passes (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A(Int)}main io{let a=A(1)}'), []);
+  assert.deepEqual(errors('type T{A(Int,Bool)}main io{let a=A(1,true)}'), []);
+});
+
+test('a tag built with too few arguments is E0200 at the tag (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A(Int,Bool)}main io{let a=A(1)}'), [{ code: 'E0200', start: 33, end: 34 }]);
+});
+
+test('a tag built with an argument of the wrong type is E0200 at the argument (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A(Int)}main io{let a=A(true)}'), [{ code: 'E0200', start: 30, end: 34 }]);
+});
+
+test('a bare tag written A() is E0200 at the tag (RFC 0116 V2)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=A()}'), [{ code: 'E0200', start: 23, end: 24 }]);
+});
+
+test('a bare tag given arguments is E0200 at the tag (RFC 0116 V1)', () => {
+  assert.deepEqual(errors('type T{A}main io{let a=A(1)}'), [{ code: 'E0200', start: 23, end: 24 }]);
 });

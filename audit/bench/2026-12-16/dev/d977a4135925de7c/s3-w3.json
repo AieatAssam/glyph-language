@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 190,
+     "start": 189
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var n=input() var t=0 var p=0 var i=0 wh i<n{var c=v(input())t=t+c if p<c{t=t-2*p}else{}p=c i=i+1}put t}"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 136
+}

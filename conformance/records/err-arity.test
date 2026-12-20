@@ -1,0 +1,8 @@
+--- meta
+id: records/err-arity
+rfc: 0116
+kind: compile-error
+--- source
+type T{A(Int)}main io{match A(1){A{}}}
+--- expect-errors
+{"code":"E0200","span":{"start":33,"end":34}}

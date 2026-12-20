@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{let c=input() let r=input() var best=0 var bestSum=0 var j=0 wh j<c{var s=0 var i=0 wh i<r{s=s+input() i=i+1}if s"
+  }
+ ],
+ "key": "cea97740a3b05a74",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 71
+}

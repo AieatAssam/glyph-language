@@ -4,7 +4,7 @@ Usage: python -m bench.harness.execute --in GEN_OUT --out GEN_OUT/results --lang
 
 Reads GEN_OUT/bundle.json (test inputs and expected digests), GEN_OUT/programs, GEN_OUT/predictions
 and GEN_OUT/variants. Writes one JSON result per file. Actual stdout is kept only for visible tests.
-Glyph uses `bin/glyphc check SRC --json` then `bin/glyphc build SRC -o OUT` (exit 3 = no compiler) and `node toolkit/run.ts WASM`
+Glyph uses `bin/glyphc check SRC` then `bin/glyphc build SRC -o OUT` (exit 3 = no compiler) and `node toolkit/run.ts WASM`
 with stdin piped; both are assumptions until the compiler CLI is pinned.
 """
 from __future__ import annotations
@@ -49,20 +49,26 @@ class GlyphRunner:
         glyphc = self.root / "bin" / "glyphc"
         if not glyphc.exists():
             raise NoCompiler(3)
-        # CLI contract (spec §8): `check FILE --json` prints one diagnostic object per line.
-        r = C.run_program([str(glyphc), "check", str(src), "--json"], "", cwd=work, timeout=120)
+        # `check FILE` prints one JSON diagnostic object per line. Stage 0 takes no `--json` flag: with it every
+        # check exited 2 (usage), so each dev program scored "compile failed" and dev fitness was 0.0 from
+        # 2026-11-22 to 2026-12-12.
+        r = C.run_program([str(glyphc), "check", str(src)], "", cwd=work, timeout=120)
         if r["exit"] == 3:
             raise NoCompiler(3)
         diags = []
-        for line in r.get("stdout", "").splitlines():
+        text = src.read_bytes()
+        for line in (r.get("stdout", "") + "\n" + r.get("stderr", "")).splitlines():  # stage 0 writes them to stderr
             try:
                 d = json.loads(line)
             except json.JSONDecodeError:
                 continue
             if isinstance(d, dict) and d.get("severity", "error") == "error":
-                start = (d.get("span") or {}).get("start") or [None]
-                diags.append({"code": str(d.get("code")), "line": start[0], "message": str(d.get("message", ""))[:300],
-                              "fix": d.get("fix")})
+                start = (d.get("span") or {}).get("start")  # stage 0 gives a byte offset, not [line, col]
+                diags.append({"code": str(d.get("code")), "line": start[0] if isinstance(start, list) and start else None, "message": str(d.get("message", ""))[:300],
+                              "fix": d.get("fix"),
+                              # What the model wrote there: findings quote it, so designers see the failure itself.
+                              "near": text[max(0, start - 20):start + 100].decode("utf-8", "replace")
+                              if isinstance(start, int) else None})
         if r["exit"] == 0:
             r = C.run_program([str(glyphc), "build", str(src), "-o", str(wasm)], "", cwd=work, timeout=120)
         if r["exit"] != 0 or not wasm.exists():

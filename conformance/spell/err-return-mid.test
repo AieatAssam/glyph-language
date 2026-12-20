@@ -1,0 +1,8 @@
+--- meta
+id: spell/err-return-mid
+rfc: 0113
+kind: compile-error
+--- source
+main io{return print 1}
+--- expect-errors
+{"code":"E0100","span":{"start":15,"end":20}}

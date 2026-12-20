@@ -11,6 +11,11 @@ test('one space between two word bytes is the canonical gap', () => {
   assert.equal(checkGap(buf('a b'), 1, 2), null);
 });
 
+test('no gap around [ and ] in canonical layout, as in a[0]', () => {
+  assert.equal(checkGap(buf('a[0]'), 1, 1), null);
+  assert.equal(checkGap(buf('a[0]'), 3, 3), null);
+});
+
 test('no gap between a word and punctuation is canonical', () => {
   assert.equal(checkGap(buf('a(b'), 1, 1), null);
   assert.equal(checkGap(buf('a{'), 1, 1), null);
@@ -49,6 +54,22 @@ test('a space before the first token is E0002 with empty replacement', () => {
 test('a line feed after the last token is E0002 with empty replacement', () => {
   assert.deepEqual(checkGap(buf('a\n'), 1, 2), {
     code: 'E0002', start: 1, end: 2, fix: { start: 1, end: 2, replacement: '' },
+  });
+});
+
+test('no gap beside | is canonical, as with any punctuation (RFC 0116 L2)', () => {
+  assert.equal(checkGap(buf('A|B'), 1, 1), null);
+});
+
+test('a space before | is E0002 with empty replacement (RFC 0116 L2)', () => {
+  assert.deepEqual(checkGap(buf('A |B'), 1, 2), {
+    code: 'E0002', start: 1, end: 2, fix: { start: 1, end: 2, replacement: '' },
+  });
+});
+
+test('a space after | is E0002 with empty replacement (RFC 0116 L2)', () => {
+  assert.deepEqual(checkGap(buf('A| B'), 2, 3), {
+    code: 'E0002', start: 2, end: 3, fix: { start: 2, end: 3, replacement: '' },
   });
 });
 

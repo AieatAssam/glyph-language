@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 12,
+     "start": 11
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ways(n Int) Int{if n<2{return 1}var a=1 var b=1 var i=2 while i<=n{let t=a+b a=b b=t i=i+1}return b}main io{let"
+  }
+ ],
+ "key": "6b6bf970d1b49897",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 58
+}

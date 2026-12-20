@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 45,
+     "start": 44
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " any=0 var c=input() wh c!=-1{if c==10{put fields fields=1 any=0}else{any=1 if c==44{fields=fields+1}else{fields=fields}"
+  }
+ ],
+ "key": "3ec4125a217c6f69",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 70
+}

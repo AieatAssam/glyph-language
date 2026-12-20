@@ -161,7 +161,7 @@ def cmd_ingest(root, pubdirs) -> dict:
     if not ok:
         raise SystemExit(f"audit chain broken at seq {bad}")
     thresholds = _rules(root)
-    appended = refused = 0
+    appended = refused = sessions = sessions_failed = 0
     for pub in map(Path, pubdirs):
         for ev in _load_pub_lines(pub / "events.jsonl"):
             st = S.load_state(root)
@@ -185,6 +185,8 @@ def cmd_ingest(root, pubdirs) -> dict:
             tpath = sess / "transcript.jsonl"
             digest = hashlib.sha256(tpath.read_bytes()).hexdigest() if tpath.exists() else None
             kind = "session_ended" if meta["outcome"] == "ok" else "session_failed"
+            sessions += 1
+            sessions_failed += kind == "session_failed"
             data = {"outcome": meta["outcome"], "usage": meta.get("usage", {}),
                     "transcript_sha256": digest}
             if audit.append_event(root, type=kind, actor=meta["agent"], session=meta["session"],
@@ -198,7 +200,8 @@ def cmd_ingest(root, pubdirs) -> dict:
                     f.write(tpath.read_bytes())
     sha = gitops.commit_all(root, "Audit: ingest\n\nBot: mergebot", paths=["audit"])
     gitops.remote_sync(root)
-    return {"appended": appended, "refused": refused, "commit": sha}
+    return {"appended": appended, "refused": refused, "commit": sha,
+            "sessions": sessions, "sessions_failed": sessions_failed}
 
 
 # ---- decide: RFC lifecycle and votes ----------------------------------------
@@ -277,13 +280,19 @@ def cmd_decide(root) -> dict:
             decided.append((n, res["outcome"]))
     # Accepted RFCs start implementing while there is room; overdue ones lapse.
     st = S.load_state(root)
+    # RULES.md rule 9: an RFC an owner brief asked for does not lapse and takes a free slot first.
+    try:
+        briefs = {b["slug"] for b in yaml.safe_load((Path(root) / "governance" / "BRIEFS.yml").read_text(encoding="utf-8"))["briefs"]}
+    except (OSError, KeyError, TypeError, yaml.YAMLError):
+        briefs = set()
+    is_brief = lambda n: re.sub(r"-v\d+$", "", st["rfcs"][n].get("slug") or "") in briefs
     for n in sorted(st["rfcs"]):
         rec = st["rfcs"][n]
-        if rec["status"] == "implementing" and F.implementing_lapsed(st, rec, rules):
+        if rec["status"] == "implementing" and not is_brief(n) and F.implementing_lapsed(st, rec, rules):
             _emit(root, "rfc_lapsed", {"rfc": n}, {"rfc": n, "reason": "implementing window expired"},
                   f"lapsed:{n}")
     st = S.load_state(root)
-    for n in sorted(st["rfcs"]):
+    for n in sorted(st["rfcs"], key=lambda n: (not is_brief(n), n)):
         if st["rfcs"][n]["status"] == "accepted" and F.implementing_count(st) < rules["max_implementing"]:
             _set_status(root, n, "implementing", "capacity available")
             st = S.load_state(root)
@@ -356,7 +365,11 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
             "pr": {"class": pr["class"], "role": RO.role_of(roster, pushers.get((n, pr["head_sha"]), pr["author"])),
                    "rfc_present": rfc is not None, "rfc_status": rfc["status"] if rfc else None,
                    # A founding RFC redefines the base syntax, so it may rewrite existing tests (rule 6).
-                   "rfc_accepted_super": bool(rfc and (rfc.get("accepted_super") or re.fullmatch(
+                   "rfc_accepted_super": bool(rfc and (rfc.get("accepted_super")
+                                                      or (rfc["status"] in ("accepted", "implementing", "implemented")
+                                                          and F.supermajority(rfc, RO.voters(roster), rules)
+                                                          and _amends(root, pr["rfc"]))
+                                                      or re.fullmatch(
                        r"(name|lexical-syntax|kernel|diagnostic-style)(-v\d+)?", rfc.get("slug") or ""))),
                    "breaking": bool(rfc and rfc.get("breaking")),
                    "changed_files": changed,
@@ -612,6 +625,12 @@ def _bench_baseline(root, res: Path) -> dict:
     return {"scope": "baseline", "model": model, "fitness": data["fitness"], "commit": sha}
 
 
+def _amends(root, n) -> bool:
+    """The RFC's text has an `Amends:` line: it changes in-force text, so its PR may have old tests to rewrite."""
+    return any(re.search(r"^Amends:", p.read_text(encoding="utf-8"), re.M)
+               for p in Path(root, "rfcs").glob(f"{n}-*.md"))
+
+
 def _bench_nightly(root, res: Path, heldout) -> dict:
     rules = BC.load_rules()["bench"]
     day = run_date()
@@ -751,6 +770,11 @@ def main(argv=None) -> int:
         out = cmd_bootstrap(root, a.wasm)
     elif a.cmd == "ingest":
         out = cmd_ingest(root, a.pubdirs)
+        if out["sessions"] and out["sessions_failed"] == out["sessions"]:
+            # Audit is already committed; fail the job so a dead phase is visible.
+            print(json.dumps(out, sort_keys=True))
+            print(f"all {out['sessions']} agent sessions failed", file=sys.stderr)
+            return 1
     elif a.cmd == "decide":
         out = cmd_decide(root)
     elif a.cmd == "merge":

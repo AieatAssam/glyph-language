@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 597,
+     "start": 596
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{ok=1 if h0==1{print \"item 0\"print q0 print p0 print q0*p0}if h1==1{print \"item 1\"print q1 print p1 print q1*p1}if h2==1"
+  }
+ ],
+ "key": "33b7372cf1fde4ff",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 513
+}

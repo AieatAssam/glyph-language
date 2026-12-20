@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " s=input()let n=len(s)var cnt=arr()var i=0 while i<=n{push(cnt,0)i=i+1}var wl=0 var k=0 while k<n{if s[k]==32{if wl>0{cn"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 124
+}

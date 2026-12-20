@@ -1,14 +1,14 @@
-// Parser for the walking-skeleton program (RFC 0104 grammar, decl and put; E0100), and nothing wider:
+// Parser for the walking-skeleton program (RFC 0104 grammar, decl and print; E0100), and nothing wider:
 //
-//   NAME io { put INT }
+//   NAME io { print INT }
 //
-// The tree is one function whose body is one put of one integer. The put is kept in the call shape
-// that codegen.ts reads: its callee is `print`, spanning the `put` keyword. Names and integer
+// The tree is one function whose body is one print of one integer. The print is kept in the call shape
+// that codegen.ts reads: its callee is `print`, spanning the `print` keyword. Names and integer
 // spellings are kept as written; the checker, which does not exist yet, decides what they mean.
 //
 // ponytail: this shape is the only one accepted. Ceiling: any other program gets E0100 at its first
 // unexpected token. Upgrade path: parser/index.ts (the RFC 0104 parser) replaces this file, and
-// codegen.ts reads a put statement instead of the synthesized print call.
+// codegen.ts reads a print statement instead of the synthesized print call.
 //
 // ponytail: NEWLINE tokens are skipped here. The lexer ends a file with one, and LF is not a token
 // (RFC 0104 rule 3), so the grammar never sees it. Upgrade path: none needed.
@@ -27,7 +27,7 @@ export interface IntLit {
   end: number;
 }
 
-// NAME ( INT ), or put INT (callee `put`, span from `put` to the integer). Its span runs from the
+// NAME ( INT ), or print INT (callee `print`, span from `print` to the integer). Its span runs from the
 // callee to the closing parenthesis or the integer.
 export interface Call {
   callee: Ident;
@@ -107,24 +107,12 @@ function ident(c: Cursor): Ident {
   return { text: t.text ?? '', start: t.start, end: t.end };
 }
 
-// put INT, read as the call print(INT) (see the header note).
-function put(c: Cursor): Call {
-  const kw = c.expect(Kind.KW_PUT);
+// print INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT) (see the header note).
+function putCall(c: Cursor): Call {
+  const kw = c.expect(Kind.KW_PRINT);
   const argTok = c.expect(Kind.INT);
   return {
     callee: { text: 'print', start: kw.start, end: kw.end },
-    arg: { text: argTok.text ?? '', start: argTok.start, end: argTok.end },
-    start: kw.start,
-    end: argTok.end,
-  };
-}
-
-// put INT. The callee is the keyword itself, so the tree has the same shape as NAME(INT).
-function putCall(c: Cursor): Call {
-  const kw = c.expect(Kind.KW_PUT);
-  const argTok = c.expect(Kind.INT);
-  return {
-    callee: { text: 'put', start: kw.start, end: kw.end },
     arg: { text: argTok.text ?? '', start: argTok.start, end: argTok.end },
     start: kw.start,
     end: argTok.end,
@@ -135,14 +123,14 @@ function fnDecl(c: Cursor): FnDecl {
   const name = ident(c);
   c.expect(Kind.KW_IO);
   c.expect(Kind.LBRACE);
-  // ponytail: an empty block is `{` `}` (RFC 0104 block). Ceiling: no statement but the put.
+  // ponytail: an empty block is `{` `}` (RFC 0104 block). Ceiling: no statement but the print.
   // Upgrade path: parser/index.ts reads the statement forms.
-  const body = c.peek().kind === Kind.RBRACE ? null : put(c);
+  const body = c.peek().kind === Kind.RBRACE ? null : putCall(c);
   const close = c.expect(Kind.RBRACE);
   return { name, body, start: name.start, end: close.end };
 }
 
-// NAME io { put INT } (RFC 0104). The body is one put, or empty. Same ponytail as fnDecl: no other
+// NAME io { print INT } (RFC 0104). The body is one print, or empty. Same ponytail as fnDecl: no other
 // statement yet, except the G3 check on a `let` or `var` name (see the note at the top).
 function mainDecl(c: Cursor): FnDecl {
   const name = ident(c);

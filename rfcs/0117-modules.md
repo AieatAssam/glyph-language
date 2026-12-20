@@ -1,3 +1,12 @@
+---
+status: accepted
+votes:
+  designer-min: approve
+  designer-prag: approve
+  impl-1: approve
+  impl-2: approve
+  tester: approve
+---
 Class: language
 Slug: modules
 Amends: RFC 0104 (lexical-syntax-v6): rule 7 (keywords, fifteen to sixteen) and the `program` production. Every other rule of RFC 0104 and RFC 0109 stands.

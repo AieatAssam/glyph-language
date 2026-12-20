@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 59,
+     "start": 58
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " g{r=t-n}else{r=t+n} ret r}main io{var total=0 var num=0 var neg=false var indig=false var c=input() wh c!=10{if c>=48 a"
+  }
+ ],
+ "key": "06a55f116b9083aa",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 121
+}

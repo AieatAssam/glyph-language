@@ -6,7 +6,7 @@
 // call; print_text makes two, one for the bytes and one for the LF.
 //
 // Memory layout, fixed here. Anything the compiler places in memory must start at or above
-// PRINT_RESERVED_END (rt-trap uses 0 .. 154, and its fd_write result word NWRITTEN is 48 .. 51):
+// PRINT_RESERVED_END (rt-trap uses 0 .. 187, and its fd_write result word NWRITTEN is 64 .. 67):
 //   256 .. 287   digit buffer for print_int, written from the end backwards
 //   288 .. 295   iovec for fd_write (pointer, then length: one entry per call)
 //   304          the LF byte, for print_text

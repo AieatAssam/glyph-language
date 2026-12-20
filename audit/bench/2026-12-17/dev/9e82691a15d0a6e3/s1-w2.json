@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 31,
+     "start": 29
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{Cons(Int,Node)|Nil}\n\nseen(s Int, v Int) Bool {\n  ret s==v\n}\n\nmain io {\n  var s=0\n  var i=0\n  wh i<8 {\n    let x=input()"
+  }
+ ],
+ "key": "9e82691a15d0a6e3",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 77
+}

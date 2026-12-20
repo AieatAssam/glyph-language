@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 177,
+     "start": 176
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "0}else{ret 0}}}}}}}}\nmain io{\nvar total=0\nvar prev=0\nvar c=input()\nwh c!=10{\nvar v=val(c)\ntotal=total+v\nif prev<v{total="
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 142
+}

@@ -3,7 +3,7 @@ id: lex/v6-ident-int-name
 rfc: 0104
 kind: run
 --- source
-main io{let Int=1 put Int}
+main io{let Int=1 print Int}
 --- expect-stdout
 1
 --- expect-exit

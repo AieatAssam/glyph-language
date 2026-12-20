@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 49,
+     "start": 49
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "301029995/1000000000let r=n*301029995%1000000000let t=r*1000000000+n*663981195put a+t/1000000000000000000+1}"
+  }
+ ],
+ "key": "2a924c8e8bc7977f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 58
+}

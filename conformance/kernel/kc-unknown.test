@@ -3,6 +3,6 @@ id: kernel/kc-unknown
 rfc: 0109
 kind: compile-error
 --- source
-main io{put zz}
+main io{print zz}
 --- expect-errors
-{"code":"E0301","span":{"start":12,"end":14}}
+{"code":"E0301","span":{"start":14,"end":16}}

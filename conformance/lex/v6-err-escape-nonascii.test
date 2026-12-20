@@ -3,6 +3,6 @@ id: lex/v6-err-escape-nonascii
 rfc: 0104
 kind: compile-error
 --- source
-main io{put"\é"}
+main io{print"\é"}
 --- expect-errors
-{"code":"E0005","span":{"start":12,"end":15}}
+{"code":"E0005","span":{"start":14,"end":17}}

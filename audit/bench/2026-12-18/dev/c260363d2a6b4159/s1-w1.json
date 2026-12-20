@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 48,
+     "start": 47
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=false var c=input() while c!=10{if c==40{depth=depth+1}if c==41{depth=depth-1}if depth<0{bad=true}c=input()}if bad or d"
+  }
+ ],
+ "key": "c260363d2a6b4159",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 69
+}
