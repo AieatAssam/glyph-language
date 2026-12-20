@@ -1,8 +1,9 @@
 --- meta
 id: records/err-unknown-type
-rfc: 0116
-kind: compile-error
+rfc: 0122
+kind: run
 --- source
 f(t Text)io{}main io{}
---- expect-errors
-{"code":"E0301","span":{"start":4,"end":8}}
+--- expect-stdout
+--- expect-exit
+0

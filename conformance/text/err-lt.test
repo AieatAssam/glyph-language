@@ -1,0 +1,8 @@
+--- meta
+id: text/err-lt
+rfc: 0122
+kind: compile-error
+--- source
+main io{if"a"<"b"{print 1}}
+--- expect-errors
+{"code":"E0200","span":{"start":13,"end":14}}

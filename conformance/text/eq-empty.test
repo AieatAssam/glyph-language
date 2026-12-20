@@ -1,0 +1,10 @@
+--- meta
+id: text/eq-empty
+rfc: 0122
+kind: run
+--- source
+main io{if""==""{print 1}else{print 0}}
+--- expect-stdout
+1
+--- expect-exit
+0
