@@ -212,6 +212,32 @@ class Caps(unittest.TestCase):
         self.assertIn("rule 5: bad", a.body)
         self.assertNotIn("tests", [x.kind for x in run("implement", state=st, repo=ticked, events=ev)])
 
+    def test_a_finished_pr_that_conflicts_with_base_gets_a_fix_session(self):
+        st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="kernel", status="implementing")},
+              "prs": {"30": {"number": 30, "rfc": "0004", "status": "open", "subtask": 1, "branch": "agent/impl-0004",
+                             "head_sha": "abc", "reviews": [{"verdict": "approve", "sha": "abc"}]}}}
+        ev = [{"type": "check_run", "subject": {"pr": 30}, "data": {"sha": "abc", "rules": {"5": {"ok": True}}}}]
+        ticked = FakeRepo(refs={"agent/impl-0004": {"rfcs/0004.plan.md": "- [x] 1. a\n"}})
+        self.assertEqual(run("implement", state=st, repo=ticked, events=ev), [])  # green and approved: the bot's turn
+        ev.append({"type": "gate_blocked", "idem": "blocked:30:abc:conflict", "subject": {"pr": 30},
+                   "data": {"rule": 0, "reason": "conflicts with base in ['spec/card.md']"}})
+        a = run("implement", state=st, repo=ticked, events=ev)[0]
+        self.assertIn("rule 0: conflicts with base in ['spec/card.md']", a.body)
+
+    def test_build_order_beats_number_order_and_a_fix_beats_both(self):
+        st = {"rfcs": {"0001": rfc("0001", DESIGNERS[0], slug="kernel", status="implemented"),
+                       "0005": rfc("0005", DESIGNERS[0], slug="a", status="accepted"),
+                       "0006": rfc("0006", DESIGNERS[0], slug="b", status="accepted"),
+                       "0007": rfc("0007", DESIGNERS[0], slug="c", status="accepted")},
+              "prs": {"30": {"number": 30, "rfc": "0007", "status": "open", "subtask": 1, "branch": "agent/impl-0007",
+                             "head_sha": "abc"}}}
+        ev = [{"type": "check_run", "subject": {"pr": 30}, "data": {"sha": "abc", "rules": {"5": {"ok": False}}}}]
+        repo = FakeRepo(files={"rfcs/0005.plan.md": "- [ ] 1. a\n", "rfcs/0006.plan.md": "- [ ] 1. b\n"},
+                        refs={"agent/impl-0007": {"rfcs/0007.plan.md": "- [x] 1. c\n"}})
+        got = [a.header.get("rfc") for a in run("implement", state=st, repo=repo, events=ev,
+                                                rules={**M2, "build_order": ["0006"]}) if a.kind == "subtask"]
+        self.assertEqual(got[:2], ["0007", "0006"])
+
     def test_founding_families_are_built_before_the_kernel_exists(self):
         st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="diagnostic-style", status="implementing"),
                        "0016": rfc("0016", DESIGNERS[1], slug="kernel-v4", status="implementing"),
@@ -340,6 +366,13 @@ class Caps(unittest.TestCase):
         self.assertEqual(len(run("review", state={"prs": prs}, events=events)), 1)
         events[0]["data"]["rules"]["5"]["ok"] = False
         self.assertEqual(run("review", state={"prs": prs}, events=events), [])
+        events[0]["data"]["rules"] = {"5": {"ok": True}, "14": {"ok": True, "detail": "plan only"}}
+        self.assertEqual(run("review", state={"prs": prs}, events=events), [])  # a plan is not reviewed
+        events[0]["data"]["rules"] = {"5": {"ok": True}, "14": {"ok": False}}
+        prs["1"]["reviews"] = [{"agent": "reviewer", "verdict": "request_changes", "sha": "s1"}]
+        self.assertEqual(len(run("review", state={"prs": prs}, events=events)), 1)  # a second look
+        prs["1"]["reviews"] *= 2
+        self.assertEqual(run("review", state={"prs": prs}, events=events), [])  # not a sixty-fifth
 
 
 class Blindness(unittest.TestCase):
