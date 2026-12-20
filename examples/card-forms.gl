@@ -1,0 +1,1 @@
+sq(x Int)Int{return x*x}main io{print sq(7)let r=sq(3)print r if r==9{print 2}}
