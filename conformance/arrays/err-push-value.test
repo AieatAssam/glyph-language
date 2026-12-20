@@ -1,0 +1,8 @@
+--- meta
+id: arrays/err-push-value
+rfc: 0115
+kind: compile-error
+--- source
+main io{var a=arr()print push(a,1)}
+--- expect-errors
+{"code":"E0200","span":{"start":25,"end":34}}

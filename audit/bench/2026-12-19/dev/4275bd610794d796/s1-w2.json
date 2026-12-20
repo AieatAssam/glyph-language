@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 10,
+     "start": 9
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ch(c Int) io{if c==65{print\"A\"}if c==66{print\"B\"}if c==67{print\"C\"}if c==68{print\"D\"}if c==69{print\"E\"}if c=="
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 522
+}

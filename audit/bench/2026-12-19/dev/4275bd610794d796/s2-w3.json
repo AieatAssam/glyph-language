@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar w=input()\nvar n=len(w)\nvar i=0\nvar bad=false\nwhile i<n {\nif w[i]>=48 and w[i]<=57 {\nbad=true\n"
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 82
+}

@@ -1,0 +1,8 @@
+--- meta
+id: arrays/err-not-name
+rfc: 0115
+kind: compile-error
+--- source
+main io{print 1[0]}
+--- expect-errors
+{"code":"E0100","span":{"start":15,"end":16}}

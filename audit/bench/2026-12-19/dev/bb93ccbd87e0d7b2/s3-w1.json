@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 20,
+     "start": 20
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sort(a[Int]){var i=1while i<len(a){let x=a[i]var j=i var go=true while go{if j>0{if a[j-1]>x{a[j]=a[j-1]j=j-1}else{go=fa"
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 168
+}

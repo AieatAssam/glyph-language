@@ -144,8 +144,8 @@ test('every node of the sample has start < end, inside the source, and a kind li
   }
 });
 
-test('NODE_KINDS lists each kind once, and the list has the twenty-five kinds of the union', () => {
-  assert.equal(NODE_KINDS.length, 25);
+test('NODE_KINDS lists each kind once, and the list has the twenty-eight kinds of the union', () => {
+  assert.equal(NODE_KINDS.length, 28);
   assert.equal(new Set(NODE_KINDS).size, NODE_KINDS.length);
   for (const kind of ['decl', 'tdecl', 'alt', 'param', 'ident', 'example', 'block', 'let', 'var', 'assign',
     'call-stmt', 'print', 'if', 'while', 'return', 'int', 'bool', 'text', 'name', 'call', 'unary', 'binary']) {

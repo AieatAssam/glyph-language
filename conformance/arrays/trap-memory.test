@@ -1,0 +1,10 @@
+--- meta
+id: arrays/trap-memory
+rfc: 0115
+kind: trap
+--- source
+grab(n Int)Int{var a=arr()var i=0 while i<1000000{push(a,i)i=i+1}return grab(n+1)}main io{print grab(0)}
+--- expect-exit
+1
+--- expect-stderr
+trap: memory
