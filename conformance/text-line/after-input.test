@@ -1,0 +1,15 @@
+--- meta
+id: text-line/after-input
+rfc: 0127
+kind: run
+--- source
+main io{print input()print line()}
+--- stdin
+3
+abc
+
+--- expect-stdout
+3
+
+--- expect-exit
+0
