@@ -335,3 +335,20 @@ Implementers must:
 - Report E0300 at the new name when a binding, parameter or declaration takes `input` (RFC 0114 I1).
 - Lex `input` as `IDENT`, not as a keyword (RFC 0114 I1 adds no keyword).
 - Designers: the B5 text in `rfcs/0109-kernel-v47.md` is not edited by this ruling. Its amendment in RFC 0114 governs.
+
+## 2026-12-18, issues #1315
+
+Question: `spec/core/lexical.md` rule 7 lists `wh`, `ret`, `ex` and `put` as keywords and leaves out `while`, `return`, `example` and `print`. RFC 0113 W1 says the reverse. Which holds for these four words?
+
+governs: RFC 0113
+
+retire: none. The in-force conformance tests that use these words in their source already use the RFC 0113 spellings. `conformance/spell/names.test` is the only test whose source names them, and it treats them as names. Other matches are in `id:` lines, which name paths and are not source.
+
+Ruling: RFC 0113 governs. It was accepted after RFC 0104 and RFC 0109, names both as amended, and W1 decides the keyword list directly. The keywords are the fifteen words of W1, plus `type` and `match` from RFC 0116, seventeen in all. `wh`, `ret`, `ex` and `put` are not keywords; they lex as `IDENT`. The grammar in `spec/core/grammar.md` and the kernel text already use the RFC 0113 spellings. `spec/card.md` contains none of the old words on this tree. The only other trace is the word "put" in the `E0400` message in `spec/errors.json`, which is wording and not a keyword. This ruling adds no keyword and removes none.
+
+Implementers must:
+
+- Lex `while`, `return`, `example` and `print` as keyword tokens. Lex `wh`, `ret`, `ex` and `put` as `IDENT` (RFC 0113 W1 and W2).
+- Report E0003 at a binding, parameter or declaration that takes `while`, `return`, `example` or `print` (RFC 0113 W3).
+- Keep `conformance/spell/names.test` as it is. It is in force under RFC 0113.
+- Designers, optional: the `E0400` message in `spec/errors.json` says "put". A message may change wording without changing its code (`spec/core/diagnostic.md`).
