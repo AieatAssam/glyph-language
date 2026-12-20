@@ -1,0 +1,12 @@
+--- meta
+id: lex/v9-gap-word-lf
+rfc: 0121
+kind: run
+--- source
+main io{print 1
+print 2}
+--- expect-stdout
+1
+2
+--- expect-exit
+0
