@@ -1,0 +1,10 @@
+--- meta
+id: mod/use-ident-ok
+rfc: 0117
+kind: run
+--- source
+main io{let usex=1 print usex}
+--- expect-stdout
+1
+--- expect-exit
+0
