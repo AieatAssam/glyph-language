@@ -44,7 +44,7 @@ M7. A block returns if its last item is a `match` whose every arm's block return
 
 L1. `type` and `match` are keywords. The keyword list has seventeen words (`lexical.md` rule 7; RFC 0113 W1, as amended).
 
-L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). It has no gap beside it: a space beside `|` is E0002 (`lexical.md` rule 4).
+L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). A gap beside it is accepted, as beside any punctuation (`lexical.md` rule 4(c)): `A|B`, `A |B` and `A| B` lex alike.
 
 S1. A statement starts with `let`, `var`, `print`, `if`, `while`, `match` or a name, never with an operator, `(` or a literal (RFC 0109 L2, as amended).
 

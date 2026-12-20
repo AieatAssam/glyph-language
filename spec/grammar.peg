@@ -21,9 +21,10 @@
 # RFC 0115 T1 adds the array type `[Int]` (arr_type) as a result type, and as a parameter type with no gap
 # before it: `a[Int]`, as canonical layout gives.
 #
-# ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
-# the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
-# to 9) make the spacing exact, as RFC 0104 rule 4 requires.
+# ponytail: spacing is loose: `" "*` may stand where lexical.md rule 4 requires a space between two word
+# tokens. Ceiling: the grammar accepts some layouts the lexer rejects (E0002, two word tokens with no
+# space). Upgrade path: the parser subtasks (plan 7 to 9) make the word spacing exact, as lexical.md
+# rule 4(b) requires.
 #
 # ponytail: the keyword check in `ident` lists the words of RFC 0104 rule 7 inline, because a named
 # rule inside `!` records no hit for the coverage check. Ceiling: none known. Upgrade path: none needed.

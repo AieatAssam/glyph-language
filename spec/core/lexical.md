@@ -6,13 +6,14 @@ Normative. "Must" and "is" bind implementers. A *character* is a Unicode scalar 
 
 2. **Control characters.** U+0000 to U+001F and U+007F are E0001 wherever they appear, except LF (U+000A), which rules 3, 4 and 9 govern. This includes the tab (U+0009) and the CR (U+000D).
 
-3. **Line end.** LF is not a token. Outside a text literal it is part of a gap, and rule 4 makes it E0002. Inside a text literal it is content (rule 9). A CR is E0001 (rule 2).
+3. **Line end.** LF is not a token. Outside a text literal it is part of a gap, and rule 4 applies to that gap. Inside a text literal it is content (rule 9). A CR is E0001 (rule 2).
 
-4. **Layout.** A *gap* is the text between two adjacent tokens, outside text literals. The text before the first token and after the last token is also a gap. The *canonical gap* is one space (U+0020) if the last character of the token before the gap and the first character of the token after it are both word characters, and nothing otherwise. The canonical gap before the first token and after the last token is nothing. Each gap is checked in this order:
+4. **Layout.** A *gap* is the text between two adjacent tokens, outside text literals. The text before the first token and after the last token is also a gap. Each gap is checked in this order:
    - (a) a control character in it (rule 2) is E0001 at the first such character;
-   - (b) otherwise, a gap that is not the canonical gap is E0002, with the gap as span and the canonical gap as the fix replacement. Where a space is missing between two word tokens, the span is zero-length at the point between them.
+   - (b) otherwise, if the last character of the token before the gap and the first character of the token after it are both word characters, the gap must contain a space (U+0020) or an LF. A gap with neither is E0002, zero-length at the point between the tokens, with the fix replacement one space;
+   - (c) otherwise, the gap is accepted. Any gap of spaces and LFs means the same as any other, and an empty gap joins its two tokens by longest match.
 
-   The canonical form of a program is one line, with no indentation, no trailing LF and no other whitespace. Examples: `return n` (one space); `if n<2{` (none); `print (1)` is E0002 at the space after `print`; `main io{`, LF, `print 1}` is E0002 at the LF.
+   The canonical form of a program is one line with one space only between two word tokens and no other whitespace. Examples: `ret n` (one space); `if n<2{` (none); `put (1)` is accepted and is written `put(1)`; `main io{`, LF, `put 1}` is accepted and is written `main io{put 1}`.
 
 5. **Comments.** There are none. `/` is always the division token. `//` is two `/` tokens, and the grammar rejects it (E0100).
 
