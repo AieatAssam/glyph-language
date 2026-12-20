@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 32,
+     "start": 31
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " bal=0 var n=input() var i=0 while i<n{var c=input() if c>0{bal=bal+c}else{if 0-c<=bal{bal=bal-(0-c)}} print bal i=i+1}}"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 55
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 451,
+     "start": 450
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "judge(buf,s,i){print \"yes\"}else{print \"no\"}s=i+1}i=i+1}if s<len(buf){if judge(buf,s,len(buf)){print \"yes\"}else{print \"no"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 222
+}

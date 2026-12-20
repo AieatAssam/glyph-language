@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 55,
+     "start": 54
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "le i<len(a){s=s+a[i] i=i+1}return s}main io{print sum(input())}"
+  }
+ ],
+ "key": "06a55f116b9083aa",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 40
+}
