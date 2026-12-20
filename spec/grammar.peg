@@ -19,6 +19,10 @@
 # RFC 0116 L3 adds the type declaration (item, tdecl, alt, fty) and makes ptype and rtype any IDENT.
 # A declared type name is then a ptype or rtype; the checker decides whether it is declared (D4).
 #
+# RFC 0115 T1 adds the array type `[Int]` (arr_type) as a result type, and as a parameter type with no gap
+# before it: `a[Int]`, as canonical layout gives. It also adds the index forms `a[i]` (index_expr) and
+# `a[i]=v` (index_assign).
+#
 # Gaps (RFC 0119 rule 1): a gap between tokens is any run of spaces and line feeds, `(" " / "\n")*`,
 # or at least one of them where `+` is written. The lexer's E0002 for an empty gap between two words
 # (RFC 0119 rule 2b) is not a grammar rule.
@@ -33,11 +37,12 @@ decl       <- ident ( "(" (" " / "\n")* param ( (" " / "\n")* "," (" " / "\n")* 
 tdecl      <- "type" (" " / "\n")+ ident "{" alt ( "|" alt )* "}"
 alt        <- ident ( "(" fty ( "," fty )* ")" )?
 fty        <- "Int" ![A-Za-z0-9_] / "Bool" ![A-Za-z0-9_]
-param      <- ident (" " / "\n")+ ptype
-ptype      <- ident
-rtype      <- ident
+param      <- ident ( (" " / "\n")+ ident / (" " / "\n")* arr_type )
+rtype      <- ident / arr_type
+arr_type   <- "[" "Int" "]"
 block      <- "{" (" " / "\n")* ( stmt (" " / "\n")* )* ( ret_stmt (" " / "\n")* )? "}"
-stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt / matchst
+stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / index_assign / assign_stmt / call_stmt / matchst
+index_assign <- ident "[" (" " / "\n")* expr (" " / "\n")* "]" (" " / "\n")* "=" (" " / "\n")* expr
 matchst    <- "match" (" " / "\n")* expr (" " / "\n")* "{" ( arm (" " / "\n")* )+ "}"
 arm        <- ident ( "(" (" " / "\n")* ident ( (" " / "\n")* "," (" " / "\n")* ident )* (" " / "\n")* ")" )? (" " / "\n")* block
 let_stmt   <- "let" (" " / "\n")+ ident (" " / "\n")* "=" (" " / "\n")* expr
@@ -57,7 +62,8 @@ cmp_op     <- "==" / "!=" / "<=" / ">=" / "<" / ">"
 add_expr   <- mul_expr ( (" " / "\n")* ( "+" / "-" ) (" " / "\n")* mul_expr )*
 mul_expr   <- unary ( (" " / "\n")* ( "*" / "/" / "%" ) (" " / "\n")* unary )*
 unary      <- ( "-" / "not" ) (" " / "\n")* unary / primary
-primary    <- int / text / "true" / "false" / call_expr / ident / "(" (" " / "\n")* expr (" " / "\n")* ")"
+primary    <- int / text / "true" / "false" / index_expr / call_expr / ident / "(" (" " / "\n")* expr (" " / "\n")* ")"
+index_expr <- ident "[" (" " / "\n")* expr (" " / "\n")* "]"
 text       <- "\"" text_char* "\""
 text_char  <- "\\\\" / "\\\"" / [^"\\]
 ident      <- !( ( "let" / "var" / "if" / "else" / "while" / "return" / "true" / "false" / "and" / "or" / "not" / "example" / "io" / "print" / "fail" / "type" / "match" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
