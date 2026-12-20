@@ -5,4 +5,4 @@ kind: compile-error
 --- source
 main  io{print;1}
 --- expect-errors
-{"code":"E0002","span":{"start":4,"end":6},"fix":{"span":{"start":4,"end":6},"replacement":" "}}
+{"code":"E0001","span":{"start":14,"end":15}}
