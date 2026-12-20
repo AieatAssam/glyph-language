@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 16,
+     "start": 15
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "is_prime(n Int) Bool {\nif n<2{return false}\nvar d=2\nwhile d*d<=n{\nif n%d==0{return false}\nd=d+1\n}\nreturn true\n}\nmai"
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 117
+}

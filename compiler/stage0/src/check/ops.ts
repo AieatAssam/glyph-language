@@ -15,7 +15,8 @@ import { checkError } from './record.ts';
 // name or call not yet typed. A declared type is `type:N` for its name N; a colon is not in any name,
 // so it never equals Int or Bool.
 export type DeclTy = `type:${string}`;
-export type Ty = 'Int' | 'Bool' | '?' | DeclTy;
+// `[Int]` is the growable array of Int (RFC 0115 T1).
+export type Ty = 'Int' | 'Bool' | '[Int]' | '?' | DeclTy;
 
 // The type of the declared type named name.
 export function declTy(name: string): DeclTy {
@@ -49,7 +50,8 @@ export function binaryOp(op: string, l: Ty, r: Ty, opStart: number, opEnd: numbe
   let ok: boolean;
   if (ARITH.has(op) || ORDER.has(op)) ok = l === 'Int' && r === 'Int';
   else if (LOGIC.has(op)) ok = l === 'Bool' && r === 'Bool';
-  else ok = l === r && !isDeclared(l); // == and != on two Int, or two Bool; never on a declared value (V4)
+  // == and != on two Int, or two Bool; never on a declared value (V4) or an array (RFC 0115 M3)
+  else ok = l === r && l !== '[Int]' && !isDeclared(l);
   if (ok) return { ty: resultOf(op), diag: null };
   return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }

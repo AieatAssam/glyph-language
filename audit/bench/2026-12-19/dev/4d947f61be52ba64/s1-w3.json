@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 46,
+     "start": 45
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=false var v=input() while v!=0{if not big{sum=sum+v if sum>100{big=true}}v=input()}if big{print\"error\"var a=arr()print "
+  }
+ ],
+ "key": "4d947f61be52ba64",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 58
+}

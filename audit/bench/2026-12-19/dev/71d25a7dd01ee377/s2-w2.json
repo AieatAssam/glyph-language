@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar pos=0\nvar s=input()\nvar i=0\nwhile i<len(s){\nlet c=s[i]\nif c==82{pos=pos+1}\nif c==76 and pos>0"
+  }
+ ],
+ "key": "71d25a7dd01ee377",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 63
+}

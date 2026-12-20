@@ -14,10 +14,20 @@ export interface Ident extends Span {
   text: string;
 }
 
+// The array type `[Int]` (RFC 0115 T1). text is always `[Int]`; the element is always Int.
+export interface ArrayType extends Span {
+  kind: 'array';
+  text: string;
+}
+
+// A type in a parameter or result position (RFC 0116 L3; RFC 0115 T1): a name (`Int`, `Bool` or a
+// declared name) or the array type `[Int]`.
+export type TypeNode = Ident | ArrayType;
+
 export interface Param extends Span {
   kind: 'param';
   name: Ident;
-  type: Ident;
+  type: TypeNode;
 }
 
 // params is null for a declaration with no parentheses (G9). result and io are null when absent.
@@ -26,7 +36,7 @@ export interface Decl extends Span {
   kind: 'decl';
   name: Ident;
   params: Param[] | null;
-  result: Ident | null;
+  result: TypeNode | null;
   io: Span | null;
   body: Block;
   examples: Example[];
@@ -58,6 +68,14 @@ export interface VarStmt extends Span {
 export interface AssignStmt extends Span {
   kind: 'assign';
   target: Ident;
+  value: Expr;
+}
+
+// `NAME[expr] = expr` (RFC 0115 A5). It changes an element, not the name, so B2 does not apply.
+export interface IndexAssignStmt extends Span {
+  kind: 'index-assign';
+  target: Ident;
+  index: Expr;
   value: Expr;
 }
 
@@ -108,7 +126,8 @@ export interface Arm extends Span {
   body: Block;
 }
 
-export type Stmt = LetStmt | VarStmt | AssignStmt | CallStmt | PutStmt | IfStmt | WhStmt | RetStmt | MatchStmt;
+export type Stmt =
+  | LetStmt | VarStmt | AssignStmt | IndexAssignStmt | CallStmt | PutStmt | IfStmt | WhStmt | RetStmt | MatchStmt;
 
 export interface IntLit extends Span {
   kind: 'int';
@@ -158,7 +177,14 @@ export interface GroupExpr extends Span {
   inner: Expr;
 }
 
-export type Expr = IntLit | BoolLit | TextLit | NameExpr | CallExpr | UnaryExpr | BinaryExpr | GroupExpr;
+// `NAME[expr]`, an element read (RFC 0115 A4). The indexed item is always a name.
+export interface IndexExpr extends Span {
+  kind: 'index';
+  array: Ident;
+  index: Expr;
+}
+
+export type Expr = IntLit | BoolLit | TextLit | NameExpr | CallExpr | UnaryExpr | BinaryExpr | GroupExpr | IndexExpr;
 
 // A declared type (RFC 0116 D1): `type NAME{alt|alt}`. Its span runs from `type` to the closing brace.
 export interface TypeDecl extends Span {
@@ -174,15 +200,15 @@ export interface Alt extends Span {
   fields: Ident[];
 }
 
-export type Node = Decl | TypeDecl | Alt | Arm | Param | Ident | Example | Block | Stmt | Expr;
+export type Node = Decl | TypeDecl | Alt | Arm | Param | Ident | ArrayType | Example | Block | Stmt | Expr;
 
 export type NodeKind = Node['kind'];
 
-// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty-five.
+// Every node kind, once each. ast.test.ts checks the list has no repeat and the count is twenty-eight.
 export const NODE_KINDS = [
-  'decl', 'tdecl', 'alt', 'param', 'ident', 'example', 'block',
-  'let', 'var', 'assign', 'call-stmt', 'print', 'if', 'while', 'return', 'match', 'arm',
-  'int', 'bool', 'text', 'name', 'call', 'unary', 'binary', 'group',
+  'decl', 'tdecl', 'alt', 'param', 'ident', 'array', 'example', 'block',
+  'let', 'var', 'assign', 'index-assign', 'call-stmt', 'print', 'if', 'while', 'return', 'match', 'arm',
+  'int', 'bool', 'text', 'name', 'call', 'unary', 'binary', 'group', 'index',
 ] as const;
 
 // Fails to type-check if a kind in NodeKind is missing from NODE_KINDS (run by tsc, not by node).

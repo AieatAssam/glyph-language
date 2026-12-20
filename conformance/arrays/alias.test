@@ -1,0 +1,10 @@
+--- meta
+id: arrays/alias
+rfc: 0115
+kind: run
+--- source
+main io{var a=arr()var b=a push(b,7)print len(a)}
+--- expect-stdout
+1
+--- expect-exit
+0

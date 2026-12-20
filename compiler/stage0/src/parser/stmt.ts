@@ -118,6 +118,21 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
     }
     case Kind.IDENT: {
       const after = tokens[at + 1];
+      if (after.kind === Kind.LBRACKET) {
+        // NAME "[" expr "]" "=" expr (index_assign, RFC 0115 A5). Without the = the error is at the token after ].
+        const index = expr(tokens, at + 2);
+        if ('code' in index) return index;
+        if (tokens[index.next].kind !== Kind.RBRACKET) return errAt(tokens[index.next]);
+        const eq = tokens[index.next + 1];
+        if (eq.kind !== Kind.ASSIGN) return errAt(eq);
+        const value = expr(tokens, index.next + 2);
+        if ('code' in value) return value;
+        const target = identOf(t);
+        const stmt: Stmt = {
+          kind: 'index-assign', target, index: index.expr, value: value.expr, start: t.start, end: value.span.end,
+        };
+        return { stmt, next: value.next };
+      }
       if (after.kind === Kind.ASSIGN) {
         const value = expr(tokens, at + 2);
         if ('code' in value) return value;

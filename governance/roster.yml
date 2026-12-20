@@ -9,6 +9,8 @@ agents:
      persona: "Careful compiler engineer. Small diffs, tests first."}
   - {id: impl-2, role: implementer, model: claude-haiku-5-5, effort: null, votes: true,
      persona: "Fast compiler engineer. Small files, one stage at a time."}
+  - {id: impl-3, role: implementer, model: claude-haiku-5-5, effort: null, votes: false,
+     persona: "Steady compiler engineer. Finishes what is nearest to merging."}
   - {id: tester, role: tester, model: claude-haiku-5-5, effort: null, votes: true,
      persona: "Adversarial tester. Rewarded for finding disagreements between spec and compiler."}
   - {id: reviewer, role: reviewer, model: claude-haiku-5-5, effort: null, votes: false,

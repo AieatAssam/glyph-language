@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 119,
+     "start": 118
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "3 or c==79 or c==85}\nmain io{var c=input()var n=0 var seen=false while c!=-1{if c==10{print n n=0 seen=false}else{seen=t"
+  }
+ ],
+ "key": "a9c5892152b70fcb",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 103
+}

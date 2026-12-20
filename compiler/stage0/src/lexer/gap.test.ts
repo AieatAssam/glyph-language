@@ -11,7 +11,12 @@ test('one space between two word bytes is accepted', () => {
   assert.equal(checkGap(buf('a b'), 1, 2), null);
 });
 
-test('no gap between a word and punctuation is accepted', () => {
+test('no gap around [ and ] in canonical layout, as in a[0]', () => {
+  assert.equal(checkGap(buf('a[0]'), 1, 1), null);
+  assert.equal(checkGap(buf('a[0]'), 3, 3), null);
+});
+
+test('no gap between a word and punctuation is canonical', () => {
   assert.equal(checkGap(buf('a(b'), 1, 1), null);
   assert.equal(checkGap(buf('a{'), 1, 1), null);
 });

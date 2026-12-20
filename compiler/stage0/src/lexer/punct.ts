@@ -1,9 +1,9 @@
 // Punctuation and operator tokens (RFC 0104 rules 10 and 11).
-// lexPunct takes the longest of the eighteen tokens that starts at pos, reading at most one byte
+// lexPunct takes the longest of the twenty tokens that starts at pos, reading at most one byte
 // ahead. Only `==`, `!=`, `<=` and `>=` are two bytes long, so `=>` lexes as `=` then `>`, and `->`
 // lexes as `-` then `>`. `//` is two `/` tokens: there are no comments. `|` is a token (RFC 0116 L2).
 // A byte that starts no token is error E0001 at that byte (rule 11). That covers `!` not followed by
-// `=`, `:`, `;`, `[`, `]`, `.`, `#`, `'`, `?`, `@`, `$`, `^`, `&`, `~`, backtick, and `\` outside a
+// `=`, `:`, `;`, `.`, `#`, `'`, `?`, `@`, `$`, `^`, `&`, `~`, backtick, and `\` outside a
 // text literal.
 //
 // Words, integers and text literals are lexed by their own files, so a letter, digit, `_` or `"`
