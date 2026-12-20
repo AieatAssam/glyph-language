@@ -147,13 +147,13 @@ class GateTests(unittest.TestCase):
         ctx.update(extra)
         return {r["rule"]: r for r in R.evaluate_gate(ctx, RULES)}
 
-    def test_plan_only_pr_skips_code_rules_but_needs_review(self):
+    def test_plan_only_pr_skips_code_rules_and_review(self):
         pr = self._pr(**{"class": "language", "rfc_present": True, "rfc_status": "implementing",
                          "changed_files": ["rfcs/0001.plan.md"]})
         fails = self._checks(**{str(n): False for n in range(4, 12)})  # base has no compiler yet
         self.assertTrue(all(r["ok"] for r in self._run(pr=pr, check_rules=fails).values()))
         pr["reviews"] = []
-        self.assertFalse(self._run(pr=pr, check_rules=fails)[14]["ok"])
+        self.assertTrue(self._run(pr=pr, check_rules=fails)[14]["ok"])  # a plan merges unreviewed
         pr["changed_files"] = ["rfcs/0001.plan.md", "compiler/x.ts"]
         self.assertFalse(self._run(pr=pr, check_rules=fails)[3]["ok"])
 
@@ -506,6 +506,7 @@ class MergebotRepoTests(RepoTestCase):
             branch = f"agent/impl-000{n}"
             self.git("checkout", "-q", "-b", branch)
             self.write(f"rfcs/000{n}.plan.md", plan)
+            self.write(f"compiler/x{n}.ts", "x")  # not plan-only: a plan-only PR skips the code rules
             head = self.commit(branch)
             self.git("checkout", "-q", "main")
             self.emit("pr_opened", {"pr": n}, {"branch": branch, "class": "bugfix", "rfc": f"000{n}",
@@ -575,6 +576,35 @@ class MergebotRepoTests(RepoTestCase):
         (checks / "4.json").write_text(json.dumps({"pr": 4, "sha": head, "base_sha": old_base,
                                                    "rules": rules}), encoding="utf-8")
         self.assertIsNone(MB.cmd_merge(self.root, checks)["merged"])
+
+    def test_a_plan_merged_on_base_does_not_stale_a_check(self):
+        self.git("checkout", "-b", "agent/impl-0004")
+        self.write("compiler/stage0/fix.ts", "z\n")
+        head = self.commit("fix")
+        self.git("checkout", "main")
+        self.emit("pr_opened", {"pr": 4},
+                  {"branch": "agent/impl-0004", "class": "bugfix", "rfc": None, "author": "impl-1",
+                   "head_sha": head}, "impl-1")
+        self.emit("review_posted", {"pr": 4}, {"verdict": "approve", "sha": head}, "reviewer")
+        old_base = self.git("rev-parse", "main")
+        self.write("rfcs/0009.plan.md", "- [ ] 1. a\n")
+        self.commit("base moved")
+        checks = self.root / "checks"
+        checks.mkdir()
+        rules = {str(n): {"ok": True, "detail": ""} for n in range(4, 12)}
+        (checks / "4.json").write_text(json.dumps({"pr": 4, "sha": head, "base_sha": old_base,
+                                                   "rules": rules}), encoding="utf-8")
+        self.assertEqual(MB.cmd_merge(self.root, checks)["merged"], 4)
+
+    def test_night_open_closes_prs_of_dead_rfcs(self):
+        self.emit("rfc_opened", {"rfc": "0001"}, {"title": "T", "slug": "t", "author": "designer-min",
+                                                  "class": "language"}, "designer-min")
+        self.emit("pr_opened", {"pr": 4}, {"branch": "agent/impl-0001", "class": "language", "rfc": "0001",
+                                           "author": "impl-1", "head_sha": "abc"}, "impl-1")
+        self.assertEqual(MB.cmd_open(self.root, night=True)["prs_closed"], [])
+        self.emit("rfc_superseded", {"rfc": "0001"}, {"rfc": "0001"}, "owner")
+        self.assertEqual(MB.cmd_open(self.root, night=True)["prs_closed"], [4])
+        self.assertEqual(S.load_state(self.root)["prs"]["4"]["status"], "closed")
 
     def test_close_writes_daily_and_tags(self):
         self.emit("digest_published", {}, {"title": "Day", "body": "things happened"}, "scribe")

@@ -478,7 +478,9 @@ def plan_design(ctx) -> list[Asg]:
     # (spec/grammar.peg arrives with the first implementation merge).
     # Nor while accepted RFCs wait to be built: 98 RFCs were decided in the first week against a
     # compiler that ran one program, and most were rejected for leaning on text that did not exist.
-    backlog_full = len(unbuilt(rfcs)) >= int(rules.get("max_unbuilt_rfcs", 4)) and not not_working(repo, rules)
+    # "Working first" used to lift this pause: 17 accepted RFCs then waited, two of them the same change
+    # (0119, 0121) and three on text, while seven had been built in a month. A fix nobody builds fixes nothing.
+    backlog_full = len(unbuilt(rfcs)) >= int(rules.get("max_unbuilt_rfcs", 4))
     if (live and not any_open and not founding_pending and not backlog_full
             and repo.read("spec/grammar.peg") is not None):
         for i, d in enumerate(designers):
@@ -551,8 +553,19 @@ def gate_failures(events, pr: dict) -> list[str]:
     """Failed gate rules (except review, rule 14) on the PR's current head, one line each."""
     check = _latest_check(events, str(pr.get("number", "")), pr.get("head_sha")) if pr else None
     rules = {k: v for k, v in ((check or {}).get("data", {}).get("rules") or {}).items() if str(k).isdigit()}
-    return [f"- rule {k}: {v.get('detail') or 'failed'}" for k, v in sorted(rules.items(), key=lambda kv: int(kv[0]))
-            if isinstance(v, dict) and not v.get("ok") and k != "14"]
+    out = [f"- rule {k}: {v.get('detail') or 'failed'}" for k, v in sorted(rules.items(), key=lambda kv: int(kv[0]))
+           if isinstance(v, dict) and not v.get("ok") and k != "14"]
+    # A conflict with base is found at merge time, after the check, so no check_run holds it. Without this
+    # line a finished, approved PR that conflicts was nobody's task: PRs 1319 and 1328 (the fix for the
+    # largest benchmark failure) sat green and unmerged from 2026-12-19.
+    idem = f"blocked:{pr.get('number')}:{pr.get('head_sha')}:conflict" if pr else None
+    clash = next((e for e in events if e.get("idem") == idem), None)
+    if clash:
+        out.append(f"- rule 0: {clash['data'].get('reason')}. Your next `update_pr` merges the base into the branch "
+                   "by itself, and where both sides changed the same lines the base's text wins. So re-apply this "
+                   "PR's change to those files on top of the base's current text and publish them now, even if "
+                   "nothing else needs doing.")
+    return out
 
 
 def retired_notes(repo, branch, rfcs, failing) -> list[str]:
@@ -650,7 +663,8 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         nxt = next_subtask(plan)
         if nxt is None:
-            if impl_pr and gate_failures(ctx.events, prs[impl_pr]):  # every line ticked but the gate is red: fix first
+            # every line ticked but the gate is red: fix first
+            if impl_pr and gate_failures(ctx.events, prs[impl_pr]):
                 items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=len(parse_plan(plan)),
                                   text="fix the gate", pr=int(impl_pr), fix=True))
             continue
@@ -677,7 +691,11 @@ def plan_implement(ctx) -> list[Asg]:
     # RULES.md rule 9: an RFC an owner brief asked for is built before other accepted RFCs.
     briefs = {b["slug"] for b in owner_briefs(repo)}
     by_brief = lambda i: _base(i["r"]["slug"]) not in briefs  # stable: number order within each half
-    items.sort(key=by_brief)
+    # Then a finished PR that only needs its gate fixed (one session from a merge), then `build_order`:
+    # number order built the name and formatter leftovers and 14 lines of modules before the layout and
+    # text RFCs that the benchmark findings name. Unlisted RFCs follow in number order.
+    order = [f"{int(x):04d}" for x in rules.get("build_order") or []]
+    items.sort(key=lambda i: (by_brief(i), not i.get("fix"), order.index(i["rfc"]) if i["rfc"] in order else len(order)))
     # Everything left says BLOCKED: someone must look whether that is still true. And once a night even when
     # other work exists: RFC 0113 subtask 2 stayed BLOCKED for two nights after its reason could be ruled on,
     # because RFC 0115, which waits on it, kept the queue non-empty (14 sessions that changed nothing).
@@ -844,14 +862,16 @@ def plan_review(ctx) -> list[Asg]:
     for n in by_num(prs):
         p = prs[n]
         mine = [r for r in p.get("reviews", []) if r.get("agent") == rev and r.get("sha") == p.get("head_sha")]
-        # An approval of this head stands. A request for changes is looked at again each cycle until the
-        # head moves, so a review made on a wrong premise cannot hold the PR for good.
-        if p.get("status") != "open" or (mine and mine[-1].get("verdict") == "approve"):
+        # An approval of this head stands. A request for changes is looked at a second time,
+        # so a review made on a wrong premise cannot hold the PR for good.
+        # Looked at again once, not for good: PR 1269 got 65 reviews of one head in a week, each asking for
+        # the same changes, and held one of the reviewer's two slots every cycle.
+        if p.get("status") != "open" or (mine and mine[-1].get("verdict") == "approve") or len(mine) >= 2:
             continue
         check = _latest_check(ctx.events, n, p.get("head_sha"))
         rules_ok = check and check["data"].get("rules") and all(  # 14 is the review itself
             v.get("ok") for k, v in check["data"]["rules"].items() if k != "14")
-        if rules_ok:
+        if rules_ok and check["data"]["rules"].get("14", {}).get("detail") != "plan only":
             ready.append(n)
     ready = ready[:int(rules.get("max_gated_prs_per_cycle", 2))]
     if not ready:
