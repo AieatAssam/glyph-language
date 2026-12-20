@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "fn same(a[Int],b[Int])Bool{if len(a)!=len(b){return false}var i=0 while i<len(a){if a[i]!=b[i]{return false"
+  }
+ ],
+ "key": "83811f47e6e8cafe",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 187
+}

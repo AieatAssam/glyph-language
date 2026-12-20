@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\n  var n = input()\n  var s = 0\n  while n != 0 {\n    var d = n % 10\n    if d < 0 { d = -d } else {}"
+  }
+ ],
+ "key": "562ec1f10a3b5d43",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 68
+}

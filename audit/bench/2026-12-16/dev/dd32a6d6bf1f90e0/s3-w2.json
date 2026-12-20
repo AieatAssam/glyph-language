@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar b=0\nvar n=input()\nvar i=0\nwh i<n{\nvar k=input()\nvar x=input()\nif k==0{\nb=b+x\n}else{\nif x<=b{\nb="
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 61
+}

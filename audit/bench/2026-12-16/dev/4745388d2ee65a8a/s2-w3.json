@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "I can't write a program I'd expect to pass this test, so I'm not returning a code block.\n\nThe language ca"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 233
+}

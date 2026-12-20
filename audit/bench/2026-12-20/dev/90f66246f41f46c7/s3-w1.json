@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 152,
+     "start": 151
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "alse}}a[j]=k i=i+1}}\nmain io{let n=input()var a=arr()var i=0 while i<n{push(a,input())i=i+1}if len(a)==0{print\"error\"let"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 134
+}

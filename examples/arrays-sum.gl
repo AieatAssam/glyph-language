@@ -1,0 +1,1 @@
+sum(a[Int])Int{var s=0 var i=0 while i<len(a){s=s+a[i]i=i+1}return s}example sum(arr())==0 main io{var a=arr()push(a,4)push(a,5)print sum(a)}

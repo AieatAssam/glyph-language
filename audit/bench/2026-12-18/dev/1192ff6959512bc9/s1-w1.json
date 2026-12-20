@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 15,
+     "start": 14
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "fib(n Int)Int{\nvar a=0\nvar b=1\nvar i=0\nwhile i<n{\nlet t=(a+b)%1000000007\na=b\nb=t\ni=i+1\n}\nreturn a\n}\nmain io{\nlet n"
+  }
+ ],
+ "key": "1192ff6959512bc9",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 64
+}

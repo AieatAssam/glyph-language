@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 177,
+     "start": 176
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "wh i<n{s=s+pw6(t%10) t=t/10 i=i+1}ret s}ndig(x Int)Int{var n=1 var t=x wh t>=10{n=n+1 t=t/10}ret n}main io{var x=input()"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 213
+}

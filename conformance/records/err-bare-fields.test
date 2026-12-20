@@ -1,0 +1,8 @@
+--- meta
+id: records/err-bare-fields
+rfc: 0116
+kind: compile-error
+--- source
+type T{A(Int)}main io{let a=A}
+--- expect-errors
+{"code":"E0200","span":{"start":28,"end":29}}

@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 30,
+     "start": 29
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar b=0 var n=input() var i=0 wh i<n{var k=input() var x=input() if k==0{b=b+x}else{if x<=b{b=b-x}}}put b i=i+1}"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 54
+}

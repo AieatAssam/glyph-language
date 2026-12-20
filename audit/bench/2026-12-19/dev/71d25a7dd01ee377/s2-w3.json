@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 32,
+     "start": 31
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " pos=0 var s=input() var i=0 while i<len(s){let c=s[i] if c==82{pos=pos+1} if c==76 and pos>0{pos=pos-1} i=i+1} print po"
+  }
+ ],
+ "key": "71d25a7dd01ee377",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 59
+}

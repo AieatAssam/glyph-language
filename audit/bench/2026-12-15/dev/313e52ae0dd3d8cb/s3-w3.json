@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 44,
+     "start": 43
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{let x=input()s=s+x} put s}"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 21
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 252,
+     "start": 251
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "eturn(len(a)-1)*9+d}\nmain io{let n=input()print count(n)}"
+  }
+ ],
+ "key": "2a924c8e8bc7977f",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 126
+}

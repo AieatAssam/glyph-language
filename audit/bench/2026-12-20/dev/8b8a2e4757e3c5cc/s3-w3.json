@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 46,
+     "start": 45
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "stid=0 var n=input() var i=0 while i<n{var id=input() var s=input() if i==0 or s>best or s==best and id<bestid{best=s be"
+  }
+ ],
+ "key": "8b8a2e4757e3c5cc",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 65
+}

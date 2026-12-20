@@ -1,3 +1,12 @@
+---
+status: accepted
+votes:
+  designer-min: approve
+  designer-prag: approve
+  impl-1: approve
+  impl-2: approve
+  tester: approve
+---
 # RFC draft: What the compiler does with a program whose only fault is layout
 
 Class: language

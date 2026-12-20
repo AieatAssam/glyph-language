@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 119,
+     "start": 118
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "3 or c==79 or c==85}\nmain io{var n=0 var p=0 var c=input() while c!=-1{if c==10{print n n=0 p=0}else{p=1 if is_vowel(c){"
+  }
+ ],
+ "key": "a9c5892152b70fcb",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 110
+}

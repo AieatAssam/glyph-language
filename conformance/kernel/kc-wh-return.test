@@ -3,6 +3,6 @@ id: kernel/kc-wh-return
 rfc: 0109
 kind: compile-error
 --- source
-f Int{wh false{ret 1}}main io{put f()}
+f Int{while false{return 1}}main io{print f()}
 --- expect-errors
-{"code":"E0201","span":{"start":21,"end":22}}
+{"code":"E0201","span":{"start":27,"end":28}}

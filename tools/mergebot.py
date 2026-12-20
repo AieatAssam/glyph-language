@@ -121,6 +121,12 @@ def cmd_open(root, night=False) -> dict:
     out = {"owner_events": owner_scan(root)}
     if night:
         out["issues_swept"] = issue_sweep(root)
+        # A PR of a rejected, lapsed or superseded RFC can never pass rule 2, yet it was checked every
+        # cycle: PRs 71, 373, 430, 478 and 582 stayed open three weeks after their RFCs died.
+        st = S.load_state(root)
+        out["prs_closed"] = [close_pr(root, p["number"], f"RFC {p['rfc']} is {st['rfcs'][p['rfc']]['status']}.")["pr"]
+                             for p in list(st["prs"].values()) if p["status"] == "open" and p.get("rfc") in st["rfcs"]
+                             and st["rfcs"][p["rfc"]]["status"] in ("rejected", "withdrawn", "lapsed", "superseded")]
     if not night:
         cycle = cycle_id()
         _emit(root, "cycle_started", {}, {"cycle": cycle}, f"cycle:{cycle}")
@@ -161,7 +167,7 @@ def cmd_ingest(root, pubdirs) -> dict:
     if not ok:
         raise SystemExit(f"audit chain broken at seq {bad}")
     thresholds = _rules(root)
-    appended = refused = 0
+    appended = refused = sessions = sessions_failed = 0
     for pub in map(Path, pubdirs):
         for ev in _load_pub_lines(pub / "events.jsonl"):
             st = S.load_state(root)
@@ -185,6 +191,8 @@ def cmd_ingest(root, pubdirs) -> dict:
             tpath = sess / "transcript.jsonl"
             digest = hashlib.sha256(tpath.read_bytes()).hexdigest() if tpath.exists() else None
             kind = "session_ended" if meta["outcome"] == "ok" else "session_failed"
+            sessions += 1
+            sessions_failed += kind == "session_failed"
             data = {"outcome": meta["outcome"], "usage": meta.get("usage", {}),
                     "transcript_sha256": digest}
             if audit.append_event(root, type=kind, actor=meta["agent"], session=meta["session"],
@@ -198,7 +206,8 @@ def cmd_ingest(root, pubdirs) -> dict:
                     f.write(tpath.read_bytes())
     sha = gitops.commit_all(root, "Audit: ingest\n\nBot: mergebot", paths=["audit"])
     gitops.remote_sync(root)
-    return {"appended": appended, "refused": refused, "commit": sha}
+    return {"appended": appended, "refused": refused, "commit": sha,
+            "sessions": sessions, "sessions_failed": sessions_failed}
 
 
 # ---- decide: RFC lifecycle and votes ----------------------------------------
@@ -310,9 +319,9 @@ def _read_json(path: Path):
 
 
 def _stale(root, check) -> bool:
-    """True when base moved, outside audit/, since the check ran."""
+    """True when base moved, outside audit/ and plan files, since the check ran."""
     out = gitops.git(root, "diff", "--name-only", f"{check['base_sha']}..HEAD", "--", ".",
-                     ":(exclude)audit")
+                     ":(exclude)audit", ":(exclude)rfcs/*.plan.md")
     return bool(out.strip())
 
 
@@ -346,6 +355,7 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
         if e["type"] == "pr_updated" and (e.get("data") or {}).get("head_sha"):
             for f in e["data"].get("files") or []:
                 last_push[(str((e.get("subject") or {}).get("pr")), f)] = e["actor"]
+    merged_plans = []
     for n in sorted(st["prs"], key=int):
         pr = st["prs"][n]
         if pr["status"] != "open":
@@ -404,13 +414,16 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
                           f"stuck:{n}:{count}")
             continue
         res = _merge_one(root, n, pr, rfc, check, rules)
+        if res is not None and res.get("plan_only"):
+            merged_plans.append(res["merged"])  # a plan changes nothing the checks read: keep merging
+            continue
         if res is not None:
             return res
     # Nothing merged: still publish the check_run and gate_blocked events (review planning reads them).
     sha = gitops.commit_all(root, "Audit: gate\n\nBot: mergebot", paths=["audit"])
     if sha:
         gitops.remote_sync(root)
-    return {"merged": None, "commit": sha}
+    return {"merged": merged_plans[-1] if merged_plans else None, "merged_plans": merged_plans, "commit": sha}
 
 
 UNTICKED = re.compile(r"^\s*- \[ \]", re.M)
@@ -482,7 +495,7 @@ def _merge_one(root, n, pr, rfc, check, rules) -> dict:
     gitops.remote_sync(root)
     if not gh.dry():
         gh.pr_merged(int(n), merge_sha, cwd=root)
-    return {"merged": int(n), "sha": merge_sha, "spec_version": new_version}
+    return {"merged": int(n), "sha": merge_sha, "spec_version": new_version, "plan_only": plan_only}
 
 
 # ---- close: daily digest, transcripts to orphan branch, tag ------------------
@@ -767,6 +780,11 @@ def main(argv=None) -> int:
         out = cmd_bootstrap(root, a.wasm)
     elif a.cmd == "ingest":
         out = cmd_ingest(root, a.pubdirs)
+        if out["sessions"] and out["sessions_failed"] == out["sessions"]:
+            # Audit is already committed; fail the job so a dead phase is visible.
+            print(json.dumps(out, sort_keys=True))
+            print(f"all {out['sessions']} agent sessions failed", file=sys.stderr)
+            return 1
     elif a.cmd == "decide":
         out = cmd_decide(root)
     elif a.cmd == "merge":

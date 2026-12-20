@@ -1,0 +1,10 @@
+--- meta
+id: spell/names
+rfc: 0113
+kind: run
+--- source
+main io{let wh=1 let ret=2 let ex=3 let put=4 print wh+ret+ex+put}
+--- expect-stdout
+10
+--- expect-exit
+0

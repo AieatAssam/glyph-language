@@ -3,7 +3,7 @@ id: kernel/stmt-if-else
 rfc: 0109
 kind: run
 --- source
-main io{if true{put 1}else{put 2}}
+main io{if true{print 1}else{print 2}}
 --- expect-stdout
 1
 --- expect-exit

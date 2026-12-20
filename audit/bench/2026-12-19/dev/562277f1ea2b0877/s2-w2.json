@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "var i=0 while i<len(s){let c=s[i]if c==45{acc=acc+sgn*term term=0 sgn=-1}else{if c==43{acc=acc+sgn*term term=0 sgn=1}els"
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 103
+}

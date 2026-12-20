@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 141,
+     "start": 140
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar n=0 var cnt=arr() var c=input() while c!=10 and c!=-1{if sep(c){if n>0{bump(cnt,n)n=0}}else{n=n+1}c=input()}if n>0{bu"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 137
+}

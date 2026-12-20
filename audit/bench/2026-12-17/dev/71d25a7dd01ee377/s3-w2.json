@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 92,
+     "start": 91
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "else{}}else{}}ret q}\nmain io{var p=0 var c=input()wh c!=10{p=step(p,c)c=input()}put p}"
+  }
+ ],
+ "key": "71d25a7dd01ee377",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 72
+}

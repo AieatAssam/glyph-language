@@ -3,6 +3,6 @@ id: lex/v6-err-unterminated
 rfc: 0104
 kind: compile-error
 --- source
-main io{put"ab
+main io{print"ab
 --- expect-errors
-{"code":"E0005","span":{"start":11,"end":14}}
+{"code":"E0005","span":{"start":13,"end":16}}

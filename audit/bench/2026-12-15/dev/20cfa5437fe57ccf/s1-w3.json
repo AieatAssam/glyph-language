@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 60,
+     "start": 59
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "e wh t{let c=input() if c==10{t=false}else{if c==59{k=true f=true}else{if c==61{k=false}else{if k and f{put c f=false}el"
+  }
+ ],
+ "key": "20cfa5437fe57ccf",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 60
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 66,
+     "start": 66
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "a,1)push(a,2)var i=3while i<=n{push(a,a[i-1]+a[i-2]+a[i-3])i=i+1}print a[n]}"
+  }
+ ],
+ "key": "326177e024ade04b",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 61
+}

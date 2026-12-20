@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 82,
+     "start": 81
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "t)hanoi(n-1,s,t,f)}}\nmv(f Int,t Int)io{if f==0{if t==1{print\"A B\"}else{print\"A C\"}}else{if f==1{if t==0{print\"B A\"}else{"
+  }
+ ],
+ "key": "0ae9e9b9a5308b65",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 126
+}

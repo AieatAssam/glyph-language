@@ -20,21 +20,22 @@ function check(text: string): { status: number | null; stdout: string; stderr: s
 }
 
 test('check of a clean program exits 0 with no output and no no-front-end line (RFC 0109 subtask 20)', () => {
-  const r = check('main io{put 1}');
+  const r = check('main io{print 1}');
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
   assert.doesNotMatch(r.stderr, /no front end yet|E\d{4}/);
 });
 
 test('check of a syntax error writes its record on standard error and exits 1 (RFC 0004 section 3)', () => {
-  const r = check('main io{put 1 2}');
+  const r = check('main io{print 1 2}');
   assert.equal(r.status, 1);
   assert.equal(r.stdout, '');
   assert.match(r.stderr, /"code":"E0100"/);
 });
 
 test('check of a false example writes the E0202 record and exits 1 (RFC 0109 EX3)', () => {
-  const r = check('f Int{ret 1}ex 1==2 main io{put f()}');
+  // f Int{return 1}example 1==2: the example keyword is at bytes 15 to 22, its expression ends at 27.
+  const r = check('f Int{return 1}example 1==2 main io{print f()}');
   assert.equal(r.status, 1);
-  assert.deepEqual(JSON.parse(r.stderr.trim()), { code: 'E0202', span: { start: 12, end: 19 } });
+  assert.deepEqual(JSON.parse(r.stderr.trim()), { code: 'E0202', span: { start: 15, end: 27 } });
 });

@@ -1,13 +1,13 @@
-// Trap runtime (RFC 0020, TR1; RFC 0114 adds kind input). Adds one function, trap(kind: i32), that writes
-// the trap line for a kind to standard error and exits with status 1 through proc_exit. The kind is an
-// index into TRAP_KINDS. The compiler passes only constant kinds.
+// Trap runtime (RFC 0020, TR1; RFC 0114 adds kind input; RFC 0115 adds kinds index and memory). Adds one
+// function, trap(kind: i32), that writes the trap line for a kind to standard error and exits with status 1
+// through proc_exit. The kind is an index into TRAP_KINDS. The compiler passes only constant kinds.
 //
-// Memory layout, fixed by data segments (five kinds):
-//   0 .. 39      table: entry k is the (pointer, length) of the trap line for kind k, as two
+// Memory layout, fixed by data segments (seven kinds):
+//   0 .. 55      table: entry k is the (pointer, length) of the trap line for kind k, as two
 //                little-endian i32 values (8 bytes per kind)
-//   40 .. 47     iovec passed to fd_write
-//   48 .. 51     nwritten, the result word of fd_write
-//   64 .. 154    the trap lines, each ending in LF (91 bytes in all)
+//   56 .. 63     iovec passed to fd_write
+//   64 .. 67     nwritten, the result word of fd_write
+//   72 .. 187    the trap lines, each ending in LF (116 bytes in all)
 // The iovec and nwritten sit above the table, so no table entry shares bytes with them.
 //
 // ponytail: an index outside 0..K-1 reads past the table and writes whatever bytes are there, then
@@ -17,9 +17,9 @@ import { TRAP_KINDS, TRAP_LINE } from './types.ts';
 
 const WASI = 'wasi_snapshot_preview1';
 export const TABLE = 0;
-export const IOVEC = 40;
-export const NWRITTEN = 48;
-export const LINES = 64;
+export const IOVEC = 56;
+export const NWRITTEN = 64;
+export const LINES = 72;
 export const ENTRY_BYTES = 8;
 
 // First byte after the last trap line (exclusive end).

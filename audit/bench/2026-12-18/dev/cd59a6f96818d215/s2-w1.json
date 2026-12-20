@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 3,
+     "start": 2
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ex (x Int, p Bool, q Bool, r Bool) Bool {\n  return (x==0 and p) or (x==1 and q) or (x==2 and r)\n}\n\nbal"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 694
+}

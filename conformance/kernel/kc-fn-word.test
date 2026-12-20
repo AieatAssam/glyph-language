@@ -3,6 +3,6 @@ id: kernel/kc-fn-word
 rfc: 0109
 kind: compile-error
 --- source
-fn main io{}
+fn Text{}main io{}
 --- expect-errors
-{"code":"E0100","span":{"start":3,"end":7}}
+{"code":"E0301","span":{"start":3,"end":7}}

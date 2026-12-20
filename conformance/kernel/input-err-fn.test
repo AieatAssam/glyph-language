@@ -3,6 +3,6 @@ id: kernel/input-err-fn
 rfc: 0114
 kind: compile-error
 --- source
-input Int{ret 1}main io{put 1}
+input Int{return 1}main io{print 1}
 --- expect-errors
 {"code":"E0300","span":{"start":0,"end":5}}

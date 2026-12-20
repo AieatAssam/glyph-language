@@ -3,6 +3,6 @@ id: kernel/kc-fn-value
 rfc: 0109
 kind: compile-error
 --- source
-add(a Int,b Int)Int{ret a+b}main io{let f=add}
+add(a Int,b Int)Int{return a+b}main io{let f=add}
 --- expect-errors
-{"code":"E0301","span":{"start":42,"end":45}}
+{"code":"E0301","span":{"start":45,"end":48}}

@@ -3,7 +3,7 @@ id: lex/v6-text-punct
 rfc: 0104
 kind: run
 --- source
-main io{put";=:/{}"}
+main io{print";=:/{}"}
 --- expect-stdout
 ;=:/{}
 --- expect-exit
