@@ -12,7 +12,7 @@ Slug: card-input
 
 ## Summary
 
-The kernel card in `spec/card.md` states what `input()` is, what one call consumes, and what it returns or does at end of input. It gives that in one line. The card's rules are those of RFC 0114 as built; this RFC changes wording only. No rule, token, trap kind or error code changes.
+The kernel card in `spec/card.md` states what `input()` is, what one call consumes, and what it returns or does at end of input. It gives that in one line. The card's rules are those of RFC 0114 as built; this RFC changes wording only. No rule, token, trap kind or error code changes. The `Ex` line uses the keyword spelling that RFC 0113 W4 set (`example`).
 
 ## Motivation
 
@@ -22,33 +22,27 @@ RFC 0114 already decides all three points: `input()` is `Int` with no arguments 
 
 ## Design
 
-Normative. The kernel section of `spec/card.md` changes as follows. Keyword spellings are those of RFC 0113 (`print`, `while`, `example`); the card already uses them.
+Normative. The kernel section of `spec/card.md` changes as follows. Every other line of the card stays as it is, including the `Decl` line, the `Trap` line and the lexical card.
 
-1. Add this line directly after the line that starts `Int:` (the kernel line `Int: 64-bit. ...`):
+1. Add this line directly after the line that starts `Int:`:
 
 ```
 input(): Int io. Reads one integer per call: skips space, tab, CR, LF, then optional -, then digits. Never reads text. End of input, a non-integer or a value outside Int: trap input. No value marks end; read a count first.
 ```
 
-2. Replace the line that starts `Ex:` with exactly:
+2. Replace the line that starts `Ex:` with this line. The keyword is `example`, as RFC 0113 W4 set it; the old spelling `ex` is no longer a keyword. The words "or input" go, because `input()` has the `io` effect (RFC 0114 I2), so the rule is already covered.
 
 ```
 Ex: example e after a decl; e is Bool; calls no io function.
 ```
 
-The words "or input" go, because `input()` has the `io` effect (RFC 0114 I2), so the rule is already covered.
-
-3. Replace the line `Any function may trap, and input() may trap input. No mark says so.` with exactly:
+3. Replace the line `Any function may trap, and input() may trap input. No mark says so.` with this line. Its input clause goes, because the new line states it.
 
 ```
 Any function may trap. No mark says so.
 ```
 
-Its input clause goes, because the new line in Design 1 states it.
-
 4. The `Trap:` line stays as it is. It already lists `input`.
-
-The diagnostics card and the lexical card do not change.
 
 The card does not say that the byte ending a number is not consumed (RFC 0114 I3c, I7). The core spec does. No benchmark task needs it, and the card has no room to spare for it.
 
@@ -63,31 +57,35 @@ RFC 0114 leaves none of the three points unsaid. What remains hard is that a pro
 
 ## Cost
 
-Counted with `sbx python3 -m tools.check.tokens`. Line counts are of the line text with no trailing newline.
+Counted with `sbx python3 -m tools.check.tokens`, trailing newline included. Measured in this checkout on 2026-12-20; the figures below are the counter's output, not estimates.
 
 | Item | Before | After |
 | --- | --- | --- |
-| `spec/card.md` (whole card) | 912 (measured) | 960 (912 + 48) |
+| `spec/card.md` (whole card) | 912 | 960 (+48) |
 | The new `input()` line | 0 | 57 |
 | `Ex` line | 19 | 17 |
 | `Any function may trap` line | 17 | 10 |
+| `Ex` and `Any` lines together | 36 | 27 (-9) |
 | `Trap` line (unchanged) | 39 | 39 |
-| `Ex`, `Any` and `Trap` lines together | 75 | 66 (-9) |
 | Core spec | unchanged | unchanged |
 
-The whole-card "after" figure is the measured "before" plus the line deltas (+57 -2 -7). The implementer measures the card again after the edit and reports that number in the PR body. The cap is 2,000.
+The whole card goes from 912 to 960 tokens: +57 for the new line, -9 for the two changed lines. Cap: 2,000. Core spec: no change in this RFC.
 
-Program costs do not change, as they are not spelled by this RFC. `main io{print input()}` is 6 tokens. `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}` is 31 tokens. Both are the same as in RFC 0114.
+Program costs do not change. `main io{put input()}` is 6 tokens. `main io{var n=input()var s=0 var i=0 wh i<n{s=s+input()i=i+1}put s}` is 31 tokens. Both are the same as in RFC 0114.
 
 ## Test plan
 
-This RFC adds no construct, so it adds no new conformance test. The rules the card states are tested by RFC 0114's tests, which already exist under `conformance/kernel/`:
+This RFC adds no grammar construct and no conformance test. Its wording is guarded by one Node test:
 
-- `kernel/input-sum` (run): `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}`, stdin `3` LF `10` LF `20` LF `-5` LF, stdout `25` LF, exit 0. Shows the count-first rule.
-- `kernel/input-eof` (trap): `main io{print input()}`, empty stdin, stderr `trap: input` LF, exit 1. Shows end of input as a trap.
-- `kernel/input-err-value` (compile-error): `main io{print input}`, E0301 at bytes 14 to 19. Shows that `input` takes `()`.
+- `compiler/stage0/src/spec/card-input.test.ts` (Node, standard library only). It reads `spec/card.md` and asserts: the line after the `Int:` line is the input line of Design 1 exactly; the `Ex:` line is the line of Design 2 exactly; a line equal to the `Any function may trap. No mark says so.` line of Design 3 is present, and no line starts with `Any function may trap, and input()`; the `Trap:` line still contains `input`.
 
-Each test's `rfc:` line names RFC 0114. The card's wording is checked by the guard test named in the card plan (`compiler/stage0/src/spec/card-input.test.ts`), which asserts the three changed lines exactly as Design 1 to 3 give them. The card's size is checked by the merge bot against the 2,000-token cap.
+The rules the card states are tested by RFC 0114's tests:
+
+- `input/sum` (run): `main io{var n=input()var s=0 var i=0 wh i<n{s=s+input()i=i+1}put s}`, stdin `3` LF `10` LF `20` LF `-5` LF, stdout `25` LF, exit 0. Shows the count-first rule.
+- `input/eof` (trap): `main io{put input()}`, empty stdin, stderr `trap: input` LF, exit 1. Shows end of input as a trap.
+- `input/err-value` (compile-error): `main io{put input}`, E0301 at bytes 12 to 17. Shows that `input` takes `()`.
+
+Each test's `rfc:` line names RFC 0114. The card's size is checked by the merge bot against the 2,000-token cap.
 
 ## Open questions
 
