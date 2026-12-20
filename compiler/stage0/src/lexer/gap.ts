@@ -1,12 +1,11 @@
-// Gaps: the bytes between two tokens, or before the first or after the last (RFC 0104 rule 4).
+// Gaps: the bytes between two tokens, or before the first or after the last (RFC 0121 rule 4).
 // A gap is the run of spaces, line feeds and control characters. Any other byte starts a token or
 // is an error that the token scanner reports.
 //
-// Each gap is checked in order. First, a control character in it other than LF is E0001 at the
-// first one (rule 2). Otherwise a gap that is not the canonical gap is E0002. The canonical gap is
-// one space when the byte before the gap and the byte after it are both word characters, and
-// nothing otherwise. The E0002 span is the gap, zero-length where a space is missing, and its fix
-// replaces the gap with the canonical gap.
+// Each gap is checked in order. First, a control character in it other than SPACE and LF is E0001
+// at the first one (rule 2). Otherwise an empty gap whose byte before and byte after are both word
+// characters is E0002, zero-length at that point, with a fix that inserts one space. Every other gap
+// is accepted: spaces and LFs mean the same in any amount, and a leading or trailing gap is fine.
 //
 // The byte before a gap is the last byte of the token before it, because the lexer starts each gap
 // where the previous token ends. The byte after a gap is the first byte of the next token, or a
@@ -36,16 +35,16 @@ export function scanGap(buf: Buffer, pos: number): number {
 }
 
 // Checks the gap from start to end (the bytes start..end-1). Returns the first error, or null if
-// the gap is the canonical gap.
+// the gap is accepted.
 export function checkGap(buf: Buffer, start: number, end: number): LexError | null {
   for (let i = start; i < end; i += 1) {
     const b = buf[i];
     if (b !== SPACE && b !== LF && isControl(b)) return { code: 'E0001', start: i, end: i + 1 };
   }
+  // Only an empty gap between two word bytes is an error: two word tokens need a space or LF.
+  if (start !== end) return null;
   const before = start > 0 && isWord(buf[start - 1]);
   const after = end < buf.length && isWord(buf[end]);
-  const canonical = before && after ? ' ' : '';
-  // The gap is canonical when it has the canonical length and, for a space, holds that space.
-  if (end - start === canonical.length && (canonical === '' || buf[start] === SPACE)) return null;
-  return { code: 'E0002', start, end, fix: { start, end, replacement: canonical } };
+  if (!before || !after) return null;
+  return { code: 'E0002', start, end, fix: { start, end, replacement: ' ' } };
 }
