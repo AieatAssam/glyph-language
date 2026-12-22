@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0400",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "le more {\n    let c=input()\n    if c==-1 {\n      more=false\n    } else {\n      if c==10 {\n        more=false\n        got"
+  }
+ ],
+ "key": "2ad1a398ce5164a2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 695
+}
