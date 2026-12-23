@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "put()\n  let n = len(w)\n  var i = 0\n  var d = false\n  while i < n {\n    if w[i] >= 48 and w[i] <= 57 {\n      d = true\n   "
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 757
+}
