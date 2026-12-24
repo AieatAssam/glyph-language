@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nev(j Int, st [Int], vl [Int], er [Int]) {\n  if st[j] == 2 { return }\n  if st[j] == 1 { er[j] = 2"
+  }
+ ],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 277
+}
