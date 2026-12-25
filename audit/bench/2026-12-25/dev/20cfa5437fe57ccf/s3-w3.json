@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "=true\n  while i<len(a){\n    if inkey{\n      if a[i]==61{\n        emitKey(k)\n        k=arr()\n        inkey=false\n      } "
+  }
+ ],
+ "key": "20cfa5437fe57ccf",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 157
+}
