@@ -122,6 +122,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       BASE_BRANCH: ${{ needs.setup.outputs.base_branch }}
