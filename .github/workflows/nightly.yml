@@ -56,7 +56,7 @@ jobs:
       fixed_point: ${{ steps.vars.outputs.fixed_point }}
       skip: ${{ steps.vars.outputs.skip }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch || 'main' }}
           persist-credentials: false
@@ -128,7 +128,7 @@ jobs:
       RUN_DATE: ${{ needs.setup.outputs.run_date }}
       GLYPH_RUN: ${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.setup.outputs.base_branch }}
           fetch-depth: 0
@@ -276,13 +276,13 @@ jobs:
       contents: read
     steps:
       # No secrets. The base branch runs through the sandbox, which mounts the checkout read only.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.setup.outputs.base_branch }}
           persist-credentials: false
       - name: Base check in the sandbox
         run: bash tools/sandbox/run.sh . "$RUNNER_TEMP/check"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fixed-point-check
           path: ${{ runner.temp }}/check
@@ -299,12 +299,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.setup.outputs.base_branch }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-tools
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: fixed-point-check
           path: ${{ runner.temp }}/fp
@@ -346,7 +346,7 @@ jobs:
       RUN_DATE: ${{ needs.setup.outputs.run_date }}
       GLYPH_RUN: ${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.setup.outputs.base_branch }}
           fetch-depth: 0
