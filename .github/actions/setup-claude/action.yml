@@ -4,13 +4,13 @@ description: Claude Code CLI (pinned) plus the glyph-sandbox image that agents' 
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 24
     - shell: bash
       run: |
         set -euo pipefail
-        npm install -g --silent --no-audit --no-fund @anthropic-ai/claude-code@2.1.318
+        npm install -g --silent --no-audit --no-fund @anthropic-ai/claude-code@2.1.358
         claude --version
         # Agents' only shell (tools/agent-bin/sbx) runs in this image with no network.
         docker build -q -t glyph-sandbox "${{ github.action_path }}/../../../tools/sandbox"

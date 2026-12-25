@@ -46,7 +46,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           fetch-depth: 0
@@ -100,7 +100,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           fetch-depth: 0
@@ -166,12 +166,12 @@ jobs:
       matrix: ${{ fromJSON(needs['check-plan'].outputs.matrix) }}
     steps:
       # The sandbox image and the check code come from the base branch, never from the PR.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           path: base
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ matrix.sha }}
           path: pr
@@ -193,7 +193,7 @@ jobs:
               --pr "$PR" --sha "$SHA" --base-sha "$BASE_SHA"
           mkdir -p "$RUNNER_TEMP/check"
           cp "$RUNNER_TEMP/out/result.json" "$RUNNER_TEMP/check/$PR.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: check-c${{ inputs.cycle }}-${{ matrix.pr }}
@@ -243,7 +243,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           fetch-depth: 0
@@ -251,14 +251,14 @@ jobs:
       - name: Fetch check results
         if: needs.check.result != 'skipped'
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: check-c${{ inputs.cycle }}-*
           path: ${{ runner.temp }}/checks
           merge-multiple: true
       - name: Fetch bench results
         if: needs.bench.result == 'success'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: bench-gate-c${{ inputs.cycle }}-*
           path: ${{ runner.temp }}/bench-gate
