@@ -36,13 +36,13 @@ M4. The number of binders is the tag's field count, else E0200 at the tag.
 
 M5. Binders are immutable `let`s of their field's type, declared at the start of the arm's block (RFC 0109 B1, B3). A binder repeated in one arm, or a name D3 forbids, is E0300 at it. Assigning to a binder is E0303 (RFC 0109 B2).
 
-M6. `match` is not an expression (G8). In an expression position it is E0100 at `match`.
+M6. `match` is not an expression (G8).
 
 M7. A block returns if its last item is a `match` whose every arm's block returns (RFC 0109 F3, as amended). A function with a result that does not return is E0201, as F3 gives.
 
 ## Lexical, statements and addresses
 
-L1. `type` and `match` are keywords. The keyword list has seventeen words (`lexical.md` rule 7; RFC 0113 W1, as amended).
+L1. `type` and `match` are keywords (`lexical.md` rule 7).
 
 L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). A gap beside it is accepted, as beside any punctuation (`lexical.md` rule 4).
 
