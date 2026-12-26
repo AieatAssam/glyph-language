@@ -1,10 +1,9 @@
 // Lexer entry point (RFC 0014 rules 1 to 16). lex(buf) turns a source file into tokens.
 //
 // The whole-file byte check runs first (subtask 1). The scan then loops over the gaps and over one
-// scanner per token kind. Each gap is checked by gap.ts (RFC 0121 rule 4, with RFC 0104 rule 2): a
-// control character in a gap is E0001, and an empty gap between two word tokens is E0002. Any other
-// gap is accepted, so a line feed in a gap is whitespace and never an error. The NEWLINE stage
-// makes the final NEWLINE and EOF.
+// scanner per token kind. Each gap is checked by gap.ts (RFC 0119 rules 1 and 2): spaces and line
+// feeds are accepted, and only a control character or an empty gap between two words is an error. The
+// NEWLINE stage only makes the final NEWLINE and EOF.
 //
 // Error choice. The byte check and the scanners run separately, and the scan stops at the first
 // byte error, so no scanner step starts past it. When both report an error, the scanner error wins
@@ -65,8 +64,8 @@ export function lex(buf: Buffer): LexResult {
   let scanError: LexError | null = null;
   let pos = 0;
   for (;;) {
-    // The gap before the next token is checked first (RFC 0104 rule 4). A gap with a line feed is
-    // E0002, so no line end is passed to the NEWLINE stage.
+    // The gap before the next token is checked first (RFC 0119 rules 1 and 2). A line feed in a gap
+    // is accepted and skipped with the spaces, so it reaches neither a token nor the NEWLINE stage.
     const gapEnd = scanGap(buf, pos);
     const gapError = checkGap(buf, pos, gapEnd);
     if (gapError !== null) {

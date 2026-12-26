@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nfind(names [Int], n Int) Int {\n  var i=0\n  while i<len(names) {\n    if names[i]==n {\n      retur"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 729
+}

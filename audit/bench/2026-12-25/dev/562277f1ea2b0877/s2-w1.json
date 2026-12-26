@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "= 0\n  while i < len(s) {\n    let c = s[i]\n    if c == 43 {\n      total = total + sign * term\n      term = 0\n      sign ="
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 175
+}

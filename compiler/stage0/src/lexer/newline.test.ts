@@ -98,18 +98,18 @@ test('the driver may not feed NEWLINE or EOF tokens', () => {
   assert.throws(() => stage.token({ kind: Kind.EOF, start: 0, end: 0 }), /made by this stage/);
 });
 
-// RFC 0121 rule 4: a gap is accepted unless it is empty between two word tokens, which is E0002
-// with a zero-length span and a one-space fix. These cases run the whole lexer on one program each.
+// RFC 0119 rules 1 and 2: a line feed or a space in a gap is accepted, and an empty gap between two
+// words is E0002 with a fix. These cases run the whole lexer on one program each.
 const e0002 = (start: number, end: number, replacement: string) => ({
   tokens: [],
   error: { code: 'E0002', start, end, fix: { start, end, replacement } },
 });
 
-test('a line feed inside a block is accepted (RFC 0121 rule 4(c))', () => {
+test('a line feed inside a block is accepted (RFC 0119 rule 1)', () => {
   assert.equal(lex(Buffer.from('main io{\nput 1}')).error, null);
 });
 
-test('two spaces before an int are accepted (RFC 0121 rule 4(c))', () => {
+test('two spaces between tokens are accepted (RFC 0119 rule 1)', () => {
   assert.equal(lex(Buffer.from('main io{put  1}')).error, null);
 });
 
@@ -117,15 +117,15 @@ test('a missing space between put and 1put is a zero-length E0002 at the point, 
   assert.deepEqual(lex(Buffer.from('main io{put 1put 2}')), e0002(13, 13, ' '));
 });
 
-test('a space before a parenthesis is accepted (RFC 0121 rule 4(c))', () => {
+test('a space before a parenthesis is accepted (RFC 0119 rule 1)', () => {
   assert.equal(lex(Buffer.from('main io{put (1)}')).error, null);
 });
 
-test('a space before the first token is accepted (RFC 0121 rule 4(c))', () => {
+test('a space before the first token is accepted (RFC 0119 rule 1)', () => {
   assert.equal(lex(Buffer.from(' main io{}')).error, null);
 });
 
-test('a line feed after the last token is accepted (RFC 0121 rule 4(c))', () => {
+test('a line feed after the last token is accepted (RFC 0119 rule 1)', () => {
   assert.equal(lex(Buffer.from('main io{}\n')).error, null);
 });
 

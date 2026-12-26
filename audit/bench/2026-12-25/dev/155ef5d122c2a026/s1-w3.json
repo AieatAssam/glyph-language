@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "   y=y+1\n  }\n}\n\nnum() Int io {\n  var c=input()\n  while c<48 or c>57 {\n    c=input()\n  }\n  var v=0\n  while c>=48 and c<=5"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 633
+}

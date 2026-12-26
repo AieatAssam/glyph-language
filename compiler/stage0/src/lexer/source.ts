@@ -7,7 +7,7 @@
 // the lead byte, so a byte that starts an ill-formed sequence is always the reported byte, even
 // when the sequence is cut short by the end of the file.
 
-// `fix` is present only for an error that has a machine-applicable fix (E0002, RFC 0104 rule 4).
+// `fix` is present only for an error that has a machine-applicable fix (E0002, RFC 0119 rule 2b).
 export type LexError = {
   code: string;
   start: number;

@@ -2,10 +2,10 @@
 // A gap is the run of spaces, line feeds and control characters. Any other byte starts a token or
 // is an error that the token scanner reports.
 //
-// Each gap is checked in order. First, a control character in it other than SPACE and LF is E0001
-// at the first one (rule 2). Otherwise an empty gap whose byte before and byte after are both word
-// characters is E0002, zero-length at that point, with a fix that inserts one space. Every other gap
-// is accepted: spaces and LFs mean the same in any amount, and a leading or trailing gap is fine.
+// Each gap is checked in order (RFC 0119). First, a control character in it other than LF is E0001
+// at the first one. Otherwise a gap of spaces and line feeds is accepted, in any position and any
+// length, except an empty gap between two word characters, which is E0002: zero-length, with one
+// space as the fix.
 //
 // The byte before a gap is the last byte of the token before it, because the lexer starts each gap
 // where the previous token ends. The byte after a gap is the first byte of the next token, or a
@@ -41,8 +41,7 @@ export function checkGap(buf: Buffer, start: number, end: number): LexError | nu
     const b = buf[i];
     if (b !== SPACE && b !== LF && isControl(b)) return { code: 'E0001', start: i, end: i + 1 };
   }
-  // Only an empty gap between two word bytes is an error: two word tokens need a space or LF.
-  if (start !== end) return null;
+  if (end !== start) return null;
   const before = start > 0 && isWord(buf[start - 1]);
   const after = end < buf.length && isWord(buf[end]);
   if (!before || !after) return null;

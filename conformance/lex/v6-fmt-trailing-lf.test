@@ -4,7 +4,8 @@ rfc: 0104
 kind: run
 source-escapes: hex
 --- source
-main io{}\x0A
+main io{print 1}\x0A
 --- expect-stdout
+1
 --- expect-exit
 0

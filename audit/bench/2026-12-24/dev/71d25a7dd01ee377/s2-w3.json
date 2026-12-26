@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "r i=0\n  while i<len(a){\n    if a[i]==82{\n      p=p+1\n    }\n    if a[i]==76{\n      if p>0{\n        p=p-1\n      }\n    }\n  "
+  }
+ ],
+ "key": "71d25a7dd01ee377",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 77
+}

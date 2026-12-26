@@ -41,8 +41,9 @@ test('no severity, message, file, line or column is written on any lexical recor
   }
 });
 
-test('an E0002 record from lex() has the zero-length span of the gap and its one-space fix', () => {
-  // Two word tokens with no gap between them is E0002 (RFC 0121 rule 4(b)); the fix is one space.
+test('an E0002 record from lex() has the span of the gap and its canonical fix', () => {
+  // An empty gap between the integer 1 and the word let is E0002, zero-length, fixed by one space
+  // (RFC 0119 rule 2b). A line feed in the gap would now be accepted.
   const { tokens, error } = lex(Buffer.from('let a=1let b=2\n', 'utf8'));
   assert.deepEqual(tokens, []);
   assert.ok(error !== null);
