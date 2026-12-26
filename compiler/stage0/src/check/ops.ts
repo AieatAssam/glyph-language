@@ -5,9 +5,8 @@
 // of type ? has already reported its own error, or is a name that a later subtask types, so no
 // second error is reported for the operator or for a condition built on it.
 //
-// ponytail: `==` and `!=` accept two equal types, Int or Bool, and reject the rest. Ceiling: Text has
-// no type yet, and a text literal is ? (T3), so a text operand never reaches here. Upgrade path: the
-// Text RFC adds a case here, and RFC 0109 E3 says Text has no equality.
+// `==` and `!=` accept two equal types: Int, Bool or Text (RFC 0122 X3). Every other operator on Text
+// is E0200 at the operator, by the rules above.
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 
@@ -16,7 +15,7 @@ import { checkError } from './record.ts';
 // so it never equals Int or Bool.
 export type DeclTy = `type:${string}`;
 // `[Int]` is the growable array of Int (RFC 0115 T1).
-export type Ty = 'Int' | 'Bool' | '[Int]' | '?' | DeclTy;
+export type Ty = 'Int' | 'Bool' | 'Text' | '[Int]' | '?' | DeclTy;
 
 // The type of the declared type named name.
 export function declTy(name: string): DeclTy {

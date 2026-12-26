@@ -1,8 +1,9 @@
 --- meta
 id: kernel/kc-text-let
-rfc: 0109
-kind: compile-error
+rfc: 0122
+kind: run
 --- source
 main io{let t="x"}
---- expect-errors
-{"code":"E0200","span":{"start":14,"end":17}}
+--- expect-stdout
+--- expect-exit
+0

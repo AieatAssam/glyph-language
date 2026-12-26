@@ -1,12 +1,11 @@
 // The types and literals pass (RFC 0109 T1, T3, T6, P1; subtask 6), with the operator and condition
 // checks of ops.ts (RFC 0109 E3, E5, E8; subtask 7), the bindings of bindings.ts (RFC 0109 B1 to
 // B5; subtask 8), and the calls and returns of calls.ts (RFC 0109 E6, T5, F4, F6; subtask 9). It walks
-// every function body and every example, and types each expression as Int, Bool or ? (unknown). It
+// every function body and every example, and types each expression as Int, Bool, Text or ? (unknown). It
 // runs on a tree that parsed, after the program pass (C0). It returns every error it finds, in
 // source order.
 //
 //   E0500  integer literal above 9223372036854775807 (T1), at the literal
-//   E0200  text literal that is not the whole argument of put (T3), at the literal
 //   E0301  name used before its declaration, unknown, or Int or Bool or a function name used as a value
 //          (B3, T6, F6), at the name; a callee that is not a function (E0301), at the callee
 //   E0300  binding or parameter with a reserved or repeated name (B4, B5), at the new name
@@ -19,7 +18,7 @@
 //   E0200  argument count (E6), at the callee; argument type (E6), at the argument
 //   E0200  ret value of the wrong type, or a value from a function with no result (F4), at the value;
 //          a bare ret in a function with a result (F4), at ret
-//   E0301  parameter or result type that is not Int, Bool or a declared type (RFC 0116 D4), at the type
+//   E0301  parameter or result type that is not Int, Bool, Text or a declared type (RFC 0116 D4, RFC 0122 X2), at the type
 //   E0200  a tag with fields used bare (RFC 0116 V2), at the tag; a tag used as a statement (V3), at it
 //   E0200, E0205, E0206, E0300  match checks (RFC 0116 M1 to M5), in match.ts
 //
@@ -55,7 +54,7 @@ export function checkTypes(tree: Program): Diagnostic[] {
   const sc = new Scope(decls.taken);
   const sigs = signatures(tree.decls, decls.names);
   for (const decl of tree.decls) {
-    // D4: a parameter or result type is Int, Bool or a declared type name, and any other name is E0301.
+    // D4: a parameter or result type is Int, Bool, Text or a declared type name, and any other name is E0301.
     for (const p of decl.params ?? []) checkTypeName(p.type, decls, out);
     if (decl.result !== null) checkTypeName(decl.result, decls, out);
     const env: Env = {
@@ -80,10 +79,10 @@ export function checkTypes(tree: Program): Diagnostic[] {
   return out.sort((a, b) => a.span.start - b.span.start);
 }
 
-// D4: a type name is Int, Bool or a declared type name. Any other name is E0301 at it.
+// D4: a type name is Int, Bool, Text (RFC 0122 X2) or a declared type name. Any other name is E0301 at it.
 // The array type [Int] is a type too (RFC 0115 T1).
 function checkTypeName(t: TypeNode, decls: Declared, out: Diagnostic[]): void {
-  if (t.text === 'Int' || t.text === 'Bool' || t.text === '[Int]' || decls.names.has(t.text)) return;
+  if (t.text === 'Int' || t.text === 'Bool' || t.text === 'Text' || t.text === '[Int]' || decls.names.has(t.text)) return;
   out.push(record('E0301', t.start, t.end));
 }
 
@@ -191,8 +190,7 @@ function checkCond(e: Expr, env: Env): void {
   if (d !== null) env.out.push(d);
 }
 
-// The type of an expression, reporting its errors into env.out. A text literal reaching this point
-// is outside put (T3), so it is E0200 there.
+// The type of an expression, reporting its errors into env.out.
 export function typeOf(e: Expr, env: Env): Ty {
   switch (e.kind) {
     case 'int':
@@ -205,10 +203,10 @@ export function typeOf(e: Expr, env: Env): Ty {
     case 'bool':
       return 'Bool';
     case 'text':
-      env.out.push(record('E0200', e.start, e.end));
-      return '?';
+      // X1: a Text literal is an expression of type Text. Where it may appear is checked by its context.
+      return 'Text';
     case 'group':
-      // Parentheses have no type of their own (T3: a text literal in parentheses is still outside put).
+      // Parentheses have no type of their own.
       return typeOf(e.inner, env);
     case 'index': {
       // A[i] (RFC 0115 A4, A7): the indexed name must be an array, else E0200 at it, and the index is Int.
