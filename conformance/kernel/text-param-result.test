@@ -1,0 +1,10 @@
+--- meta
+id: kernel/text-param-result
+rfc: 0128
+kind: run
+--- source
+f(t Text) Text{return t}main io{print f("ab")}
+--- expect-stdout
+ab
+--- expect-exit
+0

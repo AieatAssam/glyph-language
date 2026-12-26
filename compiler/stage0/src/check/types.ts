@@ -83,7 +83,7 @@ export function checkTypes(tree: Program): Diagnostic[] {
 // D4: a type name is Int, Bool or a declared type name. Any other name is E0301 at it.
 // The array type [Int] is a type too (RFC 0115 T1).
 function checkTypeName(t: TypeNode, decls: Declared, out: Diagnostic[]): void {
-  if (t.text === 'Int' || t.text === 'Bool' || t.text === '[Int]' || decls.names.has(t.text)) return;
+  if (t.text === 'Int' || t.text === 'Bool' || t.text === 'Text' || t.text === '[Int]' || decls.names.has(t.text)) return;
   out.push(record('E0301', t.start, t.end));
 }
 
@@ -173,9 +173,8 @@ function returnValue(s: Extract<Stmt, { kind: 'return' }>, env: Env): void {
 // parentheses around it. Any other expression must be Int, or unknown after an error. A Bool and a
 // declared value are both E0200 at the argument (V4).
 function putArg(e: Expr, env: Env): void {
-  if (e.kind === 'text') return;
   const ty = typeOf(e, env);
-  if (ty === 'Int' || ty === '?') return;
+  if (ty === 'Int' || ty === 'Text' || ty === '?') return;
   env.out.push(record('E0200', e.start, e.end));
 }
 
@@ -205,8 +204,8 @@ export function typeOf(e: Expr, env: Env): Ty {
     case 'bool':
       return 'Bool';
     case 'text':
-      env.out.push(record('E0200', e.start, e.end));
-      return '?';
+      // T2: a text literal is a Text value wherever an expression may stand.
+      return 'Text';
     case 'group':
       // Parentheses have no type of their own (T3: a text literal in parentheses is still outside put).
       return typeOf(e.inner, env);
