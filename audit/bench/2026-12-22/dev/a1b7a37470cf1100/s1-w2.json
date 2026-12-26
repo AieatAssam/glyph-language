@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0300",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "  var count=0\n  var len=0\n  var c=input()\n  while c != 10 and c != -1 {\n    if c == 32 {\n      if len > 3 {\n        coun"
+  }
+ ],
+ "key": "a1b7a37470cf1100",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 97
+}

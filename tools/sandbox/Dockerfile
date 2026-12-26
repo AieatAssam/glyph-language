@@ -2,7 +2,7 @@
 # Network is disabled and the repo is mounted read-only at run time (see run.sh).
 FROM node:24-bookworm-slim
 
-ARG WASMTIME_VERSION=50.0.2
+ARG WASMTIME_VERSION=52.0.1
 # Set by BuildKit for each platform; picks the matching wasmtime release asset.
 ARG TARGETARCH
 

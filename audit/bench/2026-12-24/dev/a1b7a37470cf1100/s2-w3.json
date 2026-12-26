@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "= 0\n  while i < len(a) {\n    let c = a[i]\n    if c == 32 or c == 10 or c == 9 or c == 13 {\n      if run > 3 { cnt = cnt "
+  }
+ ],
+ "key": "a1b7a37470cf1100",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 130
+}

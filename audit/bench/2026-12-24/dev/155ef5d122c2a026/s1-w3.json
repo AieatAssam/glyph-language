@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "t bumps\n}\n\nread_int() Int {\n  var c = input()\n  while c < 48 or c > 57 {\n    c = input()\n  }\n  var n = 0\n  while c >= 48"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 498
+}
