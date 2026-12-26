@@ -1,6 +1,6 @@
 # Kernel
 
-Normative. Covers the kernel forms of RFC 0109 that the core spec states, and the arrays of RFC 0115: declarations, traps and the trap line. Syntax is `grammar.md`, as RFC 0109 and RFC 0115 amend it. The card is at the top of `spec/card.md`.
+Normative. Covers the kernel forms of RFC 0109 that the core spec states, and the arrays of RFC 0115. Syntax is `grammar.md`, as RFC 0109 and RFC 0115 amend it. The card is at the top of `spec/card.md`.
 
 ## Declarations
 
@@ -8,11 +8,23 @@ Normative. Covers the kernel forms of RFC 0109 that the core spec states, and th
 decl = IDENT [ "(" param { "," param } ")" ] [ rtype ] [ "io" ] block { "example" expr }
 ```
 
-The declaration has no `fail` mark. `fail` is a keyword (`lexical.md`), so a `fail` where a mark or a block is expected is E0100 at it.
+`fail` is a keyword (`lexical.md`), so a `fail` where a mark or a block is expected is E0100 at it.
 
 F1. A declaration with no parameters has no parentheses: `f{}`. `f()` is never a declaration.
 
 F7. Any function may trap; no mark says so. A declaration carries no mark for traps, and a function that cannot trap carries none either.
+
+## Calls
+
+C1. A `call` (`primary` in `grammar.md`) to a function with result type `R` has type `R`. A call to a function with no result type has no type. Where an expression is needed, it is E0200 at the callee's name.
+
+C2. Each argument is an expression of the parameter's type, with the errors of A7.
+
+C3. The arguments are evaluated left to right, then the call runs. A binary operator evaluates its left operand first. `and` and `or` evaluate the right operand only when the left does not decide the result. A trap in any evaluation stops the run at once (TR1).
+
+C4. A call to a function marked `io` is allowed only in a function marked `io`. Otherwise it is E0400 at the callee's name, the span E0400 gives for a call statement. The rule for `example` is unchanged: an example calls no `io` function and no `input`.
+
+C5. `IDENT "(" [ args ] ")"` as a statement calls the function and discards its result if it has one. It is not an error.
 
 ## Traps
 
@@ -48,13 +60,13 @@ A5. `a[i]=x` is a statement with the grammar `NAME "[" expr "]" "=" expr`. It is
 
 A6. `arr`, `len` and `push` are reserved names, as RFC 0109 B5 reserves its names: a binding, parameter or function with one of them is E0300 at the name. Used without a call, one is E0301 at the name.
 
-A7. Errors use RFC 0109 codes: a wrong argument type is E0200 at the argument; a wrong argument count is E0200 at the callee name (E6); `print` of an array is E0200 at the argument (P1); `==` or `!=` with an array operand is E0200 at the operator (E3).
+A7. Errors use RFC 0109 codes: a wrong argument type is E0200 at the argument; a wrong argument count is E0200 at the callee name (E6).
 
 M1. An array value is a handle. A `let`, a `var`, a call's argument, a `ret` and an element write copy nothing: the binding, parameter or result holds the same array. After `var b=a`, `a` and `b` name one array.
 
 M2. `let` and `var` decide only whether a name may be assigned (B2). `push(a,x)` and `a[i]=x` change the contents of the array that a `[Int]` name refers to, whether the name is a `let`, a `var` or a parameter. `a=e` to a `let` or a parameter is still E0303.
 
-M3. `==` and `!=` on arrays are E0200 at the operator (E3). `print` of an array is E0200 at the argument (A7).
+M3. `==` and `!=` on arrays are E0200 at the operator (E3). `print` of an array is E0200 at the argument (P1).
 
 H1. The heap is linear memory after the static data. A bump pointer hands out blocks from it and never moves back; nothing is freed. The heap holds 2^28 bytes (256 MiB). A request that would pass its end traps `memory`.
 
