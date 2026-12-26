@@ -65,3 +65,28 @@ H3. `push` on a full array (length equal to capacity) allocates a data block of 
 H4. Elements are 8-byte two's complement. Only elements 0 to length-1 can be read or written. Each run of `main` and each example starts with an empty heap, so no block from an earlier run or example is reachable.
 
 EX. An example may call `arr()` and `len`, and read `a[i]`, since none of these has `io`.
+
+## Standard input
+
+Normative for RFC 0114 and RFC 0129. The rules labelled M1 to M8 in this section are RFC 0129's; the M1 to M3 above are RFC 0115's. The built-ins `input()` (RFC 0114) and `more()` (RFC 0129) read standard input.
+
+I1. `input` and `more` are reserved names (RFC 0114 I1, RFC 0129 M1): a binding, parameter or function with one of them is E0300 at the name. Used without a call, one is E0301 at the name.
+
+M1. `more()` takes no arguments and has type `Bool`. It is a built-in, not a declaration. An argument is E0200 at the callee name, as for `input()`.
+
+M2. `more()` has the `io` effect. A call from a function without `io`, or from an example, is E0400 at `more`.
+
+M3. Each call reads standard input (WASI preview 1 `fd_read` on descriptor 0), in this order:
+  a. It skips bytes 0x20, 0x09, 0x0D and 0x0A.
+  b. If the input has ended, it returns `false`.
+  c. Otherwise it returns `true`. It does not consume the byte it found.
+
+M4. A call never traps. A byte that `input()` would reject makes `more()` return `true`.
+
+M5. Once a call returns `false`, every later call returns `false`.
+
+M6. The only bytes a call consumes are those skipped in M3a. No other effect is visible (RFC 0114 I7).
+
+M7. After `more()` returns `false`, `input()` traps `input` (RFC 0114 I5a). After `more()` returns `true`, `input()` returns a value or traps `input` (RFC 0114 I5b to I5d). Both built-ins share one lookahead.
+
+M8. Only `more` and `input` read standard input (RFC 0114 I8, RFC 0129 M8).
