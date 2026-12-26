@@ -89,6 +89,12 @@ test('a tag named with a reserved name is E0300 at the tag (B5)', () => {
   assert.deepEqual(check('type T{Bool}main io{}'), { code: 'E0300', start: 7, end: 11 });
 });
 
+test('X6: Text is reserved, so a function, type or tag named Text is E0300 at the name', () => {
+  assert.deepEqual(check('Text{}main io{}'), { code: 'E0300', start: 0, end: 4 });
+  assert.deepEqual(check('type Text{A}main io{}'), { code: 'E0300', start: 5, end: 9 });
+  assert.deepEqual(check('type T{Text}main io{}'), { code: 'E0300', start: 7, end: 11 });
+});
+
 test('distinct type names and tags, with main, pass', () => {
   assert.equal(check('type T{A|B}type U{C(Int)}main io{}'), null);
 });
