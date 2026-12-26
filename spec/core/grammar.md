@@ -45,7 +45,7 @@ G2. `return` ends its block. After `return [expr]`, any token other than `}` is 
 
 G3. A keyword where the grammar needs an `IDENT` is E0003 at the keyword. An `IDENT` is needed for a declaration name, a parameter name, the name after `let` or `var`, a type name, a tag, and a binder. Any other keyword the grammar does not accept at a position is E0100 at it. At the start of a statement, a keyword other than `let`, `var`, `print`, `if`, `while`, `return` or `match` is E0100.
 
-G4. `ptype` and `rtype` are `Int`, `Bool`, `[Int]` or an `IDENT`. Any other token in those positions is E0100 at it; in particular a `[` not followed by `Int` and `]` is E0100 at the token that is wrong (RFC 0115 T1). An `IDENT` there that is not a declared type name is E0301 at it (`records.md` D4), so `f(t Text)io{}` is E0301 at `Text`.
+G4. `ptype` and `rtype` are `Int`, `Bool`, `[Int]` or an `IDENT`. Any other token in those positions is E0100 at it; in particular a `[` not followed by `Int` and `]` is E0100 at the token that is wrong (RFC 0115 T1). An `IDENT` there that is neither `Text` (RFC 0128 T3) nor a declared type name is E0301 at it (`records.md` D4), so `f(t Blob)io{}` is E0301 at `Blob`. A field type (`fty`) is `Int` or `Bool`; any other token there is E0100 at it (`records.md` D4).
 
 G5. `example` is accepted only directly after a declaration's block, or after another `example` of the same declaration. Any other `example` is E0100 at it.
 

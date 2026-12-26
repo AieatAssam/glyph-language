@@ -1,0 +1,8 @@
+--- stdin
+ab
+ab
+
+--- expect-stdout
+same
+--- expect-exit
+0

@@ -1,0 +1,8 @@
+--- meta
+id: kernel/text-line-noio
+rfc: 0128
+kind: compile-error
+--- source
+f Text{return line()}main io{print f()}
+--- expect-errors
+{"code":"E0400","span":{"start":14,"end":18}}

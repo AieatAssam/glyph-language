@@ -1,0 +1,12 @@
+--- meta
+id: kernel/text-line-empty
+rfc: 0128
+kind: run
+--- stdin
+
+
+--- source
+main io{print line()}
+--- expect-stdout
+--- expect-exit
+0

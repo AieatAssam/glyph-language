@@ -1,6 +1,6 @@
 # Kernel
 
-Normative. Covers the kernel forms of RFC 0109 that the core spec states, and the arrays of RFC 0115. Syntax is `grammar.md`, as RFC 0109 and RFC 0115 amend it. The card is at the top of `spec/card.md`.
+Normative. Covers the kernel forms of RFC 0109 that the core spec states, the arrays of RFC 0115 and the text values of RFC 0128: declarations, traps and the trap line. Syntax is `grammar.md`, as RFC 0109, RFC 0115 and RFC 0128 amend it. The card is at the top of `spec/card.md`.
 
 ## Declarations
 
@@ -34,9 +34,9 @@ TR1. A trap writes one line to standard error, `trap: <kind>`, then LF, and exit
 - `divide-by-zero`: `/` or `%` with a zero divisor.
 - `stack-exhausted`: TR2.
 - `step-exhausted`: TR3.
-- `input`: `input()` reads no integer from standard input. The input ends before a digit, the first byte after the separators is neither `-` nor a digit, a `-` is not followed by a digit, or the value is out of range (RFC 0114, I5).
-- `index`: `a[i]` or `a[i]=x` with `i` below 0 or not below the length of `a` (A4, A5).
-- `memory`: an array needs more of the heap than the heap holds, in `arr()` or `push` (H1, H3).
+- `input`: `input()` reads no integer from standard input. The input ends before a digit, the first byte after the separators is neither `-` nor a digit, a `-` is not followed by a digit, or the value is out of range (RFC 0114, I5). Also `line()` finds the input at its end before any byte (RFC 0128 T8).
+- `index`: `a[i]` or `a[i]=x` with `i` below 0 or not below the length of `a` (A4, A5); or `at(t,i)` with `i` outside the text (RFC 0128 T7).
+- `memory`: an array needs more of the heap than the heap holds, in `arr()` or `push` (H1, H3); or `line()` needs more of it than the heap holds (RFC 0128 T11).
 
 TR2. `main` is at call depth 1. A call that would make the depth 10001 traps `stack-exhausted`. The depth is checked at each function entry.
 
@@ -62,7 +62,7 @@ A6. `arr`, `len` and `push` are reserved names, as RFC 0109 B5 reserves its name
 
 A7. Errors use RFC 0109 codes: a wrong argument type is E0200 at the argument; a wrong argument count is E0200 at the callee name (E6).
 
-M1. An array value is a handle. A `let`, a `var`, a call's argument, a `ret` and an element write copy nothing: the binding, parameter or result holds the same array. After `var b=a`, `a` and `b` name one array.
+M1. An array value is a handle. A `let`, a `var`, a call's argument, a `return` and an element write copy nothing: the binding, parameter or result holds the same array. After `var b=a`, `a` and `b` name one array.
 
 M2. `let` and `var` decide only whether a name may be assigned (B2). `push(a,x)` and `a[i]=x` change the contents of the array that a `[Int]` name refers to, whether the name is a `let`, a `var` or a parameter. `a=e` to a `let` or a parameter is still E0303.
 
@@ -77,3 +77,31 @@ H3. `push` on a full array (length equal to capacity) allocates a data block of 
 H4. Elements are 8-byte two's complement. Only elements 0 to length-1 can be read or written. Each run of `main` and each example starts with an empty heap, so no block from an earlier run or example is reachable.
 
 EX. An example may call `arr()` and `len`, and read `a[i]`, since none of these has `io`.
+
+## Text
+
+Normative for RFC 0128. Rules T1 to T12 are RFC 0128's; they replace RFC 0109 T3 (text is only a `print` argument) and amend RFC 0109 B5 (reserved names). The number T1 is also used by the arrays section above, which cites RFC 0115. Cite each as `RFC 0128 T1` or `RFC 0115 T1`.
+
+T1. `Text` is a type name and a reserved name, like `input` in RFC 0114 I1. `Text`, `line` and `at` are reserved: a binding, parameter or declaration that takes one is E0300 at the name. `Text` used as a value is E0301 at the name.
+
+T2. A text literal `"..."` is an expression of type `Text` wherever an expression may stand. Its value is its bytes after the card's escapes (`\"` and `\\`).
+
+T3. `Text` may be the type of a `let`, a `var`, a parameter, or the result `R`. Assignment `x=e` to a `var` takes a `Text` expression. A `type` field stays `Int` or `Bool`.
+
+T4. A `Text` value is immutable. Two values are equal when their byte sequences are equal.
+
+T5. `==` and `!=` take two `Text` operands and give `Bool`. Mixing `Text` with `Int` or `Bool` in `==` or `!=` is E0200 at the operator. `<`, `<=`, `>` and `>=` with `Text` operands are E0200 at the operator.
+
+T6. `len(t)` takes one `Text` and gives its byte count as `Int`. The argument's static type picks the rule: `len` of an array is RFC 0115's (A2). Any other argument type is E0200 at the argument.
+
+T7. `at(t,i)` takes a `Text` and an `Int` and gives the byte at index i (0 is the first) as an `Int` from 0 to 255. If i is below 0 or at or above `len(t)`, it traps `index`.
+
+T8. `line()` takes no arguments and has type `Text`. It has the `io` effect: a call without `io` is E0400 at `line`. Each call reads standard input from the current position: it reads bytes up to, not including, the next LF (0x0A), then consumes that LF. A CR byte is data. If input ends after one or more bytes were read, the call returns them, so a final line with no LF is returned. If input is at its end before any byte, the call traps `input`.
+
+T9. `line()` and `input()` read the same stream. `input()` does not consume the byte that ends its digits, so `line()` after it returns the rest of that line, which is `""` when the next byte is LF.
+
+T10. `print e` accepts a `Text` expression of any form. It writes the value's bytes, then LF.
+
+T11. A `line()` result is allocated in the bump heap (H1). If it cannot be, the call traps `memory`. `Text` has no other allocation.
+
+T12. No conversion exists between `Text` and `Int` or `Bool`. No operator exists on `Text` except T5.
