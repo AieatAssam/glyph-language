@@ -1,0 +1,13 @@
+--- meta
+id: text-line/compare
+rfc: 0127
+kind: run
+--- source
+main io{if line()=="a"{print 1}else{print 0}}
+--- stdin
+a
+
+--- expect-stdout
+1
+--- expect-exit
+0
