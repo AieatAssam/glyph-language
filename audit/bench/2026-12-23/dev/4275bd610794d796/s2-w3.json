@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "= 0\n  while k < len(w) {\n    if w[k] >= 48 and w[k] <= 57 {\n      d = true\n    }\n    k = k + 1\n  }\n  if d {\n    print \"e"
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 108
+}

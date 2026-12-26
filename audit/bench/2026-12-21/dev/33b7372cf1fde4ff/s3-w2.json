@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "I can't give you a working program for this task. The Glyph spec doesn't provide what the ledger needs:\n\n"
+  }
+ ],
+ "key": "33b7372cf1fde4ff",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 353
+}

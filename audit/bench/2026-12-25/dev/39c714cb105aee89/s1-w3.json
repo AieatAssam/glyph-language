@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "put()\n  let y = num(a,0,4)\n  let m = num(a,5,2)\n  let d = num(a,8,2)\n  var t = arr()\n  push(t,0)\n  push(t,3)\n  push(t,2)"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 274
+}

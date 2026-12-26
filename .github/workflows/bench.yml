@@ -40,7 +40,7 @@ jobs:
       gate_count: ${{ steps.plan.outputs.gate_count }}
       gate_matrix: ${{ steps.plan.outputs.gate_matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
@@ -61,7 +61,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
           if [ "$MODE" = gate ]; then args+=(--subset bench/tasks/gate_subset.txt); fi
           if [ -f spec/card.md ]; then args+=(--card spec/card.md); fi
           python -m bench.harness.generate round 1 "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-gen-1-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -93,11 +93,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bench-gen-1-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -108,7 +108,7 @@ jobs:
           # Results land in $RUNNER_TEMP/exec/results and are uploaded as the next round's input.
           bash tools/sandbox/run.sh . "$RUNNER_TEMP/exec" --data "$RUNNER_TEMP/gen" -- \
             python3 -m bench.harness.execute --in /data --out /out/results --lang glyph
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-exec-1-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/exec
@@ -124,19 +124,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
       - uses: ./.github/actions/setup-tools
       - uses: ./.github/actions/setup-claude
       - name: Restore round 1 programs and manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bench-gen-1-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
       - name: Restore round 1 results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bench-exec-1-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -153,7 +153,7 @@ jobs:
           if [ "$MODE" = gate ]; then args+=(--subset bench/tasks/gate_subset.txt); fi
           if [ -f spec/card.md ]; then args+=(--card spec/card.md); fi
           python -m bench.harness.generate round 2 "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-gen-2-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -166,11 +166,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bench-gen-2-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -181,7 +181,7 @@ jobs:
           # Results land in $RUNNER_TEMP/exec/results and are uploaded as the next round's input.
           bash tools/sandbox/run.sh . "$RUNNER_TEMP/exec" --data "$RUNNER_TEMP/gen" -- \
             python3 -m bench.harness.execute --in /data --out /out/results --lang glyph
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-exec-2-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/exec
@@ -197,19 +197,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
       - uses: ./.github/actions/setup-tools
       - uses: ./.github/actions/setup-claude
       - name: Restore round 2 programs and manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bench-gen-2-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
       - name: Restore round 2 results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bench-exec-2-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -226,7 +226,7 @@ jobs:
           if [ "$MODE" = gate ]; then args+=(--subset bench/tasks/gate_subset.txt); fi
           if [ -f spec/card.md ]; then args+=(--card spec/card.md); fi
           python -m bench.harness.generate round 3 "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-gen-3-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -239,11 +239,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bench-gen-3-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -254,7 +254,7 @@ jobs:
           # Results land in $RUNNER_TEMP/exec/results and are uploaded as the next round's input.
           bash tools/sandbox/run.sh . "$RUNNER_TEMP/exec" --data "$RUNNER_TEMP/gen" -- \
             python3 -m bench.harness.execute --in /data --out /out/results --lang glyph
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-exec-3-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/exec
@@ -270,19 +270,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
       - uses: ./.github/actions/setup-tools
       - uses: ./.github/actions/setup-claude
       - name: Restore round 3 programs and manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bench-gen-3-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
       - name: Restore round 3 results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bench-exec-3-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -299,7 +299,7 @@ jobs:
           if [ "$MODE" = gate ]; then args+=(--subset bench/tasks/gate_subset.txt); fi
           if [ -f spec/card.md ]; then args+=(--card spec/card.md); fi
           python -m bench.harness.generate round 4 "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-gen-4-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -312,11 +312,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bench-gen-4-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -327,7 +327,7 @@ jobs:
           # Results land in $RUNNER_TEMP/exec/results and are uploaded as the next round's input.
           bash tools/sandbox/run.sh . "$RUNNER_TEMP/exec" --data "$RUNNER_TEMP/gen" -- \
             python3 -m bench.harness.execute --in /data --out /out/results --lang glyph
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-exec-4-${{ inputs.mode }}-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/exec
@@ -347,17 +347,17 @@ jobs:
     steps:
       # Base side and head side both run the base run.sh and harness. Only the PR's compiler/ and toolkit/ differ.
       # No secrets and no network. This is the trust tradeoff: PR code runs in the sandbox, never here.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ matrix.sha }}
           path: head
           persist-credentials: false
       - uses: ./.github/actions/setup-tools
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bench-gen-1-gate-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/gen
@@ -382,7 +382,7 @@ jobs:
             if [ "$rc" -eq 0 ]; then break; fi
             if [ "$rc" -ne 2 ]; then exit "$rc"; fi
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-gate-c${{ inputs.cycle }}-${{ matrix.pr }}
           path: ${{ runner.temp }}/bench-gate
@@ -398,7 +398,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           persist-credentials: false
@@ -417,7 +417,7 @@ jobs:
           # Only the totals leave this job. Task text, programs and per-task results stay here.
           mkdir -p "$RUNNER_TEMP/heldout-totals"
           cp "$RUNNER_TEMP/heldout/totals.json" "$RUNNER_TEMP/heldout-totals/totals.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-heldout-c${{ inputs.cycle }}
           path: ${{ runner.temp }}/heldout-totals
@@ -437,16 +437,16 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.base_branch }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-tools
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: bench-exec-*
           path: ${{ runner.temp }}/exec-in
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: inputs.mode == 'nightly'
         with:
           name: bench-heldout-c${{ inputs.cycle }}
@@ -458,6 +458,8 @@ jobs:
           set -euo pipefail
           # The last round that ran holds the final results.
           last=$(find "$RUNNER_TEMP/exec-in" -mindepth 1 -maxdepth 1 -type d -name 'bench-exec-*' | sort -V | tail -1)
+          # download-artifact unpacks a lone match straight into exec-in/, with no folder of its own.
+          last="${last:-$RUNNER_TEMP/exec-in}"
           args=(bench "$last/results" --scope "$MODE")
           if [ "$MODE" = nightly ]; then args+=(--heldout "$RUNNER_TEMP/heldout-in/totals.json"); fi
           python -m tools.mergebot "${args[@]}"

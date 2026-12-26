@@ -1,0 +1,11 @@
+--- meta
+id: lex/gap-run-spaces
+rfc: 0119
+kind: run
+source-escapes: hex
+--- source
+ main io{ print ( 1 ) } \x0A
+--- expect-stdout
+1
+--- expect-exit
+0

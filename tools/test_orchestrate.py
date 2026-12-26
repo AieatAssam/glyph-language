@@ -236,7 +236,13 @@ class Caps(unittest.TestCase):
                         refs={"agent/impl-0007": {"rfcs/0007.plan.md": "- [x] 1. c\n"}})
         got = [a.header.get("rfc") for a in run("implement", state=st, repo=repo, events=ev,
                                                 rules={**M2, "build_order": ["0006"]}) if a.kind == "subtask"]
-        self.assertEqual(got[:2], ["0007", "0006"])
+        self.assertEqual(got[:3], ["0007", "0005", "0006"])  # fix, then the unlisted (newer) RFC, then the list
+
+    def test_blocked_mid_line_waits_for_the_architect_instead_of_an_implementer(self):
+        st = {"rfcs": {"0001": rfc("0001", DESIGNERS[0], slug="kernel", status="implemented"),
+                       "0005": rfc("0005", DESIGNERS[0], slug="a", status="accepted")}}
+        repo = FakeRepo(files={"rfcs/0005.plan.md": "- [ ] 1. Rows. BLOCKED until the architect decides Conflict 1.\n"})
+        self.assertEqual([a for a in run("implement", state=st, repo=repo) if a.kind == "subtask"], [])
 
     def test_founding_families_are_built_before_the_kernel_exists(self):
         st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="diagnostic-style", status="implementing"),

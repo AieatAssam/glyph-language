@@ -272,12 +272,18 @@ def roadmap_top(repo) -> str:
     return "\n".join(text.splitlines()[:40]) if text else "(no roadmap yet)"
 
 
+def is_blocked(text: str) -> bool:
+    """A plan line that says it waits on something. `BLOCKED` in capitals counts anywhere in the line: RFC 0117
+    line 12 said "... BLOCKED until the architect decides" mid-line, so it was handed out as ordinary work and
+    six sessions on 20 Dec 2026 changed nothing, while the architect was never asked."""
+    return bool(re.search(r"\bBLOCKED\b", text) or re.search(r"\bblocked by\b", text, re.I))
+
+
 def awaits_architect(repo, n: str, idx: int, text: str) -> bool:
     """A BLOCKED plan line that waits on the architect and has no ruling yet. Implementers re-checked RFC 0109
     line 22 ("until the architect confirms") 25 times on 5 to 7 Dec 2026 and its designer revised the RFC six
     times, while the architect was never told. The ruling's heading names `RFC <n> subtask <k>`."""
-    blocked = text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I)
-    return bool(blocked and re.search(r"\barchitect\b", text, re.I)
+    return bool(is_blocked(text) and re.search(r"\barchitect\b", text, re.I)
                 and f"RFC {n} subtask {idx}" not in (repo.read("architecture/RULINGS.md") or ""))
 
 
@@ -672,7 +678,7 @@ def plan_implement(ctx) -> list[Asg]:
             continue  # no compiler exists until the founding RFCs are built: build those first
         idx, text = nxt
         pr = int(impl_pr) if impl_pr else None
-        if text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I):  # 0109 line 22 says "Blocked by" mid-line
+        if is_blocked(text):
             if awaits_architect(repo, n, idx, text):
                 continue  # only a ruling moves it: plan_architect lists it, no implementer session is spent
             # waits on another RFC's work: give the shared PR's slot to one that can move
@@ -693,9 +699,10 @@ def plan_implement(ctx) -> list[Asg]:
     by_brief = lambda i: _base(i["r"]["slug"]) not in briefs  # stable: number order within each half
     # Then a finished PR that only needs its gate fixed (one session from a merge), then `build_order`:
     # number order built the name and formatter leftovers and 14 lines of modules before the layout and
-    # text RFCs that the benchmark findings name. Unlisted RFCs follow in number order.
+    # text RFCs that the benchmark findings name. An unlisted RFC goes first: rule 7 lets a new one in only
+    # when the backlog is nearly built, and it answers newer findings than the list's tail does.
     order = [f"{int(x):04d}" for x in rules.get("build_order") or []]
-    items.sort(key=lambda i: (by_brief(i), not i.get("fix"), order.index(i["rfc"]) if i["rfc"] in order else len(order)))
+    items.sort(key=lambda i: (by_brief(i), not i.get("fix"), order.index(i["rfc"]) if i["rfc"] in order else -1))
     # Everything left says BLOCKED: someone must look whether that is still true. And once a night even when
     # other work exists: RFC 0113 subtask 2 stayed BLOCKED for two nights after its reason could be ruled on,
     # because RFC 0115, which waits on it, kept the queue non-empty (14 sessions that changed nothing).
@@ -822,7 +829,9 @@ def plan_implement(ctx) -> list[Asg]:
             else:
                 task = (f"Implement subtask {item['subtask']} of RFC {n}: {item['text']}\n"
                         f"{how} In `files`, include the code, spec, grammar, conformance tests and examples this subtask needs, "
-                        f"and tick its line in `rfcs/{n}.plan.md` (`- [x]`). Keep the change under 400 changed lines.\n\n")
+                        f"and tick its line in `rfcs/{n}.plan.md` (`- [x]`). Keep the change under 400 changed lines. "
+                        "If it cannot be done because it waits on something, do not end with a comment alone: start "
+                        "its plan line with `BLOCKED by <what>` and publish the plan file.\n\n")
                 if failing:  # information only: a later subtask may fix these
                     task += ("Current gate failures on this PR (for information; later subtasks may fix them):\n"
                              + "\n".join(failing) + "\n\n")
