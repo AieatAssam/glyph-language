@@ -1,0 +1,11 @@
+--- meta
+id: kernel/more-empty
+rfc: 0129
+kind: run
+--- source
+main io{var s=0 while more(){s=s+input()}print s}
+--- stdin
+--- expect-stdout
+0
+--- expect-exit
+0

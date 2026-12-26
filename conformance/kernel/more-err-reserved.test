@@ -1,0 +1,8 @@
+--- meta
+id: kernel/more-err-reserved
+rfc: 0129
+kind: compile-error
+--- source
+main io{let more=1}
+--- expect-errors
+{"code":"E0300","span":{"start":12,"end":16}}

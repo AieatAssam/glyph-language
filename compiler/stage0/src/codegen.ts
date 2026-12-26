@@ -30,7 +30,7 @@ import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
-import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from './kernel/rt-input.ts';
+import { addByteReader, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { addTextRuntime, TEXT_HEADER, type TextRuntime } from './kernel/rt-text.ts';
@@ -77,7 +77,8 @@ type Result = VT | null;
 interface Fn { index: number; params: VT[]; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
-// readInt is the function index of read_int, or null when the program does not call input (RFC 0114).
+// readInt is the function index of read_int, or null when the program calls neither input nor more (RFC 0114).
+// readMore is the function index of read_more, or null when the program does not call more (RFC 0129).
 // types and tags are the declared types and their tags (RFC 0116).
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
@@ -875,7 +876,7 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   }
   if (textAt(inner, at, ctx)) return textComparison(inner, at, ctx);
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
-  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && (t.text === MORE || ctx.unit.fns.get(t.text ?? '')?.result === 'i32')) {
     return call(inner, at, ctx);
   }
   // A Bool name that is not compared is a Bool value: its local (a Bool parameter).

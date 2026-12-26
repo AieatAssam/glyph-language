@@ -1,7 +1,8 @@
-// Tests for the byte reader (RFC 0114, I3, I5a, I7) and the integer reader (I3, I4, I5). Each test
-// builds the real module, then runs read_byte, unread and read_int in Node. A fake fd_read serves a
-// fixed stdin one byte per call. A fake fd_write records what the trap writes to standard error. A
-// fake proc_exit throws, so a trap ends the call with an exception that carries the status.
+// Tests for the byte reader (RFC 0114, I3, I5a, I7), the integer reader (I3, I4, I5) and read_more
+// (RFC 0129, M3 to M6). Each test builds the real module, then runs read_byte, unread, read_int and
+// read_more in Node. A fake fd_read serves a fixed stdin one byte per call. A fake fd_write records
+// what the trap writes to standard error. A fake proc_exit throws, so a trap ends the call with an
+// exception that carries the status.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
@@ -10,7 +11,7 @@ import { addTrapRuntime } from './rt-trap.ts';
 import { PRINT_RESERVED_END } from './rt-print.ts';
 import { TRAP_KINDS } from './types.ts';
 import {
-  addInputRuntime, addByteReader, addReadInt, IN_IOV, NREAD, BYTE, LOOK, INPUT_RESERVED_END,
+  addInputRuntime, addByteReader, addReadInt, addReadMore, IN_IOV, NREAD, BYTE, LOOK, INPUT_RESERVED_END,
 } from './rt-input.ts';
 
 const WASI = 'wasi_snapshot_preview1';
@@ -30,9 +31,11 @@ function moduleBytes(): Uint8Array {
   const trap = addTrapRuntime(m);
   const r = addByteReader(m, input);
   const ints = addReadInt(m, trap, r);
+  const more = addReadMore(m, r);
   m.exportFunc('read_byte', r.readByte);
   m.exportFunc('unread', r.unread);
   m.exportFunc('read_int', ints.readInt);
+  m.exportFunc('read_more', more.readMore);
   return m.toBytes();
 }
 
@@ -47,6 +50,8 @@ interface Reader {
   unread: (b: number) => void;
   // Returns the value read, as a BigInt because the result is an i64.
   readInt: () => bigint;
+  // Returns 1 when input has an unread byte other than a separator, else 0.
+  readMore: () => number;
   // How many fd_read calls have been made.
   freads: () => number;
   // Everything written to standard error so far.
@@ -99,6 +104,7 @@ function reader(stdin: Stdin): Reader {
     readByte: exports.read_byte as () => number,
     unread: exports.unread as (b: number) => void,
     readInt: exports.read_int as () => bigint,
+    readMore: exports.read_more as () => number,
     freads: () => host.calls,
     stderr: () => host.err,
   };
@@ -250,4 +256,39 @@ test('empty input traps input', () => {
 
 test('1-2 gives 1, then -2, across two calls', () => {
   assert.deepEqual(intsOf('1-2', 2), [1n, -2n]);
+});
+
+test('read_more: empty input gives 0, and a second call at end also gives 0', () => {
+  const r = reader({ bytes: [] });
+  assert.equal(r.readMore(), 0);
+  assert.equal(r.readMore(), 0);
+});
+
+test('read_more: space, tab, CR and LF only gives 0, and nothing is left to read', () => {
+  const r = reader({ bytes: [0x20, 0x09, 0x0d, 0x0a] });
+  assert.equal(r.readMore(), 0);
+  assert.equal(r.readByte(), -1);
+});
+
+test('read_more: x then LF gives 1, and x is not consumed', () => {
+  const r = reader({ bytes: [0x78, 0x0a] });
+  assert.equal(r.readMore(), 1);
+  assert.equal(r.readByte(), 0x78);
+  assert.equal(r.readByte(), 0x0a);
+});
+
+test('read_more: a byte pushed back is found by the call and is still there after it', () => {
+  const r = reader({ bytes: [] });
+  r.unread(0x78);
+  assert.equal(r.readMore(), 1);
+  const reads = r.freads();
+  assert.equal(r.readByte(), 0x78);
+  assert.equal(r.freads(), reads);
+  assert.equal(r.readByte(), -1);
+});
+
+test('read_more: a call after a space skips it and does not consume a later byte', () => {
+  const r = reader({ bytes: [0x20, 0x78] });
+  assert.equal(r.readMore(), 1);
+  assert.equal(r.readByte(), 0x78);
 });
