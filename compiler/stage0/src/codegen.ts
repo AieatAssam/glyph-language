@@ -30,7 +30,7 @@ import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
-import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from './kernel/rt-input.ts';
+import { addByteReader, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
@@ -41,6 +41,8 @@ import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type T
 const DATA_START = PRINT_RESERVED_END;
 // The name of the built-in that reads standard input (RFC 0114 I1).
 const INPUT = 'input';
+// The name of the built-in that tests for a further value on standard input (RFC 0129 M1).
+const MORE = 'more';
 // The array built-ins (RFC 0115 A1 to A3). Each is a call of a name the checker reserves (A6).
 const ARR = 'arr';
 const LEN = 'len';
@@ -70,11 +72,12 @@ type Result = VT | null;
 interface Fn { index: number; params: VT[]; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
-// readInt is the function index of read_int, or null when the program does not call input (RFC 0114).
+// readInt is the function index of read_int, or null when the program calls neither input nor more (RFC 0114).
+// readMore is the function index of read_more, or null when the program does not call more (RFC 0129).
 // types and tags are the declared types and their tags (RFC 0116).
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -99,8 +102,13 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   // A program calls input when a token `input(` appears. The checker refuses input in an example (EX2),
   // so the token scan covers every call. The fd_read import must come before any local function, so it
   // is added first (RFC 0114 Conflicts 4): a program with no call gets no import and no change.
-  const usesInput = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === INPUT && tokens[i + 1]?.kind === Kind.LPAREN);
-  const input = usesInput ? addInputRuntime(m) : null;
+  // A program calls more when a token `more(` appears (RFC 0129 M1). Either built-in needs the byte reader, so
+  // the import is added when either is called, and a program with neither is unchanged (RFC 0129 Conflicts 3).
+  const callsBuiltin = (name: string) => tokens.some((t, i) => t.kind === Kind.IDENT && t.text === name && tokens[i + 1]?.kind === Kind.LPAREN);
+  const usesInput = callsBuiltin(INPUT);
+  const usesMore = callsBuiltin(MORE);
+  const usesReader = usesInput || usesMore;
+  const input = usesReader ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
   // A program uses an array when a token `[` (in a type or an index) or `arr` appears (RFC 0115 A1). Only then
   // is the heap added, after the trap runtime it calls and before any local function (RFC 0115 H1).
@@ -110,13 +118,16 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const p = addPrintRuntime(m, rt);
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
+  // read_more is added only when the program calls more, and after read_int, so a program that calls only input
+  // keeps its bytes and read_int keeps its index in a program that calls both (RFC 0129 Conflicts 4).
+  const readMore = reader !== null && usesMore ? addReadMore(m, reader).readMore : null;
   const ar = addArith(m, rt);
   const counters = addCounters(m, rt);
   const rec = recTypes(typeDecls);
   const unit: Unit = {
-    fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START,
+    fns: new Map(), data: [], dataEnd: usesReader ? INPUT_RESERVED_END : DATA_START,
     dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
-    enter: counters.enter, leave: counters.leave, readInt, types: rec.types, tags: rec.tags, arrays,
+    enter: counters.enter, leave: counters.leave, readInt, readMore, types: rec.types, tags: rec.tags, arrays,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -408,6 +419,16 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.call(ctx.unit.readInt);
     return at + 3;
   }
+  // more() takes no arguments and leaves a Bool: it is read_more (RFC 0129 M1, M3). The checker refuses
+  // arguments (E0200), so only the empty call reaches here.
+  if (name === MORE) {
+    if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) {
+      throw new Error('codegen: more takes no arguments');
+    }
+    if (ctx.unit.readMore === null) throw new Error('codegen: more is called but its runtime was not added');
+    ctx.code.call(ctx.unit.readMore);
+    return at + 3;
+  }
   if (name === ARR || name === LEN || name === PUSH) return builtinCall(inner, at, ctx);
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
@@ -433,6 +454,7 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
 // when the name is not a built-in.
 function builtinResult(name: string): Result | undefined {
   if (name === INPUT || name === LEN) return 'i64';
+  if (name === MORE) return 'i32';
   if (name === ARR) return 'arr';
   if (name === PUSH) return null;
   return undefined;
@@ -753,7 +775,7 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
     return at + 1;
   }
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
-  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && (t.text === MORE || ctx.unit.fns.get(t.text ?? '')?.result === 'i32')) {
     return call(inner, at, ctx);
   }
   // A Bool name that is not compared is a Bool value: its local (a Bool parameter).
