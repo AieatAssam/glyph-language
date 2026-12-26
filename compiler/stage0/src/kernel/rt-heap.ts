@@ -30,6 +30,8 @@ export interface HeapRuntime {
   reset: number;
   // Function index of grow(end: i32). It makes the memory cover the bytes below end, or traps memory.
   grow: number;
+  // Global index of the bump pointer, the next free byte. read_line (RFC 0127) writes its bytes there.
+  bump: number;
 }
 
 export function addHeapRuntime(m: ModuleBuilder, rt: TrapRuntime): HeapRuntime {
@@ -64,5 +66,5 @@ export function addHeapRuntime(m: ModuleBuilder, rt: TrapRuntime): HeapRuntime {
 
   const reset = m.addFunc([], [], new Op().i32Const(HEAP_BASE).globalSet(bump));
 
-  return { alloc, reset, grow };
+  return { alloc, reset, grow, bump };
 }
