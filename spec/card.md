@@ -47,4 +47,4 @@ TEXT: `"..."`. Raw LF allowed. Escapes `\"` and `\\` only; other `\`: E0005. Unc
 
 No comments: `//` is two `/`. Other printable ASCII (`: ; . # ' ? @ $ ^ & ~`, backquote, backslash outside text, and `!` not before `=`): E0001.
 
-Layout: spaces and LF are free between tokens, except `1put` (no gap between two word characters): E0002, fix one space. Lexer stops at the first lexical error.
+Layout: between two tokens, one space needed if both touch a word character (else E0002, fix inserts it). Otherwise any spaces or LF. Lexer stops at the first lexical error.

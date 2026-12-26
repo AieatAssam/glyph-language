@@ -1,4 +1,4 @@
-// Gaps: the bytes between two tokens, or before the first or after the last (RFC 0104 rule 4).
+// Gaps: the bytes between two tokens, or before the first or after the last (RFC 0121 rule 4).
 // A gap is the run of spaces, line feeds and control characters. Any other byte starts a token or
 // is an error that the token scanner reports.
 //

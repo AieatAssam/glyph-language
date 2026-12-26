@@ -1,0 +1,11 @@
+--- meta
+id: lex/v9-gap-mixed
+rfc: 0121
+kind: run
+--- source
+main io {
+  print 1 }
+--- expect-stdout
+1
+--- expect-exit
+0
