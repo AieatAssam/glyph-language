@@ -1,0 +1,13 @@
+--- meta
+id: kernel/more-then-input
+rfc: 0129
+kind: run
+--- source
+main io{if more(){print input()}}
+--- stdin
+ 7
+
+--- expect-stdout
+7
+--- expect-exit
+0

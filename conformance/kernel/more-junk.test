@@ -1,0 +1,13 @@
+--- meta
+id: kernel/more-junk
+rfc: 0129
+kind: run
+--- source
+main io{if more(){print 1}else{print 0}}
+--- stdin
+x
+
+--- expect-stdout
+1
+--- expect-exit
+0
