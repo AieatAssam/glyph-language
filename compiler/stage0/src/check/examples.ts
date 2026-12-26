@@ -15,8 +15,8 @@ import { type Env, typeOf } from './types.ts';
 // Returns every error in the program's examples, in source order.
 export function checkExamples(tree: Program): Diagnostic[] {
   const out: Diagnostic[] = [];
-  // input and more are built-ins with the io effect (RFC 0114 I2, RFC 0129 M2), so an example may not call them.
-  const io = new Set<string>(['input', 'more']);
+  // input and line are built-ins with the io effect (RFC 0114 I2, RFC 0128 T8), so an example may not call them.
+  const io = new Set<string>(['input', 'line']);
   for (const d of tree.decls) {
     if (d.io !== null) io.add(d.name.text);
   }

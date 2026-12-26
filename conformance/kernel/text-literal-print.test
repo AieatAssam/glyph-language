@@ -1,0 +1,10 @@
+--- meta
+id: kernel/text-literal-print
+rfc: 0128
+kind: run
+--- source
+main io{print"hi"}
+--- expect-stdout
+hi
+--- expect-exit
+0

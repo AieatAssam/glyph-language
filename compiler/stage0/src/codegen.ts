@@ -33,6 +33,8 @@ import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel
 import { addByteReader, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
+import { addTextRuntime, TEXT_HEADER, type TextRuntime } from './kernel/rt-text.ts';
+import { addLineRuntime } from './kernel/rt-line.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type TypeDeclLike } from './codegen-records.ts';
 
@@ -41,12 +43,14 @@ import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type T
 const DATA_START = PRINT_RESERVED_END;
 // The name of the built-in that reads standard input (RFC 0114 I1).
 const INPUT = 'input';
-// The name of the built-in that tests for a further value on standard input (RFC 0129 M1).
-const MORE = 'more';
+// The name of the built-in that reads one line of standard input (RFC 0128 T8).
+const LINE = 'line';
 // The array built-ins (RFC 0115 A1 to A3). Each is a call of a name the checker reserves (A6).
 const ARR = 'arr';
 const LEN = 'len';
 const PUSH = 'push';
+// The Text built-in at(t, i) (RFC 0128 T7). The checker reserves the name (B5, T1).
+const AT = 'at';
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
@@ -65,7 +69,8 @@ interface Segment { offset: number; bytes: Uint8Array }
 // A value's type in codegen: a scalar's wasm type (Int is i64, Bool is i32), or a declared type (RFC 0116
 // Decision 2), whose value is its flattened slots.
 // `arr` is an array of Int (RFC 0115 T1): a handle, which is one i32 slot.
-type VT = 'i32' | 'i64' | 'arr' | RecType;
+// `text` is a Text value (RFC 0128 T2): the address of its cell, which is one i32 slot.
+type VT = 'i32' | 'i64' | 'arr' | 'text' | RecType;
 // The type of a result: a VT, or null for no result.
 type Result = VT | null;
 // A declaration's function: its index, the type of each parameter, and its result.
@@ -77,7 +82,8 @@ interface Fn { index: number; params: VT[]; result: Result }
 // types and tags are the declared types and their tags (RFC 0116).
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
+// text is the text runtime (text_eq), or null when the program names no Text (RFC 0128).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -102,32 +108,33 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   // A program calls input when a token `input(` appears. The checker refuses input in an example (EX2),
   // so the token scan covers every call. The fd_read import must come before any local function, so it
   // is added first (RFC 0114 Conflicts 4): a program with no call gets no import and no change.
-  // A program calls more when a token `more(` appears (RFC 0129 M1). Either built-in needs the byte reader, so
-  // the import is added when either is called, and a program with neither is unchanged (RFC 0129 Conflicts 3).
-  const callsBuiltin = (name: string) => tokens.some((t, i) => t.kind === Kind.IDENT && t.text === name && tokens[i + 1]?.kind === Kind.LPAREN);
-  const usesInput = callsBuiltin(INPUT);
-  const usesMore = callsBuiltin(MORE);
-  const usesReader = usesInput || usesMore;
+  const usesInput = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === INPUT && tokens[i + 1]?.kind === Kind.LPAREN);
+  // line() reads standard input through the same byte reader as input() (RFC 0128 T9), so it needs the reader too.
+  const usesLine = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === LINE && tokens[i + 1]?.kind === Kind.LPAREN);
+  const usesReader = usesInput || usesLine;
   const input = usesReader ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
   // A program uses an array when a token `[` (in a type or an index) or `arr` appears (RFC 0115 A1). Only then
-  // is the heap added, after the trap runtime it calls and before any local function (RFC 0115 H1).
+  // are the array runtime and the heap added, after the trap runtime they call and before any local function
+  // (RFC 0115 H1). line() cells come from the heap too (RFC 0128 T11), so line() adds the heap alone.
   const usesArray = tokens.some((t) => t.kind === Kind.LBRACKET || (t.kind === Kind.IDENT && t.text === ARR));
-  const heap = usesArray ? addHeapRuntime(m, rt) : null;
-  const arrays = heap === null ? null : addArrayRuntime(m, heap, rt);
+  const heap = usesArray || usesLine ? addHeapRuntime(m, rt) : null;
+  const arrays = usesArray && heap !== null ? addArrayRuntime(m, heap, rt) : null;
+  // A program names Text when a text literal, the name Text, or line() appears (RFC 0128). Only then is text_eq added.
+  const usesText = usesLine || tokens.some((t) => t.kind === Kind.TEXT || (t.kind === Kind.IDENT && t.text === 'Text'));
+  const text = usesText ? addTextRuntime(m, rt) : null;
   const p = addPrintRuntime(m, rt);
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
-  // read_more is added only when the program calls more, and after read_int, so a program that calls only input
-  // keeps its bytes and read_int keeps its index in a program that calls both (RFC 0129 Conflicts 4).
-  const readMore = reader !== null && usesMore ? addReadMore(m, reader).readMore : null;
+  // read_line is added only when the program calls line(), which needs the reader and the heap (RFC 0128 T8, T11).
+  const readLine = usesLine && reader !== null && heap !== null ? addLineRuntime(m, rt, reader, heap).readLine : null;
   const ar = addArith(m, rt);
   const counters = addCounters(m, rt);
   const rec = recTypes(typeDecls);
   const unit: Unit = {
     fns: new Map(), data: [], dataEnd: usesReader ? INPUT_RESERVED_END : DATA_START,
     dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
-    enter: counters.enter, leave: counters.leave, readInt, readMore, types: rec.types, tags: rec.tags, arrays,
+    enter: counters.enter, leave: counters.leave, readInt, readLine, types: rec.types, tags: rec.tags, arrays, text,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -222,6 +229,7 @@ function paramType(text: string | undefined, unit: Unit): VT {
   if (text === 'Int') return 'i64';
   if (text === 'Bool') return 'i32';
   if (text === '[Int]') return 'arr';
+  if (text === 'Text') return 'text';
   const rt = text === undefined ? undefined : unit.types.get(text);
   if (rt !== undefined) return rt;
   throw new Error('codegen: only Int, Bool and declared parameter types are generated yet');
@@ -235,7 +243,7 @@ function resultOf(decl: Decl, unit: Unit): Result {
 
 // The wasm types of one value: one per slot (RFC 0116 Decision 2). A scalar is one slot.
 function slotsOfVT(t: VT): Slot[] {
-  if (t === 'arr') return ['i32'];
+  if (t === 'arr' || t === 'text') return ['i32'];
   return typeof t === 'string' ? [t] : t.slots;
 }
 
@@ -329,6 +337,11 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
         const end = arrExpr(inner, i + 3, ctx);
         ctx.code.localSet(bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, 'arr'));
         i = end;
+      } else if (textAt(inner, i + 3, ctx)) {
+        // A text value is the address of its cell: one i32 (RFC 0128 T2, T3).
+        const end = textValue(inner, i + 3, ctx);
+        ctx.code.localSet(bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, 'text'));
+        i = end;
       } else if (rt !== null) {
         const end = recExpr(inner, i + 3, ctx, rt);
         const first = bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, rt);
@@ -345,6 +358,9 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       if (b === undefined || !b.isVar) throw new Error('codegen: only a var can be assigned');
       if (b.type === 'arr') {
         i = arrExpr(inner, i + 2, ctx);
+        ctx.code.localSet(b.index);
+      } else if (b.type === 'text') {
+        i = textValue(inner, i + 2, ctx);
         ctx.code.localSet(b.index);
       } else if (isRec(b.type)) {
         i = recExpr(inner, i + 2, ctx, b.type);
@@ -375,15 +391,9 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       ctx.code.call(ctx.unit.leave).return_();
       returns = true;
       i = inner.length;
-    } else if (t.kind === Kind.KW_PRINT && inner[i + 1]?.kind === Kind.TEXT) {
-      // The text's bytes are placed in memory, and print_text writes them with a LF after.
-      const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
-      const unit = ctx.unit;
-      if (unit.dataEnd + bytes.length > unit.dataLimit) throw new Error('codegen: text literals do not fit in memory');
-      unit.data.push({ offset: unit.dataEnd, bytes });
-      ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
-      unit.dataEnd += bytes.length;
-      i += 2;
+    } else if (t.kind === Kind.KW_PRINT && textAt(inner, i + 1, ctx)) {
+      // A text value is written with its bytes and a LF after (RFC 0128 T10).
+      i = printTextValue(inner, i + 1, ctx);
     } else if (t.kind === Kind.KW_PRINT) {
       // `put EXPR` prints an Int. The expression ends where the next statement starts.
       const end = intExpr(inner, i + 1, ctx);
@@ -406,6 +416,66 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
   return returns;
 }
 
+// True when the value at `at` is a text value: a text literal, a name bound to Text, or a call of a function that
+// returns Text (RFC 0128 T2). It emits nothing.
+function textAt(inner: readonly Token[], at: number, ctx: Ctx): boolean {
+  const t = inner[at];
+  if (t?.kind === Kind.TEXT) return true;
+  if (t?.kind === Kind.LPAREN) return textAt(inner, at + 1, ctx);
+  if (t?.kind !== Kind.IDENT) return false;
+  if (inner[at + 1]?.kind === Kind.LPAREN) return t.text === LINE || ctx.unit.fns.get(t.text ?? '')?.result === 'text';
+  if (inner[at + 1]?.kind === Kind.LBRACKET) return false;
+  return lookup(ctx, t.text ?? '')?.type === 'text';
+}
+
+// A text value (RFC 0128): a literal, a name bound to Text (its one local holds the address), or a call. Its
+// value is the address of a cell, one i32. Returns the index after it.
+function textValue(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const t = inner[at];
+  if (t?.kind === Kind.TEXT) return textExpr(inner, at, ctx);
+  if (t?.kind === Kind.LPAREN) {
+    // A parenthesized text value has the value of what it holds (RFC 0128 T10: put takes a Text of any form).
+    const end = textValue(inner, at + 1, ctx);
+    if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: a parenthesis is not closed');
+    return end + 1;
+  }
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN) return call(inner, at, ctx);
+  const b = t?.kind === Kind.IDENT ? lookup(ctx, t.text ?? '') : undefined;
+  if (b === undefined || b.type !== 'text') throw new Error('codegen: a text value is a literal, a Text name or a call');
+  ctx.code.localGet(b.index);
+  return at + 1;
+}
+
+// A text literal (RFC 0128 T2, decision 8): its value is the address of its cell, which is static data. The
+// cell is a byte count as an i64, then the bytes, and it starts on an 8-byte boundary. Returns the index after
+// the literal.
+function textExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const tok = inner[at];
+  if (tok?.kind !== Kind.TEXT) throw new Error('codegen: only a text literal is generated as a text value yet');
+  const bytes = Buffer.from(tok.text ?? '', 'utf8');
+  const unit = ctx.unit;
+  const start = Math.ceil(unit.dataEnd / 8) * 8;
+  const cell = Buffer.alloc(TEXT_HEADER + bytes.length);
+  cell.writeBigInt64LE(BigInt(bytes.length), 0);
+  bytes.copy(cell, TEXT_HEADER);
+  if (start + cell.length > unit.dataLimit) throw new Error('codegen: text literals do not fit in memory');
+  unit.data.push({ offset: start, bytes: cell });
+  unit.dataEnd = start + cell.length;
+  ctx.code.i32Const(start);
+  return at + 1;
+}
+
+// `print` of a text value (RFC 0128): printText takes the address of the bytes and their length, both loaded from
+// the cell. The cell's address is kept in a local, since it is needed twice. Returns the index after the value.
+function printTextValue(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const end = textValue(inner, at, ctx);
+  const cell = newLocal(ctx, 'i32');
+  ctx.code.localTee(cell).i32Const(TEXT_HEADER).i32Add()
+    .localGet(cell).i64Load(0).i32WrapI64()
+    .call(ctx.unit.p.printText);
+  return end;
+}
+
 // `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
 function call(inner: readonly Token[], at: number, ctx: Ctx): number {
   const name = inner[at].text ?? '';
@@ -419,16 +489,19 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.call(ctx.unit.readInt);
     return at + 3;
   }
-  // more() takes no arguments and leaves a Bool: it is read_more (RFC 0129 M1, M3). The checker refuses
-  // arguments (E0200), so only the empty call reaches here.
-  if (name === MORE) {
+  // line() takes no arguments and leaves a Text value: the address of a cell (RFC 0128 T8). The checker has refused
+  // a call with arguments (E6), so only the empty call reaches here.
+  if (name === LINE) {
     if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) {
-      throw new Error('codegen: more takes no arguments');
+      throw new Error('codegen: line takes no arguments');
     }
-    if (ctx.unit.readMore === null) throw new Error('codegen: more is called but its runtime was not added');
-    ctx.code.call(ctx.unit.readMore);
+    if (ctx.unit.readLine === null) throw new Error('codegen: line is called but its runtime was not added');
+    ctx.code.call(ctx.unit.readLine);
     return at + 3;
   }
+  // len of a Text value and at(t, i) read the text cell (RFC 0128 T6, T7). The checker has typed the argument.
+  if (name === LEN && textAt(inner, at + 2, ctx)) return textLen(inner, at, ctx);
+  if (name === AT) return textIndex(inner, at, ctx);
   if (name === ARR || name === LEN || name === PUSH) return builtinCall(inner, at, ctx);
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
@@ -453,8 +526,8 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
 // The result of a built-in call: Int for input and len, the array for arr, null for push (a statement). undefined
 // when the name is not a built-in.
 function builtinResult(name: string): Result | undefined {
-  if (name === INPUT || name === LEN) return 'i64';
-  if (name === MORE) return 'i32';
+  if (name === INPUT || name === LEN || name === AT) return 'i64';
+  if (name === LINE) return 'text';
   if (name === ARR) return 'arr';
   if (name === PUSH) return null;
   return undefined;
@@ -482,6 +555,32 @@ function builtinCall(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: push takes two arguments');
   ctx.code.call(arrays.push);
   return i + 1;
+}
+
+// len(t) on a Text value (RFC 0128 T6): the byte count, from text_len. Returns the index after the `)`.
+function textLen(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const text = textRuntime(ctx);
+  const end = textValue(inner, at + 2, ctx);
+  if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: len takes one argument');
+  ctx.code.call(text.len);
+  return end + 1;
+}
+
+// at(t, i) (RFC 0128 T7): the byte at i as an Int, from text_at, which traps index. The text goes first on the
+// stack, then the index. Returns the index after the `)`.
+function textIndex(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const text = textRuntime(ctx);
+  const comma = textValue(inner, at + 2, ctx);
+  if (inner[comma]?.kind !== Kind.COMMA) throw new Error('codegen: at takes two arguments');
+  const end = intExpr(inner, comma + 1, ctx);
+  if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: at takes two arguments');
+  ctx.code.call(text.at);
+  return end + 1;
+}
+
+function textRuntime(ctx: Ctx): TextRuntime {
+  if (ctx.unit.text === null) throw new Error('codegen: a text value is used, but the text runtime was not added');
+  return ctx.unit.text;
 }
 
 function arrayRuntime(ctx: Ctx): ArrayRuntime {
@@ -680,6 +779,7 @@ function exprAs(inner: readonly Token[], at: number, ctx: Ctx, ty: VT): number {
   if (ty === 'i32') return boolExpr(inner, at, ctx);
   if (ty === 'i64') return intExpr(inner, at, ctx);
   if (ty === 'arr') return arrExpr(inner, at, ctx);
+  if (ty === 'text') return textValue(inner, at, ctx);
   return recExpr(inner, at, ctx, ty);
 }
 
@@ -774,6 +874,7 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.i32Const(t.kind === Kind.KW_TRUE ? 1 : 0);
     return at + 1;
   }
+  if (textAt(inner, at, ctx)) return textComparison(inner, at, ctx);
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
   if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && (t.text === MORE || ctx.unit.fns.get(t.text ?? '')?.result === 'i32')) {
     return call(inner, at, ctx);
@@ -785,6 +886,20 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
     return at + 1;
   }
   return comparison(inner, at, ctx);
+}
+
+// `TEXT == TEXT` or `TEXT != TEXT` (RFC 0128 T5): text_eq compares the bytes, and != negates it. The checker
+// has refused a mixed or ordering comparison (E0200), so only the two operators reach here.
+function textComparison(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const text = ctx.unit.text;
+  if (text === null) throw new Error('codegen: a text comparison is used, but the text runtime was not added');
+  const left = textValue(inner, at, ctx);
+  const op = inner[left]?.kind;
+  if (op !== Kind.EQ && op !== Kind.NE) throw new Error('codegen: a text comparison is == or !=');
+  const end = textValue(inner, left + 1, ctx);
+  ctx.code.call(text.eq);
+  if (op === Kind.NE) ctx.code.emit(I32_EQZ);
+  return end;
 }
 
 // `INT_EXPR CMP INT_EXPR`, which leaves an i32 truth value (RFC 0109 E3). Returns the index after it.

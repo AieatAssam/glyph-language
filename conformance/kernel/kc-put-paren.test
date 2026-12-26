@@ -1,8 +1,10 @@
 --- meta
 id: kernel/kc-put-paren
 rfc: 0109
-kind: compile-error
+kind: run
 --- source
 main io{print("a")}
---- expect-errors
-{"code":"E0200","span":{"start":14,"end":17}}
+--- expect-stdout
+a
+--- expect-exit
+0

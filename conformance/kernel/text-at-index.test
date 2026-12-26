@@ -1,0 +1,13 @@
+--- meta
+id: kernel/text-at-index
+rfc: 0128
+kind: trap
+--- stdin
+a
+
+--- source
+main io{print at(line(),1)}
+--- expect-exit
+1
+--- expect-stderr
+trap: index

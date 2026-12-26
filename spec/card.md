@@ -4,7 +4,7 @@ Source: *.gl, compiler glyphc
 
 # Card: kernel
 
-Types: Int, Bool, [Int], declared. Text literal only as the whole argument of print.
+Types: Int, Bool, [Int], Text, declared. Text: immutable bytes, literal "...", == and != compare bytes, len(t) and at(t,i) (Int, traps index), line() reads one line of input.
 Type decl: type N{A(T,...)|B} (fields Int or Bool; a bare tag has none).
 Value: A(e,...) or B. Stmt: match e{A(x,...)block B block}, one arm per tag, fields read there only.
 Stmts, no separator: let x=e | var x=e | x=e (var only) | a[i]=x | f(a) | print e | if e{}[else{}] | while e{} | return [e] (last in a block).
@@ -15,8 +15,7 @@ print e, and a call to an io function, need io in the caller: E0400.
 Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
 Array [Int]: arr() new; len(a); push(a,x) is a statement; a[i] reads Int. Arrays are handles, never copied. No == or print of arrays.
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
-Any function may trap, and input() may trap input. No mark says so.
-more(): io Bool, true until input ends: skips spaces, tabs, CR and LF, reads nothing else; false at end.
+Any function may trap, and input() and line() may trap input. No mark says so.
 print e: Int in decimal, or text bytes; then LF.
 Entry: main [io]. No parameters, no result; it may carry example.
 Ex: example e after a decl; e is Bool; calls no io function or input.
