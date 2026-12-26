@@ -1,0 +1,13 @@
+--- meta
+id: kernel/text-line-after-last
+rfc: 0128
+kind: trap
+--- stdin
+a
+
+--- source
+main io{print line()print line()}
+--- expect-exit
+1
+--- expect-stderr
+trap: input

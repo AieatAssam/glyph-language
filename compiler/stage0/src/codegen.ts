@@ -34,6 +34,7 @@ import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from '
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { addTextRuntime, TEXT_HEADER, type TextRuntime } from './kernel/rt-text.ts';
+import { addLineRuntime } from './kernel/rt-line.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type TypeDeclLike } from './codegen-records.ts';
 
@@ -42,6 +43,8 @@ import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type T
 const DATA_START = PRINT_RESERVED_END;
 // The name of the built-in that reads standard input (RFC 0114 I1).
 const INPUT = 'input';
+// The name of the built-in that reads one line of standard input (RFC 0128 T8).
+const LINE = 'line';
 // The array built-ins (RFC 0115 A1 to A3). Each is a call of a name the checker reserves (A6).
 const ARR = 'arr';
 const LEN = 'len';
@@ -77,7 +80,7 @@ interface Fn { index: number; params: VT[]; result: Result }
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
 // text is the text runtime (text_eq), or null when the program names no Text (RFC 0128).
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -103,26 +106,32 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   // so the token scan covers every call. The fd_read import must come before any local function, so it
   // is added first (RFC 0114 Conflicts 4): a program with no call gets no import and no change.
   const usesInput = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === INPUT && tokens[i + 1]?.kind === Kind.LPAREN);
-  const input = usesInput ? addInputRuntime(m) : null;
+  // line() reads standard input through the same byte reader as input() (RFC 0128 T9), so it needs the reader too.
+  const usesLine = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === LINE && tokens[i + 1]?.kind === Kind.LPAREN);
+  const usesReader = usesInput || usesLine;
+  const input = usesReader ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
   // A program uses an array when a token `[` (in a type or an index) or `arr` appears (RFC 0115 A1). Only then
-  // is the heap added, after the trap runtime it calls and before any local function (RFC 0115 H1).
+  // are the array runtime and the heap added, after the trap runtime they call and before any local function
+  // (RFC 0115 H1). line() cells come from the heap too (RFC 0128 T11), so line() adds the heap alone.
   const usesArray = tokens.some((t) => t.kind === Kind.LBRACKET || (t.kind === Kind.IDENT && t.text === ARR));
-  const heap = usesArray ? addHeapRuntime(m, rt) : null;
-  const arrays = heap === null ? null : addArrayRuntime(m, heap, rt);
-  // A program names Text when a text literal or the name Text appears (RFC 0128). Only then is text_eq added.
-  const usesText = tokens.some((t) => t.kind === Kind.TEXT || (t.kind === Kind.IDENT && t.text === 'Text'));
+  const heap = usesArray || usesLine ? addHeapRuntime(m, rt) : null;
+  const arrays = usesArray && heap !== null ? addArrayRuntime(m, heap, rt) : null;
+  // A program names Text when a text literal, the name Text, or line() appears (RFC 0128). Only then is text_eq added.
+  const usesText = usesLine || tokens.some((t) => t.kind === Kind.TEXT || (t.kind === Kind.IDENT && t.text === 'Text'));
   const text = usesText ? addTextRuntime(m, rt) : null;
   const p = addPrintRuntime(m, rt);
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
+  // read_line is added only when the program calls line(), which needs the reader and the heap (RFC 0128 T8, T11).
+  const readLine = usesLine && reader !== null && heap !== null ? addLineRuntime(m, rt, reader, heap).readLine : null;
   const ar = addArith(m, rt);
   const counters = addCounters(m, rt);
   const rec = recTypes(typeDecls);
   const unit: Unit = {
-    fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START,
+    fns: new Map(), data: [], dataEnd: usesReader ? INPUT_RESERVED_END : DATA_START,
     dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
-    enter: counters.enter, leave: counters.leave, readInt, types: rec.types, tags: rec.tags, arrays, text,
+    enter: counters.enter, leave: counters.leave, readInt, readLine, types: rec.types, tags: rec.tags, arrays, text,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -411,7 +420,7 @@ function textAt(inner: readonly Token[], at: number, ctx: Ctx): boolean {
   if (t?.kind === Kind.TEXT) return true;
   if (t?.kind === Kind.LPAREN) return textAt(inner, at + 1, ctx);
   if (t?.kind !== Kind.IDENT) return false;
-  if (inner[at + 1]?.kind === Kind.LPAREN) return ctx.unit.fns.get(t.text ?? '')?.result === 'text';
+  if (inner[at + 1]?.kind === Kind.LPAREN) return t.text === LINE || ctx.unit.fns.get(t.text ?? '')?.result === 'text';
   if (inner[at + 1]?.kind === Kind.LBRACKET) return false;
   return lookup(ctx, t.text ?? '')?.type === 'text';
 }
@@ -477,6 +486,16 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.call(ctx.unit.readInt);
     return at + 3;
   }
+  // line() takes no arguments and leaves a Text value: the address of a cell (RFC 0128 T8). The checker has refused
+  // a call with arguments (E6), so only the empty call reaches here.
+  if (name === LINE) {
+    if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) {
+      throw new Error('codegen: line takes no arguments');
+    }
+    if (ctx.unit.readLine === null) throw new Error('codegen: line is called but its runtime was not added');
+    ctx.code.call(ctx.unit.readLine);
+    return at + 3;
+  }
   if (name === ARR || name === LEN || name === PUSH) return builtinCall(inner, at, ctx);
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
@@ -502,6 +521,7 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
 // when the name is not a built-in.
 function builtinResult(name: string): Result | undefined {
   if (name === INPUT || name === LEN) return 'i64';
+  if (name === LINE) return 'text';
   if (name === ARR) return 'arr';
   if (name === PUSH) return null;
   return undefined;
