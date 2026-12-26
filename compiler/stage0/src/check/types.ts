@@ -11,7 +11,7 @@
 //   E0300  binding or parameter with a reserved or repeated name (B4, B5), at the new name
 //   E0303  assignment to a let or a parameter (B2), at the target name
 //   E0200  assignment of a value of another type (B2), at the value
-//   E0200  put of a value that is not Int (P1), at the expression; put of a text literal is fine
+//   E0200  put of a value that is not Int or Text (P1, RFC 0122 X4), at the expression
 //   E0200  operand of the wrong type (E3), at the operator; condition not Bool (E5), at the condition
 //   E0200  index of a name that is not an array, at the name; index not Int (RFC 0115 A4, A7), at the index
 //   E0200  call of a function with no result used as a value (T5), at the call
@@ -168,13 +168,12 @@ function returnValue(s: Extract<Stmt, { kind: 'return' }>, env: Env): void {
   }
 }
 
-// The one argument of put (P1, T3). A text literal is allowed here and only here, with no
-// parentheses around it. Any other expression must be Int, or unknown after an error. A Bool and a
-// declared value are both E0200 at the argument (V4).
+// The one argument of put (P1, RFC 0122 X4). It must be Int or Text, or unknown after an error. A Text
+// value is any Text expression: a literal, a let or var, a parameter, or a call. A Bool and a declared
+// value are both E0200 at the argument (V4).
 function putArg(e: Expr, env: Env): void {
-  if (e.kind === 'text') return;
   const ty = typeOf(e, env);
-  if (ty === 'Int' || ty === '?') return;
+  if (ty === 'Int' || ty === 'Text' || ty === '?') return;
   env.out.push(record('E0200', e.start, e.end));
 }
 
