@@ -1,0 +1,10 @@
+--- meta
+id: text/var-assign
+rfc: 0122
+kind: run
+--- source
+main io{var w="ab" w="cd" print w}
+--- expect-stdout
+cd
+--- expect-exit
+0

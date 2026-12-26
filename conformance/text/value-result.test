@@ -3,7 +3,7 @@ id: text/value-result
 rfc: 0122
 kind: run
 --- source
-s Text{return"x"}main io{print s()}
+s Text{return "x"}main io{print s()}
 --- expect-stdout
 x
 --- expect-exit

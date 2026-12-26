@@ -5,5 +5,6 @@ kind: run
 --- source
 f(t Text)io{}main io{}
 --- expect-stdout
+
 --- expect-exit
 0

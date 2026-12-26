@@ -1,0 +1,11 @@
+--- meta
+id: text/param-two
+rfc: 0122
+kind: run
+--- source
+g(a Text,b Text)io{print a print b}main io{g("x","y")}
+--- expect-stdout
+x
+y
+--- expect-exit
+0
