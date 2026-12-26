@@ -18,11 +18,11 @@ The kernel card in `spec/card.md` states what `input()` is, what one call consum
 
 Benchmark findings: 69 of 180 first attempts were prose replies, not programs, across 28 of 60 tasks. 24 of those replies say the card does not tell the model how to read. The card names `input()` only in "input() may trap input" and in the list of names that cannot be bound. Its type, what one call takes, and what happens at end of input are absent. Programs that used `input()` guessed, and differently: `wh c!=0-1` (end of input as -1), `wh c!=10` (reading bytes to a line feed), `var n=input()` read as a count of values.
 
-RFC 0114 already decides all three points: `input()` is `Int` with no arguments (I1), each call reads one integer and skips spaces, tabs, CR and LF (I3, I4), and end of input traps `input` with no value marking the end (I5a, I6). The card must say these things. Nothing in the card says them.
+RFC 0114 already decides all three points: `input()` is `Int` with no arguments (I1), each call reads one integer and skips spaces, tabs, CR and LF (I3, I4), and end of input traps `input` with no value marking the end (I5, I6). The card must say these things. Nothing in the card says them.
 
 ## Design
 
-Normative. The kernel section of `spec/card.md` changes as follows. Every other line stays as it is.
+Normative. The kernel section of `spec/card.md` changes as follows. The spelling of `example` is the one the card already uses (RFC 0113 W1, W4).
 
 1. Add this line directly after the line that starts `Int:`:
 
@@ -30,7 +30,7 @@ Normative. The kernel section of `spec/card.md` changes as follows. Every other 
 input(): Int io. Reads one integer per call: skips space, tab, CR, LF, then optional -, then digits. Never reads text. End of input, a non-integer or a value outside Int: trap input. No value marks end; read a count first.
 ```
 
-2. Replace the line that starts `Ex:` with this line. Its keyword is `example`, as RFC 0113 W4 gives it:
+2. Replace the line that starts `Ex:` with:
 
 ```
 Ex: example e after a decl; e is Bool; calls no io function.
@@ -44,13 +44,13 @@ The words "or input" go, because `input()` has the `io` effect (RFC 0114 I2), so
 Any function may trap. No mark says so.
 ```
 
-Its input clause goes, because the line added in step 1 states it.
+Its input clause goes, because the new line in Design 1 states it.
 
-4. The `Trap:` line stays as it is. It already lists `input`.
+4. The `Trap:` line stays as it is. It already lists `input`. No other line of the card changes.
 
 The card does not say that the byte ending a number is not consumed (RFC 0114 I3c, I7). The core spec does. No benchmark task needs it, and the card has no room to spare for it.
 
-What remains hard is that a program reading an unknown number of values cannot stop cleanly at end of input, because end of input is a trap. This RFC does not change that. The card says it plainly so that models do not guess a sentinel.
+RFC 0114 leaves none of the three points unsaid. What remains hard is that a program reading an unknown number of values cannot stop cleanly at end of input, because end of input is a trap. This RFC does not change that. The card now says it plainly so that models do not guess a sentinel.
 
 ## Alternatives
 
@@ -61,30 +61,28 @@ What remains hard is that a program reading an unknown number of values cannot s
 
 ## Cost
 
-Counted with `sbx python3 -m tools.check.tokens`. The whole card is counted as a file. Each line is counted alone, without its newline.
+Counted with `sbx python3 -m tools.check.tokens`, on the files as written, trailing newline included.
 
 | Item | Before | After |
 | --- | --- | --- |
-| `spec/card.md` (whole file) | 1010 | 1058 (+48) |
+| `spec/card.md` (whole card) | 1010 | 1058 (+48) |
 | The new `input()` line | 0 | 57 |
-| The `Ex:` line | 19 | 17 |
-| The `Any function may trap` line | 17 | 10 |
+| The `Ex:` and `Any function may trap` lines together | 36 | 27 (-9) |
 | Core spec | unchanged | unchanged |
 
-The change to the card is +57 for the new line and -9 for the two changed lines. The card is 1058 tokens against a cap of 2,000. Core spec: no change in this RFC.
+The whole card goes from 1010 to 1058 tokens, against a cap of 2,000. Core spec: no change in this RFC.
 
-Program costs do not change. `main io{print input()}` is 6 tokens. `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}` is 31 tokens. Both are the same as under RFC 0114.
+Program costs do not change. `main io{print input()}` is the program of `kernel/input-eof`. The counting program `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}` is the program of `kernel/input-sum`. Neither changes under this RFC.
 
 ## Test plan
 
-This RFC adds no construct, so it adds no new conformance test. The rules the card states are tested by three RFC 0114 tests, which exist in `conformance/kernel/`:
+This RFC adds no construct, so it adds no new conformance test. The rules the card states are tested by RFC 0114's tests, which are in force and are not changed here:
 
-- `kernel/input-sum` (run): `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}`, stdin `3`, `10`, `20`, `-5`, each on its own line. Shows the count-first rule.
-- `kernel/input-eof` (trap): `main io{print input()}`, empty stdin, stderr `trap: input`, exit 1. Shows end of input as a trap.
+- `kernel/input-sum` (run): `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}`, stdin `3` LF `10` LF `20` LF `-5` LF, stdout `25` LF, exit 0. Shows the count-first rule.
+- `kernel/input-eof` (trap): `main io{print input()}`, empty stdin, stderr `trap: input` LF, exit 1. Shows end of input as a trap.
 - `kernel/input-err-value` (compile-error): `main io{print input}`, E0301 at bytes 14 to 19. Shows that `input` takes `()`.
 
 Each test's `rfc:` line names RFC 0114. The card's size is checked by the merge bot against the 2,000-token cap.
-
 ## Open questions
 
 1. A program that must read until end of input cannot finish without a trap. Whether the language needs a second built-in for that is a separate decision. The benchmark findings should show how many tasks need it before anyone proposes one.
