@@ -1,9 +1,11 @@
-// Standard input (RFC 0114). Adds read_byte and unread over standard input (fd 0), and read_int, which
-// reads one decimal integer from them.
+// Standard input (RFC 0114, RFC 0129). Adds read_byte and unread over standard input (fd 0), read_int,
+// which reads one decimal integer from them, and read_more, the end-of-input test.
 //   read_byte(): i32   returns the next byte 0..255, or -1 at end of input or on any non-zero errno
 //   unread(b: i32)     pushes back one byte, so the next read_byte returns it before reading on
 //   read_int(): i64    skips 0x20, 0x09, 0x0D and 0x0A, reads an optional -, then one or more digits,
 //                      and traps input (kind 4 of TRAP_KINDS) when no integer can be read (I3, I5)
+//   read_more(): i32   skips 0x20, 0x09, 0x0D and 0x0A; returns 0 at end of input, else pushes the
+//                      byte back and returns 1. Never traps (RFC 0129 M3 to M6)
 //
 // Memory layout, fixed here. These cells are above PRINT_RESERVED_END (rt-print uses 256 .. 305):
 //   320 .. 327   iovec for fd_read (pointer, then length: one byte per call)
@@ -11,7 +13,7 @@
 //   332          the one-byte buffer that fd_read fills
 //   336 .. 339   lookahead cell: 0 when empty, else the pushed byte plus 1
 // INPUT_RESERVED_END (340) is the first free byte. In a program that calls input, anything the
-// compiler places in memory must start at or above it. read_int uses no memory of its own.
+// compiler places in memory must start at or above it. read_int and read_more use no memory of their own.
 //
 // Import order. ModuleBuilder takes every import before any local function, and addTrapRuntime adds
 // a local function (trap) after its own imports. So the import comes first and the functions second:
@@ -19,10 +21,11 @@
 //   addTrapRuntime(m)   (imports fd_write and proc_exit, sets and exports the memory)
 //   addByteReader(m)    after it (adds read_byte and unread)
 //   addReadInt(m)       after addByteReader (adds read_int, which calls read_byte, unread and trap)
+//   addReadMore(m)      after addReadInt (adds read_more, which calls read_byte and unread)
 //
 // ponytail: unread holds one byte. A second unread before a read overwrites the first. read_int
-// pushes back at most one byte per call, so this is not reachable from a program. Upgrade path:
-// a stack of pushed bytes.
+// pushes back at most one byte per call, and read_more pushes back the one byte it read, so this is
+// not reachable from a program. Upgrade path: a stack of pushed bytes.
 import { Op, type ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
 import { INT_MIN, TRAP_KINDS } from './types.ts';
 import type { TrapRuntime } from './rt-trap.ts';
@@ -54,6 +57,11 @@ export interface ByteReader {
 export interface IntReader {
   // Function index of read_int(): i64.
   readInt: number;
+}
+
+export interface MoreReader {
+  // Function index of read_more(): i32.
+  readMore: number;
 }
 
 // Imports fd_read. Call before addTrapRuntime and before any local function.
@@ -132,4 +140,27 @@ export function addReadInt(m: ModuleBuilder, rt: TrapRuntime, bytes: ByteReader)
     .localGet(2), ['i32', 'i32', 'i64', 'i32', 'i64']);
 
   return { readInt };
+}
+
+// Adds read_more (RFC 0129 M3 to M6). Call after addReadInt. Local 0 = the byte last read.
+// It reads one byte; at end of input it returns 0. A separator (0x20, 0x09, 0x0D, 0x0A) is skipped
+// and the next byte is read. Any other byte is pushed back with unread, so the next read sees it,
+// and the call returns 1. A byte that read_int would reject still gives 1 (M4).
+export function addReadMore(m: ModuleBuilder, bytes: ByteReader): MoreReader {
+  const readMore = m.addFunc([], ['i32'], new Op()
+    .loop()
+      .call(bytes.readByte).localSet(0)
+      // end of input: false (M3b). Later calls read end again, so they are false too (M5).
+      .localGet(0).i32Const(-1).i32Eq().if_().i32Const(0).return_().end()
+      .localGet(0).i32Const(0x20).i32Eq()
+      .localGet(0).i32Const(0x09).i32Eq().i32Or()
+      .localGet(0).i32Const(0x0d).i32Eq().i32Or()
+      .localGet(0).i32Const(0x0a).i32Eq().i32Or()
+      .brIf(0)
+    .end()
+    // a byte that is not a separator is found: push it back, so it is not consumed (M3c)
+    .localGet(0).call(bytes.unread)
+    .i32Const(1), ['i32']);
+
+  return { readMore };
 }
