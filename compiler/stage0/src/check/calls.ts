@@ -19,16 +19,19 @@ export interface Sig {
 
 export type Sigs = ReadonlyMap<string, Sig>;
 
-// The built-ins: input() (RFC 0114 I1, I4), line() (RFC 0128 T8), and arr, len and push (RFC 0115 A1 to A3). None is
-// a declaration, and each name is reserved (B5, A6), so no declaration can shadow one. push has no result, so a use
-// of it as a value is E0200 at the call (T5, A3). The io effects of input and line are checked in effects.ts (I2, T8).
+// The built-ins: input() (RFC 0114 I1, I4), line() (RFC 0128 T8), at (RFC 0128 T7), and arr, len and push (RFC 0115
+// A1 to A3). None is a declaration, and each name is reserved (B5, A6), so no declaration can shadow one. push has no
+// result, so a use of it as a value is E0200 at the call (T5, A3). The io effects of input and line are checked in
+// effects.ts (I2, T8). len's argument may be an array or a Text (T6); its entry gives the arity, and callType types it.
 const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
   ['input', { params: [], result: 'Int' }],
   ['line', { params: [], result: 'Text' }],
+  ['at', { params: ['Text', 'Int'], result: 'Int' }],
   ['arr', { params: [], result: '[Int]' }],
   ['len', { params: ['[Int]'], result: 'Int' }],
   ['push', { params: ['[Int]', 'Int'], result: null }],
 ]);
+const LEN = 'len';
 
 export type CallExpr = Extract<Expr, { kind: 'call' }>;
 
@@ -62,6 +65,13 @@ export function callType(
   if (sig === undefined) {
     out.push(record('E0301', callee.start, callee.end));
     return '?';
+  }
+  if (e.callee.text === LEN && e.args.length === 1) {
+    // T6: the argument's type picks the rule. An array is RFC 0115's len and a Text is its byte count, both Int.
+    // Any other type is E0200 at the argument. An unknown type has reported its own error already.
+    const got = argTys[0];
+    if (got !== '[Int]' && got !== 'Text' && got !== '?') out.push(record('E0200', e.args[0].start, e.args[0].end));
+    return value ? 'Int' : '?';
   }
   if (sig.params.length !== e.args.length) {
     // A count error is at the callee name, and the arguments are not compared (E6, E8).

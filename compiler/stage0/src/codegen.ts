@@ -49,6 +49,8 @@ const LINE = 'line';
 const ARR = 'arr';
 const LEN = 'len';
 const PUSH = 'push';
+// The Text built-in at(t, i) (RFC 0128 T7). The checker reserves the name (B5, T1).
+const AT = 'at';
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
@@ -496,6 +498,9 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.call(ctx.unit.readLine);
     return at + 3;
   }
+  // len of a Text value and at(t, i) read the text cell (RFC 0128 T6, T7). The checker has typed the argument.
+  if (name === LEN && textAt(inner, at + 2, ctx)) return textLen(inner, at, ctx);
+  if (name === AT) return textIndex(inner, at, ctx);
   if (name === ARR || name === LEN || name === PUSH) return builtinCall(inner, at, ctx);
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
@@ -520,7 +525,7 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
 // The result of a built-in call: Int for input and len, the array for arr, null for push (a statement). undefined
 // when the name is not a built-in.
 function builtinResult(name: string): Result | undefined {
-  if (name === INPUT || name === LEN) return 'i64';
+  if (name === INPUT || name === LEN || name === AT) return 'i64';
   if (name === LINE) return 'text';
   if (name === ARR) return 'arr';
   if (name === PUSH) return null;
@@ -549,6 +554,32 @@ function builtinCall(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (inner[i]?.kind !== Kind.RPAREN) throw new Error('codegen: push takes two arguments');
   ctx.code.call(arrays.push);
   return i + 1;
+}
+
+// len(t) on a Text value (RFC 0128 T6): the byte count, from text_len. Returns the index after the `)`.
+function textLen(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const text = textRuntime(ctx);
+  const end = textValue(inner, at + 2, ctx);
+  if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: len takes one argument');
+  ctx.code.call(text.len);
+  return end + 1;
+}
+
+// at(t, i) (RFC 0128 T7): the byte at i as an Int, from text_at, which traps index. The text goes first on the
+// stack, then the index. Returns the index after the `)`.
+function textIndex(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const text = textRuntime(ctx);
+  const comma = textValue(inner, at + 2, ctx);
+  if (inner[comma]?.kind !== Kind.COMMA) throw new Error('codegen: at takes two arguments');
+  const end = intExpr(inner, comma + 1, ctx);
+  if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: at takes two arguments');
+  ctx.code.call(text.at);
+  return end + 1;
+}
+
+function textRuntime(ctx: Ctx): TextRuntime {
+  if (ctx.unit.text === null) throw new Error('codegen: a text value is used, but the text runtime was not added');
+  return ctx.unit.text;
 }
 
 function arrayRuntime(ctx: Ctx): ArrayRuntime {

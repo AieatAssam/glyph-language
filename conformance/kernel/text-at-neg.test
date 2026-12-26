@@ -1,0 +1,10 @@
+--- meta
+id: kernel/text-at-neg
+rfc: 0128
+kind: trap
+--- source
+main io{print at("a",-1)}
+--- expect-exit
+1
+--- expect-stderr
+trap: index
