@@ -3,6 +3,6 @@ id: text/err-reserved-fn
 rfc: 0122
 kind: compile-error
 --- source
-Text()io{}main io{}
+Text{}main io{}
 --- expect-errors
 {"code":"E0300","span":{"start":0,"end":4}}

@@ -3,6 +3,6 @@ id: text/err-reserved-var
 rfc: 0122
 kind: compile-error
 --- source
-main io{var Text=1 put 1}
+main io{var Text=1 print 1}
 --- expect-errors
 {"code":"E0300","span":{"start":12,"end":16}}
