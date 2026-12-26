@@ -33,6 +33,7 @@ import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel
 import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
+import { TEXT_HEADER } from './kernel/rt-text.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type TypeDeclLike } from './codegen-records.ts';
 
@@ -63,7 +64,8 @@ interface Segment { offset: number; bytes: Uint8Array }
 // A value's type in codegen: a scalar's wasm type (Int is i64, Bool is i32), or a declared type (RFC 0116
 // Decision 2), whose value is its flattened slots.
 // `arr` is an array of Int (RFC 0115 T1): a handle, which is one i32 slot.
-type VT = 'i32' | 'i64' | 'arr' | RecType;
+// `text` is a Text value (RFC 0128 T2): the address of its cell, which is one i32 slot.
+type VT = 'i32' | 'i64' | 'arr' | 'text' | RecType;
 // The type of a result: a VT, or null for no result.
 type Result = VT | null;
 // A declaration's function: its index, the type of each parameter, and its result.
@@ -211,6 +213,7 @@ function paramType(text: string | undefined, unit: Unit): VT {
   if (text === 'Int') return 'i64';
   if (text === 'Bool') return 'i32';
   if (text === '[Int]') return 'arr';
+  if (text === 'Text') return 'text';
   const rt = text === undefined ? undefined : unit.types.get(text);
   if (rt !== undefined) return rt;
   throw new Error('codegen: only Int, Bool and declared parameter types are generated yet');
@@ -224,7 +227,7 @@ function resultOf(decl: Decl, unit: Unit): Result {
 
 // The wasm types of one value: one per slot (RFC 0116 Decision 2). A scalar is one slot.
 function slotsOfVT(t: VT): Slot[] {
-  if (t === 'arr') return ['i32'];
+  if (t === 'arr' || t === 'text') return ['i32'];
   return typeof t === 'string' ? [t] : t.slots;
 }
 
@@ -365,14 +368,8 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       returns = true;
       i = inner.length;
     } else if (t.kind === Kind.KW_PRINT && inner[i + 1]?.kind === Kind.TEXT) {
-      // The text's bytes are placed in memory, and print_text writes them with a LF after.
-      const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
-      const unit = ctx.unit;
-      if (unit.dataEnd + bytes.length > unit.dataLimit) throw new Error('codegen: text literals do not fit in memory');
-      unit.data.push({ offset: unit.dataEnd, bytes });
-      ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
-      unit.dataEnd += bytes.length;
-      i += 2;
+      // The text is a literal cell, and printText writes its bytes with a LF after (RFC 0128 T10).
+      i = printTextValue(inner, i + 1, ctx);
     } else if (t.kind === Kind.KW_PRINT) {
       // `put EXPR` prints an Int. The expression ends where the next statement starts.
       const end = intExpr(inner, i + 1, ctx);
@@ -393,6 +390,36 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
     }
   }
   return returns;
+}
+
+// A text literal (RFC 0128 T2, decision 8): its value is the address of its cell, which is static data. The
+// cell is a byte count as an i64, then the bytes, and it starts on an 8-byte boundary. Returns the index after
+// the literal.
+function textExpr(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const tok = inner[at];
+  if (tok?.kind !== Kind.TEXT) throw new Error('codegen: only a text literal is generated as a text value yet');
+  const bytes = Buffer.from(tok.text ?? '', 'utf8');
+  const unit = ctx.unit;
+  const start = Math.ceil(unit.dataEnd / 8) * 8;
+  const cell = Buffer.alloc(TEXT_HEADER + bytes.length);
+  cell.writeBigInt64LE(BigInt(bytes.length), 0);
+  bytes.copy(cell, TEXT_HEADER);
+  if (start + cell.length > unit.dataLimit) throw new Error('codegen: text literals do not fit in memory');
+  unit.data.push({ offset: start, bytes: cell });
+  unit.dataEnd = start + cell.length;
+  ctx.code.i32Const(start);
+  return at + 1;
+}
+
+// `print` of a text value (RFC 0128): printText takes the address of the bytes and their length, both loaded from
+// the cell. The cell's address is kept in a local, since it is needed twice. Returns the index after the value.
+function printTextValue(inner: readonly Token[], at: number, ctx: Ctx): number {
+  const end = textExpr(inner, at, ctx);
+  const cell = newLocal(ctx, 'i32');
+  ctx.code.localTee(cell).i32Const(TEXT_HEADER).i32Add()
+    .localGet(cell).i64Load(0).i32WrapI64()
+    .call(ctx.unit.p.printText);
+  return end;
 }
 
 // `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
