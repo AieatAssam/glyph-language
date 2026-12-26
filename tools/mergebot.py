@@ -127,6 +127,17 @@ def cmd_open(root, night=False) -> dict:
         out["prs_closed"] = [close_pr(root, p["number"], f"RFC {p['rfc']} is {st['rfcs'][p['rfc']]['status']}.")["pr"]
                              for p in list(st["prs"].values()) if p["status"] == "open" and p.get("rfc") in st["rfcs"]
                              and st["rfcs"][p["rfc"]]["status"] in ("rejected", "withdrawn", "lapsed", "superseded")]
+        # A PR without an RFC has no one assigned to fix it: PR 1269 sat with changes requested for a week
+        # (65 reviews) and PR 1312 with a red gate. One that passes merges within a day, so an unmoved head
+        # after `stale_pr_days` is stuck; its author opens a new PR if the change still matters.
+        moved = {}
+        for e in audit.load_events(root):
+            if e.get("type") in ("pr_opened", "pr_updated"):
+                moved[str((e.get("subject") or {}).get("pr"))] = e["ts"][:10]
+        cutoff = (datetime.date.fromisoformat(run_date()) - datetime.timedelta(days=int(_rules(root).get("stale_pr_days", 3)))).isoformat()
+        out["prs_closed"] += [close_pr(root, p["number"], f"No update since {moved[k]}; open a new PR if this is still needed.")["pr"]
+                              for k, p in list(st["prs"].items())
+                              if p["status"] == "open" and not p.get("rfc") and moved.get(k, cutoff) < cutoff]
     if not night:
         cycle = cycle_id()
         _emit(root, "cycle_started", {}, {"cycle": cycle}, f"cycle:{cycle}")

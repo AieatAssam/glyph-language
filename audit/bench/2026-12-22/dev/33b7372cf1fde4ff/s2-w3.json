@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "33b7372cf1fde4ff",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [
+  {
+   "actual": "rejected\napple\n6\n3\n18\nbanana\n5\n9\n45\ncherry\n0\n0\n0\ntotal\n63\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "rejected\napple\n6\n3\n18\nbanana\n5\n9\n45\ncherry\n0\n0\n0\ntotal\n63\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 359
+}

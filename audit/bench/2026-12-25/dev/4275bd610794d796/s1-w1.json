@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "ut()\n  if has_digit(w){\n    print \"error\"\n    let z=w[len(w)]\n  }\n  var i=len(w)\n  while i>0{\n    i=i-1\n    print w[i]\n "
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 110
+}

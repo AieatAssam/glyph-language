@@ -606,6 +606,13 @@ class MergebotRepoTests(RepoTestCase):
         self.assertEqual(MB.cmd_open(self.root, night=True)["prs_closed"], [4])
         self.assertEqual(S.load_state(self.root)["prs"]["4"]["status"], "closed")
 
+    def test_night_open_closes_an_rfc_less_pr_whose_head_has_not_moved(self):
+        self.emit("pr_opened", {"pr": 6}, {"branch": "agent/docs-x", "class": "docs", "author": "architect",
+                                           "head_sha": "abc"}, "architect")
+        self.assertEqual(MB.cmd_open(self.root, night=True)["prs_closed"], [])
+        with mock.patch.dict(os.environ, {"RUN_DATE": "2026-11-23"}):
+            self.assertEqual(MB.cmd_open(self.root, night=True)["prs_closed"], [6])
+
     def test_close_writes_daily_and_tags(self):
         self.emit("digest_published", {}, {"title": "Day", "body": "things happened"}, "scribe")
         out = MB.cmd_close(self.root)
