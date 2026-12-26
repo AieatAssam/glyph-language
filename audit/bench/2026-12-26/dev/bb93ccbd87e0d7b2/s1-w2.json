@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "I can't write a correct program for this task in Glyph as specified, so I haven't produced one.\n\nThe outp"
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 234
+}
