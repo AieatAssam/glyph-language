@@ -19,11 +19,13 @@ export interface Sig {
 
 export type Sigs = ReadonlyMap<string, Sig>;
 
-// The built-ins: input() (RFC 0114 I1, I4), and arr, len and push (RFC 0115 A1 to A3). None is a declaration,
-// and each name is reserved (B5, A6), so no declaration can shadow one. push has no result, so a use of it
-// as a value is E0200 at the call (T5, A3). input's io effect is checked in effects.ts (I2).
+// The built-ins: input() (RFC 0114 I1, I4), more() (RFC 0129 M1), and arr, len and push (RFC 0115 A1 to A3).
+// None is a declaration, and each name is reserved (B5, A6), so no declaration can shadow one. push has no
+// result, so a use of it as a value is E0200 at the call (T5, A3). The io effect of input and more is
+// checked in effects.ts (I2, M2).
 const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
   ['input', { params: [], result: 'Int' }],
+  ['more', { params: [], result: 'Bool' }],
   ['arr', { params: [], result: '[Int]' }],
   ['len', { params: ['[Int]'], result: 'Int' }],
   ['push', { params: ['[Int]', 'Int'], result: null }],
