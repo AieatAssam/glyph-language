@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "zeros()[Int]{\n  var a=arr()\n  var i=0\n  while i<10 {\n    push(a,0)\n    i=i+1\n  }\n  return a\n}\n\npow10(k Int"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 321
+}
