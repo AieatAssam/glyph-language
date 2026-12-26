@@ -34,7 +34,7 @@ import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type TypeDeclLike } from './codegen-records.ts';
-import { isTextAt, textExpr, type TextEnv } from './codegen-text.ts';
+import { isTextAt, textCompare, textExpr, type TextEnv } from './codegen-text.ts';
 
 // Where text literals are placed in memory: at or above the print runtime's reserved area, or above the
 // input runtime's cells when the program calls input (RFC 0114 subtask 6).
@@ -76,7 +76,8 @@ interface Fn { index: number; params: VT[]; result: Result }
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
 // texts maps each distinct text literal already placed to its offset (RFC 0122 Decision 1).
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; texts: Map<string, number>; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
+// module and eqFn are the Text equality helper's module and index, as codegen-text.ts uses them (RFC 0122 Decision 2).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; texts: Map<string, number>; module: ModuleBuilder; eqFn: number | null; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -117,7 +118,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const rec = recTypes(typeDecls);
   const unit: Unit = {
     fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START,
-    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, texts: new Map(), p, ar, trap: rt.trap,
+    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, texts: new Map(), module: m, eqFn: null, p, ar, trap: rt.trap,
     enter: counters.enter, leave: counters.leave, readInt, types: rec.types, tags: rec.tags, arrays,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
@@ -771,13 +772,16 @@ function boolNot(inner: readonly Token[], at: number, ctx: Ctx): number {
   return end;
 }
 
-// `true`, `false`, a call of a Bool function, or else a comparison of two Int expressions.
+// `true`, `false`, a call of a Bool function, a == or != of two Text values (RFC 0122 X3), or else a comparison
+// of two Int expressions.
 function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   const t = inner[at];
   if (t?.kind === Kind.KW_TRUE || t?.kind === Kind.KW_FALSE) {
     ctx.code.i32Const(t.kind === Kind.KW_TRUE ? 1 : 0);
     return at + 1;
   }
+  const text = textCompare(inner, at, textEnv(ctx));
+  if (text !== -1) return text;
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
   if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
     return call(inner, at, ctx);

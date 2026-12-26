@@ -8,15 +8,19 @@
 // refers to are looked up through TextEnv, which codegen.ts builds from its own context, so this file needs
 // nothing from codegen.ts at run time.
 import { Buffer } from 'node:buffer';
-import type { Op } from '../../../toolkit/wasm-encoder.ts';
+import { Op, type ModuleBuilder } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
 
 // A segment of the program's static data: its bytes, placed at offset.
 export interface TextSegment { offset: number; bytes: Uint8Array }
 
 // The static data of a program: the segments placed so far, the first free byte, the first byte that text
-// literals may not reach, and the offset of each distinct literal already placed (Decision 1).
-export interface TextUnit { data: TextSegment[]; dataEnd: number; dataLimit: number; texts: Map<string, number> }
+// literals may not reach, and the offset of each distinct literal already placed (Decision 1). module is the
+// module being built, and eqFn is the index of the equality helper once it is added (Decision 2), else null.
+export interface TextUnit {
+  data: TextSegment[]; dataEnd: number; dataLimit: number; texts: Map<string, number>;
+  module: ModuleBuilder; eqFn: number | null;
+}
 
 // What a Text value needs from the code generator: the code being emitted, the program's static data, the
 // local of a name bound to Text, whether a declaration returns Text, and the generator's call of a declaration
@@ -98,4 +102,46 @@ export function textExpr(inner: readonly Token[], at: number, env: TextEnv): num
     env.code.localGet(first).localGet(first + 1);
   }
   return end;
+}
+
+// `TEXT == TEXT` or `TEXT != TEXT` (RFC 0122 X3). Emits the comparison, which leaves a Bool, and returns the index
+// after the right operand. Returns -1 and emits nothing when no Text comparison starts at at.
+export function textCompare(inner: readonly Token[], at: number, env: TextEnv): number {
+  const left = textEnd(inner, at, env);
+  if (left === -1) return -1;
+  const op = inner[left]?.kind;
+  if (op !== Kind.EQ && op !== Kind.NE) return -1;
+  const right = textEnd(inner, left + 1, env);
+  if (right === -1) throw new Error('codegen: == and != on Text take two Text values');
+  textExpr(inner, at, env);
+  textExpr(inner, left + 1, env);
+  env.code.call(textEqFn(env.unit));
+  if (op === Kind.NE) env.code.i32Eqz();
+  return right;
+}
+
+// The equality helper (Decision 2): (offset a, length a, offset b, length b) -> Bool. It compares the lengths,
+// then the bytes one by one. It is added to the module on first use, so a program with no Text comparison has none.
+function textEqFn(unit: TextUnit): number {
+  if (unit.eqFn !== null) return unit.eqFn;
+  const body = new Op()
+    .localGet(1).localGet(3).i32Ne()
+    .if_('i32')
+      .i32Const(0)
+    .else_()
+      .i32Const(0).localSet(4)
+      .block()
+        .loop()
+          .localGet(4).localGet(1).i32GeU().brIf(1)
+          .localGet(0).localGet(4).i32Add().i32Load8U()
+          .localGet(2).localGet(4).i32Add().i32Load8U()
+          .i32Ne().if_().i32Const(0).return_().end()
+          .localGet(4).i32Const(1).i32Add().localSet(4)
+          .br(0)
+        .end()
+      .end()
+      .i32Const(1)
+    .end();
+  unit.eqFn = unit.module.addFunc(['i32', 'i32', 'i32', 'i32'], ['i32'], body, ['i32']);
+  return unit.eqFn;
 }
