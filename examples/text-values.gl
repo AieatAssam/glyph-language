@@ -1,0 +1,1 @@
+s Text{return"x"}g(t Text)io{print t}main io{let w="ab"var v=w v="cd"print w print v g("hi")print s()}
