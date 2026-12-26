@@ -1,0 +1,8 @@
+--- meta
+id: kernel/print-list-bool
+rfc: 0130
+kind: compile-error
+--- source
+main io{print 1,1<2}
+--- expect-errors
+{"code":"E0200","span":{"start":16,"end":19}}
