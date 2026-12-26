@@ -1,6 +1,6 @@
 # Kernel
 
-Normative. Covers the kernel forms of RFC 0109 that the core spec states, and the arrays of RFC 0115: declarations, traps and the trap line. Syntax is `grammar.md`, as RFC 0109 and RFC 0115 amend it. The card is at the top of `spec/card.md`.
+Normative. Covers the kernel forms of RFC 0109 that the core spec states, the arrays of RFC 0115 and the text values of RFC 0122: declarations, traps and the trap line. Syntax is `grammar.md`, as RFC 0109 and RFC 0115 amend it. The card is at the top of `spec/card.md`.
 
 ## Declarations
 
@@ -65,3 +65,23 @@ H3. `push` on a full array (length equal to capacity) allocates a data block of 
 H4. Elements are 8-byte two's complement. Only elements 0 to length-1 can be read or written. Each run of `main` and each example starts with an empty heap, so no block from an earlier run or example is reachable.
 
 EX. An example may call `arr()` and `len`, and read `a[i]`, since none of these has `io`.
+
+## Text values
+
+Normative for RFC 0122. These rules replace RFC 0109 T3, which allowed text only as the whole argument of `print`. `print` is the output keyword (RFC 0113 W1); RFC 0122 writes `put` where this file writes `print`.
+
+X1. `Text` is a type name. A Text value is a sequence of bytes. A Text literal `"..."`, with the escapes of RFC 0109 unchanged, is an expression of type Text.
+
+X2. A Text may be the type of a `let` or `var`, inferred from its initializer as Int is. It may be a parameter type (`name Text`) and the result type `R`. A `var` of type Text is assigned as any `var` is; the E0303 rule is unchanged.
+
+X3. `==` and `!=` take two Text operands and yield Bool. They compare the bytes exactly. Any other operator on Text is E0200 at the operator token. That covers `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `%`, `and`, `or`, `not`, and unary `-`. A Text compared with an Int, or with a Bool, is E0200 at the `==` or `!=` token.
+
+X4. `print e` with e of type Text writes the bytes of e, then LF. `print` of Int and of Bool is unchanged.
+
+X5. Text is not a field type (`records.md` D4 keeps its E0100 rule for fields) and not an array element (`[Int]` only, RFC 0115).
+
+X6. `Text` is added to the reserved names of RFC 0109 B5. Binding it as a name is E0300.
+
+X7. Every Text value is a reference to a literal in the program's static data. No rule in this RFC creates bytes at run time, so a Text value is copied as a reference, and the compiler allocates nothing for it. Text values are immutable.
+
+X8. A Text value has no default. A `var` or `let` of Text takes its initializer, as in X2.
