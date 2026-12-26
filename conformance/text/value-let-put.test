@@ -1,0 +1,10 @@
+--- meta
+id: text/value-let-put
+rfc: 0122
+kind: run
+--- source
+main io{let w="ab" print w}
+--- expect-stdout
+ab
+--- expect-exit
+0

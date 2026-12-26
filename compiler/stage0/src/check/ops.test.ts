@@ -88,3 +88,46 @@ test('not of a declared value is E0200 at not (V4)', () => {
 test('print of a declared value is E0200 at the argument (P1, V4)', () => {
   assert.deepEqual(errors('type T{A}main io{print A}'), [{ code: 'E0200', start: 23, end: 24 }]);
 });
+
+// RFC 0122 X3: == and != take two Text operands and yield Bool. Every other operator on Text is E0200.
+test('== and != on two Text values pass (X3)', () => {
+  assert.deepEqual(errors('main io{if"a"=="a"{print 1}}'), []);
+  assert.deepEqual(errors('main io{if"a"!="ab"{print 1}}'), []);
+});
+
+test('== of Text and Int is E0200 at the == (X3)', () => {
+  assert.deepEqual(errors('main io{if"1"==1{print 1}}'), [{ code: 'E0200', start: 13, end: 15 }]);
+});
+
+test('!= of Text and Bool is E0200 at the != (X3)', () => {
+  assert.deepEqual(errors('main io{if"a"!=true{print 1}}'), [{ code: 'E0200', start: 13, end: 15 }]);
+});
+
+test('< on two Text values is E0200 at the < (X3)', () => {
+  assert.deepEqual(errors('main io{if"a"<"b"{print 1}}'), [{ code: 'E0200', start: 13, end: 14 }]);
+});
+
+test('> on Text is E0200 at the > (X3)', () => {
+  assert.deepEqual(errors('main io{if"a">"b"{print 1}}'), [{ code: 'E0200', start: 13, end: 14 }]);
+});
+
+test('+ on two Text values is E0200 at the + (X3)', () => {
+  assert.deepEqual(errors('main io{print"a"+"b"}'), [{ code: 'E0200', start: 16, end: 17 }]);
+});
+
+test('* and % on Text are E0200 at the operator (X3)', () => {
+  assert.deepEqual(errors('main io{print"a"*"b"}'), [{ code: 'E0200', start: 16, end: 17 }]);
+  assert.deepEqual(errors('main io{print"a"%"b"}'), [{ code: 'E0200', start: 16, end: 17 }]);
+});
+
+test('not of Text is E0200 at not (X3)', () => {
+  assert.deepEqual(errors('main io{print not"a"}'), [{ code: 'E0200', start: 14, end: 17 }]);
+});
+
+test('unary minus of Text is E0200 at the minus (X3)', () => {
+  assert.deepEqual(errors('main io{let a=-"a"}'), [{ code: 'E0200', start: 14, end: 15 }]);
+});
+
+test('a var of Text compared with == passes (X2, X3)', () => {
+  assert.deepEqual(errors('main io{var w="ab"if w=="ab"{print 1}else{print 0}}'), []);
+});

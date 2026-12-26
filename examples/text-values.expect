@@ -1,0 +1,7 @@
+--- expect-stdout
+ab
+cd
+hi
+x
+--- expect-exit
+0

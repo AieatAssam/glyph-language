@@ -1,0 +1,8 @@
+--- meta
+id: text/err-reserved
+rfc: 0122
+kind: compile-error
+--- source
+main io{let Text=1 print Text}
+--- expect-errors
+{"code":"E0300","span":{"start":12,"end":16}}

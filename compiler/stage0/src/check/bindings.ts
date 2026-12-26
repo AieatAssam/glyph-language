@@ -11,7 +11,7 @@ import { declTy, type Ty } from './ops.ts';
 
 // Names no binding, parameter or function may take (B5). input is the built-in of RFC 0114 (I1); arr, len
 // and push are the array built-ins of RFC 0115 (A6). program.ts uses this same set, so there is one copy.
-export const RESERVED: ReadonlySet<string> = new Set(['Int', 'Bool', 'Byte', 'byte', 'int', 'input', 'arr', 'len', 'push']);
+export const RESERVED: ReadonlySet<string> = new Set(['Int', 'Bool', 'Text', 'Byte', 'byte', 'int', 'input', 'arr', 'len', 'push']);
 
 // A name with its span, as the parser gives an identifier.
 export interface Named {
@@ -26,10 +26,10 @@ interface Binding {
   mutable: boolean;
 }
 
-// The type that a parameter's or result's type name gives (T6, F1, D4). Int and Bool are types, and so
-// is each declared type name (RFC 0116 D4). Anything else is ?, and types.ts reports it as E0301.
+// The type that a parameter's or result's type name gives (T6, F1, D4). Int, Bool and Text are types, and so
+// is each declared type name (RFC 0116 D4, RFC 0122 X2). Anything else is ?, and types.ts reports it as E0301.
 export function paramType(name: string, declared: ReadonlySet<string>): Ty {
-  if (name === 'Int' || name === 'Bool' || name === '[Int]') return name;
+  if (name === 'Int' || name === 'Bool' || name === 'Text' || name === '[Int]') return name;
   return declared.has(name) ? declTy(name) : '?';
 }
 

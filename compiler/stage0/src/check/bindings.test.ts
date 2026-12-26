@@ -60,6 +60,13 @@ test('B5: a binding may not take a function name, so let f is E0300 at f', () =>
   assert.deepEqual(errors('f{}main io{let f=1}'), [{ code: 'E0300', start: 15, end: 16 }]);
 });
 
+test('X6: Text may not be a let, var, parameter or match binder name, so each is E0300 at Text', () => {
+  assert.deepEqual(errors('main io{let Text=1 print 1}'), [{ code: 'E0300', start: 12, end: 16 }]);
+  assert.deepEqual(errors('main io{var Text=1 print 1}'), [{ code: 'E0300', start: 12, end: 16 }]);
+  assert.deepEqual(errors('f(Text Int)Int{return 1}main io{print f(1)}'), [{ code: 'E0300', start: 2, end: 6 }]);
+  assert.deepEqual(errors('type T{A(Int)}main io{match A(1){A(Text){}}}'), [{ code: 'E0300', start: 35, end: 39 }]);
+});
+
 test('B5: an inner block may not reuse a reserved name either', () => {
   assert.deepEqual(errors('main io{if true{let byte=1}}'), [{ code: 'E0300', start: 20, end: 24 }]);
 });

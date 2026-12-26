@@ -1,0 +1,10 @@
+--- meta
+id: text/value-param
+rfc: 0122
+kind: run
+--- source
+g(s Text)io{print s}main io{g("hi")}
+--- expect-stdout
+hi
+--- expect-exit
+0

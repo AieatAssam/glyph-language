@@ -10,7 +10,7 @@ D2. A type has at least one tag. `type N{}` is E0100 at `}`.
 
 D3. Function names, type names and tags share one namespace (RFC 0109 F6): a second declaration of a name is E0300 at the second name. A type name or tag may not take a name that RFC 0109 B5 reserves: E0300 at it. A binder may not take a function, type or tag name, or a name that B5 reserves: E0300 at it (M5). `type` and `match` are keywords: E0003 where an identifier is required (G3).
 
-D4. A field type is `Int` or `Bool`. Any other token there is E0100 at it (G4). A parameter or result type is `Int`, `Bool` or the name of a declared type. Any other name there, `Text` included, is E0301 at it (RFC 0109 T6, as amended).
+D4. A field type is `Int` or `Bool`. Any other token there is E0100 at it (G4). A parameter or result type is `Int`, `Bool`, `Text` (`kernel.md` X2, RFC 0122) or the name of a declared type. Any other name there is E0301 at it (RFC 0109 T6, as amended).
 
 ## Values
 
@@ -44,7 +44,7 @@ M7. A block returns if its last item is a `match` whose every arm's block return
 
 L1. `type` and `match` are keywords. The keyword list has seventeen words (`lexical.md` rule 7; RFC 0113 W1, as amended).
 
-L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). A gap beside it is accepted, as beside any punctuation (`lexical.md` rule 4).
+L2. `|` is a token (`lexical.md` rule 10). It is not in the printable-ASCII set that E0001 forbids (rule 11). It has no gap beside it: a space beside `|` is E0002 (`lexical.md` rule 4).
 
 S1. A statement starts with `let`, `var`, `print`, `if`, `while`, `match` or a name, never with an operator, `(` or a literal (RFC 0109 L2, as amended).
 

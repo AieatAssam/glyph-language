@@ -1,9 +1,9 @@
 // Code generation for the walking-skeleton programs (RFC 0014 subtask 6, stage 3, extended for the `if`,
 // `let`, function and call forms of RFC 0105 and RFC 0109). Each declaration of the program is one wasm
 // function; main is the entry, with the io effect. Int is i64 and Bool is i32 (1 for true). Generated:
-// `let` and `var` of an Int value, `put` of an Int value or text, `IDENT = EXPR`, calls as statements or
+// `let` and `var` of an Int or Text value, `put` of an Int or Text value, `IDENT = EXPR`, calls as statements or
 // inside Int and Bool expressions, `if` and `wh` on a Bool expression, `ret` from any block of a
-// declaration, and declarations with Int or Bool parameters and an Int or Bool result. The module
+// declaration, and declarations with Int, Bool or Text parameters and an Int, Bool or Text result. The module
 // is a WASI command: it imports fd_write and proc_exit (through the trap runtime), exports memory, and
 // exports `_start` as the function `main`. Each function enters the call-depth counter on entry and
 // leaves it on every exit, so a call that would make the depth 10001 traps stack-exhausted (RFC 0109 TR2).
@@ -22,7 +22,6 @@
 // Upgrade path: the kernel's checker and code generator replace this file one production at a time,
 // with a conformance test for each. Statements are not in the tree yet (decl.ts keeps only the block's
 // span), so the generator reads them from the block's tokens.
-import { Buffer } from 'node:buffer';
 import { ModuleBuilder, Op } from '../../../toolkit/wasm-encoder.ts';
 import { Kind, type Token } from './lexer/token.ts';
 import type { Decl } from './parser/decl.ts';
@@ -35,6 +34,7 @@ import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { INT_MAX, MAX_STEPS, TRAP_KINDS } from './kernel/types.ts';
 import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type TypeDeclLike } from './codegen-records.ts';
+import { isTextAt, textCompare, textExpr, type TextEnv } from './codegen-text.ts';
 
 // Where text literals are placed in memory: at or above the print runtime's reserved area, or above the
 // input runtime's cells when the program calls input (RFC 0114 subtask 6).
@@ -63,7 +63,8 @@ interface Segment { offset: number; bytes: Uint8Array }
 // A value's type in codegen: a scalar's wasm type (Int is i64, Bool is i32), or a declared type (RFC 0116
 // Decision 2), whose value is its flattened slots.
 // `arr` is an array of Int (RFC 0115 T1): a handle, which is one i32 slot.
-type VT = 'i32' | 'i64' | 'arr' | RecType;
+// `txt` is a Text value (RFC 0122 X1): two i32 slots, the offset and the length of its bytes.
+type VT = 'i32' | 'i64' | 'arr' | 'txt' | RecType;
 // The type of a result: a VT, or null for no result.
 type Result = VT | null;
 // A declaration's function: its index, the type of each parameter, and its result.
@@ -74,7 +75,9 @@ interface Fn { index: number; params: VT[]; result: Result }
 // types and tags are the declared types and their tags (RFC 0116).
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
+// texts maps each distinct text literal already placed to its offset (RFC 0122 Decision 1).
+// module and eqFn are the Text equality helper's module and index, as codegen-text.ts uses them (RFC 0122 Decision 2).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; texts: Map<string, number>; module: ModuleBuilder; eqFn: number | null; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -115,7 +118,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const rec = recTypes(typeDecls);
   const unit: Unit = {
     fns: new Map(), data: [], dataEnd: usesInput ? INPUT_RESERVED_END : DATA_START,
-    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
+    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, texts: new Map(), module: m, eqFn: null, p, ar, trap: rt.trap,
     enter: counters.enter, leave: counters.leave, readInt, types: rec.types, tags: rec.tags, arrays,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
@@ -205,15 +208,16 @@ function runExamples(bytes: Uint8Array, checks: readonly { name: string; start: 
   }
 }
 
-// The type of a parameter's type name: Int is i64, Bool is i32 (RFC 0109 T1, T2), and a declared type name
-// is that type (RFC 0116 D4).
+// The type of a parameter's type name: Int is i64, Bool is i32 (RFC 0109 T1, T2), Text is two i32 slots
+// (RFC 0122 X2), and a declared type name is that type (RFC 0116 D4).
 function paramType(text: string | undefined, unit: Unit): VT {
   if (text === 'Int') return 'i64';
   if (text === 'Bool') return 'i32';
+  if (text === 'Text') return 'txt';
   if (text === '[Int]') return 'arr';
   const rt = text === undefined ? undefined : unit.types.get(text);
   if (rt !== undefined) return rt;
-  throw new Error('codegen: only Int, Bool and declared parameter types are generated yet');
+  throw new Error('codegen: only Int, Bool, Text and declared parameter types are generated yet');
 }
 
 // The type of a declaration's result (RFC 0109 T1, T2; RFC 0116 D4).
@@ -222,9 +226,11 @@ function resultOf(decl: Decl, unit: Unit): Result {
   return paramType(decl.result.text, unit);
 }
 
-// The wasm types of one value: one per slot (RFC 0116 Decision 2). A scalar is one slot.
+// The wasm types of one value: one per slot (RFC 0116 Decision 2). A scalar is one slot, and a Text value is
+// its offset and its length (RFC 0122 Decision 1).
 function slotsOfVT(t: VT): Slot[] {
   if (t === 'arr') return ['i32'];
+  if (t === 'txt') return ['i32', 'i32'];
   return typeof t === 'string' ? [t] : t.slots;
 }
 
@@ -269,7 +275,7 @@ function newLocal(ctx: Ctx, ty: Slot): number {
 // Binds a name in the innermost scope to new wasm locals, one per slot of its type, and returns the index
 // of the first. A second binding of a name in the same scope is refused, not given new locals: the rule
 // for it is the checker's (RFC 0109 B4), and no other meaning is chosen here. A let or var is an Int or
-// Bool, or a declared value; a parameter has the type its declaration gives.
+// Bool, a Text value, or a declared value; a parameter has the type its declaration gives.
 function bind(ctx: Ctx, name: string, isVar: boolean, type: VT = 'i64'): number {
   const scope = ctx.scopes[ctx.scopes.length - 1];
   if (scope.has(name)) throw new Error('codegen: a second let of a name is not generated yet');
@@ -286,6 +292,21 @@ function lookup(ctx: Ctx, name: string): Binding | undefined {
     if (b !== undefined) return b;
   }
   return undefined;
+}
+
+// What a Text value reads from this generator: the locals of its names, and the declarations that return Text
+// (codegen-text.ts). Built per use, so it always sees the scopes as they are.
+function textEnv(ctx: Ctx): TextEnv {
+  return {
+    code: ctx.code,
+    unit: ctx.unit,
+    textLocal: (name) => {
+      const b = lookup(ctx, name);
+      return b?.type === 'txt' ? b.index : undefined;
+    },
+    returnsText: (name) => ctx.unit.fns.get(name)?.result === 'txt',
+    call: (inner, at) => call(inner, at, ctx),
+  };
 }
 
 // Emits a nested block's statements in a scope of their own, so a name bound in it is not visible after
@@ -323,6 +344,12 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
         const first = bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, rt);
         for (let j = rt.slots.length - 1; j >= 0; j--) ctx.code.localSet(first + j);
         i = end;
+      } else if (isTextAt(inner, i + 3, textEnv(ctx))) {
+        // A Text value binds two locals, the offset then the length (RFC 0122 X2), stored from the last down.
+        const end = textExpr(inner, i + 3, textEnv(ctx));
+        const first = bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR, 'txt');
+        ctx.code.localSet(first + 1).localSet(first);
+        i = end;
       } else {
         const end = intExpr(inner, i + 3, ctx);
         ctx.code.localSet(bind(ctx, name.text ?? '', t.kind === Kind.KW_VAR));
@@ -338,6 +365,9 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       } else if (isRec(b.type)) {
         i = recExpr(inner, i + 2, ctx, b.type);
         for (let j = b.type.slots.length - 1; j >= 0; j--) ctx.code.localSet(b.index + j);
+      } else if (b.type === 'txt') {
+        i = textExpr(inner, i + 2, textEnv(ctx));
+        ctx.code.localSet(b.index + 1).localSet(b.index);
       } else {
         i = intExpr(inner, i + 2, ctx);
         ctx.code.localSet(b.index);
@@ -364,15 +394,11 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       ctx.code.call(ctx.unit.leave).return_();
       returns = true;
       i = inner.length;
-    } else if (t.kind === Kind.KW_PRINT && inner[i + 1]?.kind === Kind.TEXT) {
-      // The text's bytes are placed in memory, and print_text writes them with a LF after.
-      const bytes = Buffer.from(inner[i + 1].text ?? '', 'utf8');
-      const unit = ctx.unit;
-      if (unit.dataEnd + bytes.length > unit.dataLimit) throw new Error('codegen: text literals do not fit in memory');
-      unit.data.push({ offset: unit.dataEnd, bytes });
-      ctx.code.i32Const(unit.dataEnd).i32Const(bytes.length).call(unit.p.printText);
-      unit.dataEnd += bytes.length;
-      i += 2;
+    } else if (t.kind === Kind.KW_PRINT && isTextAt(inner, i + 1, textEnv(ctx))) {
+      // put of a Text value (RFC 0122 X4, Decision 3): its two slots go to print_text, which writes the bytes
+      // with one fd_write and then the LF with another.
+      i = textExpr(inner, i + 1, textEnv(ctx));
+      ctx.code.call(ctx.unit.p.printText);
     } else if (t.kind === Kind.KW_PRINT) {
       // `put EXPR` prints an Int. The expression ends where the next statement starts.
       const end = intExpr(inner, i + 1, ctx);
@@ -652,12 +678,13 @@ function isRec(t: VT): t is RecType {
   return typeof t !== 'string';
 }
 
-// An expression of type ty, emitted by the generator for that type: a Bool, an Int, or a declared value.
-// Returns the index after it.
+// An expression of type ty, emitted by the generator for that type: a Bool, an Int, a Text value, or a declared
+// value. Returns the index after it.
 function exprAs(inner: readonly Token[], at: number, ctx: Ctx, ty: VT): number {
   if (ty === 'i32') return boolExpr(inner, at, ctx);
   if (ty === 'i64') return intExpr(inner, at, ctx);
   if (ty === 'arr') return arrExpr(inner, at, ctx);
+  if (ty === 'txt') return textExpr(inner, at, textEnv(ctx));
   return recExpr(inner, at, ctx, ty);
 }
 
@@ -745,13 +772,16 @@ function boolNot(inner: readonly Token[], at: number, ctx: Ctx): number {
   return end;
 }
 
-// `true`, `false`, a call of a Bool function, or else a comparison of two Int expressions.
+// `true`, `false`, a call of a Bool function, a == or != of two Text values (RFC 0122 X3), or else a comparison
+// of two Int expressions.
 function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   const t = inner[at];
   if (t?.kind === Kind.KW_TRUE || t?.kind === Kind.KW_FALSE) {
     ctx.code.i32Const(t.kind === Kind.KW_TRUE ? 1 : 0);
     return at + 1;
   }
+  const text = textCompare(inner, at, textEnv(ctx));
+  if (text !== -1) return text;
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
   if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
     return call(inner, at, ctx);

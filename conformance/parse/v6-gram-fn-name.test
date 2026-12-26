@@ -1,8 +1,8 @@
 --- meta
 id: parse/v6-gram-fn-name
-rfc: 0104
+rfc: 0122
 kind: compile-error
 --- source
 fn Text{}main io{}
 --- expect-errors
-{"code":"E0301","span":{"start":3,"end":7}}
+{"code":"E0201","span":{"start":8,"end":9}}

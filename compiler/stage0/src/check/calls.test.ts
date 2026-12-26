@@ -99,3 +99,18 @@ test('a bare tag written A() is E0200 at the tag (RFC 0116 V2)', () => {
 test('a bare tag given arguments is E0200 at the tag (RFC 0116 V1)', () => {
   assert.deepEqual(errors('type T{A}main io{let a=A(1)}'), [{ code: 'E0200', start: 23, end: 24 }]);
 });
+
+// RFC 0122 X4: put of a Text expression is accepted: a literal, a let, a parameter, or a call result.
+test('put of a Text let, a Text parameter and a Text literal passes (X4)', () => {
+  assert.deepEqual(errors('main io{let w="ab"print w}'), []);
+  assert.deepEqual(errors('g(s Text)io{print s}main io{g("hi")}'), []);
+  assert.deepEqual(errors('main io{print"a"}'), []);
+});
+
+test('put of a call that returns Text passes (X4)', () => {
+  assert.deepEqual(errors('s Text{return"x"}main io{print s()}'), []);
+});
+
+test('put of a Bool is still E0200 at the argument, Text being allowed (X4, P1)', () => {
+  assert.deepEqual(errors('main io{let w="ab"print true}'), [{ code: 'E0200', start: 24, end: 28 }]);
+});
