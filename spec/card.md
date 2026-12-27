@@ -7,7 +7,7 @@ Source: *.gl, compiler glyphc
 Types: Int, Bool, [Int], Text, declared. Text: immutable bytes, literal "...", == and != compare bytes, len(t) and at(t,i) (Int, traps index), line() reads one line of input.
 Type decl: type N{A(T,...)|B} (fields Int or Bool; a bare tag has none).
 Value: A(e,...) or B. Stmt: match e{A(x,...)block B block}, one arm per tag, fields read there only.
-Stmts, no separator: let x=e | var x=e | x=e (var only) | a[i]=x | f(a) | print e | if e{}[else{}] | while e{} | return [e] (last in a block).
+Stmts, no separator: let x=e | var x=e | x=e (var only) | a[i]=x | f(a) | print e,... | if e{}[else{}] | while e{} | return [e] (last in a block).
 Call f() or f(a,...), as a statement or inside an expression: print sq(7), let r=fib(10).
 Decl: name [(p T,...)] [R] [io] {block} [example e]. Params: name T. No parameters: no parentheses. Example: sq(x Int)Int{return x*x}. Declarations have no separator.
 Result R: a body that can end without return is E0201.
@@ -17,7 +17,7 @@ Array [Int]: arr() new; len(a); push(a,x) is a statement; a[i] reads Int. Arrays
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
 Any function may trap, and input() and line() may trap input. No mark says so.
 more(): io Bool, true until input ends: skips spaces, tabs, CR and LF, reads nothing else; false at end.
-print e: Int in decimal, or text bytes; then LF.
+print e,...: Int in decimal, in order with no gap, or a text literal alone as its bytes; then LF. Bool: E0200.
 Entry: main [io]. No parameters, no result; it may carry example.
 Ex: example e after a decl; e is Bool; calls no io function or input.
 A false or trapping example: E0202.

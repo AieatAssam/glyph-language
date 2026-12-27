@@ -30,6 +30,16 @@ TR2. `main` is at call depth 1. A call that would make the depth 10001 traps `st
 
 TR3. Each call frame has its own counter, starting at 0. Each evaluation of a `while` condition in that frame adds 1. An evaluation that would make the count exceed 10000000 traps `step-exhausted`.
 
+## Print
+
+Normative for RFC 0130. Rules P1 to P3 replace RFC 0109 P1.
+
+P1. `print` takes one or more expressions separated by `,`: `"print" expr { "," expr }`. A comma with no expression before it or after it is E0100 at the token that follows the comma, so `print,1` is E0100 at `1`, and `print 1,` is E0100 at `}`. A comma inside `( )` is not a list separator: `print(1,2)` is E0100 at the comma.
+
+P2. Each expression has type `Int` (or `Text`, as RFC 0128 says). Any other type, such as `Bool` or an array, is E0200 at that expression, so `print 1,1<2` is E0200 at `1<2`.
+
+P3. The expressions are evaluated left to right. If all of them succeed, their values are written in order with no gap: an `Int` in decimal, then one LF. If any expression traps, no byte of that `print` is written, so `print 1,9/(1-1)` writes nothing and traps `divide-by-zero`.
+
 ## Arrays
 
 Normative for RFC 0115. `[Int]` is the one array type. An array is a growable sequence of `Int`, held by a handle.
