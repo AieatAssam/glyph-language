@@ -80,10 +80,13 @@ export function checkTypes(tree: Program): Diagnostic[] {
   return out.sort((a, b) => a.span.start - b.span.start);
 }
 
-// D4: a type name is Int, Bool or a declared type name. Any other name is E0301 at it.
-// The array type [Int] is a type too (RFC 0115 T1).
+// D4: a type name is Int, Bool, Byte or a declared type name. Any other name is E0301 at it.
+// The array type [Int] is a type too (RFC 0115 T1). Byte is a type in parameter and result positions (RFC 0124 Y2).
 function checkTypeName(t: TypeNode, decls: Declared, out: Diagnostic[]): void {
-  if (t.text === 'Int' || t.text === 'Bool' || t.text === 'Text' || t.text === '[Int]' || decls.names.has(t.text)) return;
+  if (
+    t.text === 'Int' || t.text === 'Bool' || t.text === 'Byte' || t.text === 'Text' || t.text === '[Int]' ||
+    decls.names.has(t.text)
+  ) return;
   out.push(record('E0301', t.start, t.end));
 }
 

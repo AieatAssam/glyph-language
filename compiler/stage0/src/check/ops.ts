@@ -16,7 +16,9 @@ import { checkError } from './record.ts';
 export type DeclTy = `type:${string}`;
 // `[Int]` is the growable array of Int (RFC 0115 T1).
 // `Text` is the immutable byte sequence of RFC 0128 T2.
-export type Ty = 'Int' | 'Bool' | 'Text' | '[Int]' | '?' | DeclTy;
+// `Byte` is an integer from 0 through 255 (RFC 0124 Y1). It is a type in parameter, result and binding
+// positions only (Y2), and no operator takes it (Y5).
+export type Ty = 'Int' | 'Bool' | 'Byte' | 'Text' | '[Int]' | '?' | DeclTy;
 
 // The type of the declared type named name.
 export function declTy(name: string): DeclTy {
