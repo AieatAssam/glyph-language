@@ -142,7 +142,7 @@ test('main io{print 1,9/(1-1)} writes no bytes before the divide-by-zero trap (R
 });
 
 test('a print list longer than PRINT_LIST_MAX items is refused with the item limit (ponytail: line buffer)', () => {
-  assert.match(reasonOf('main io{print 1,1,1,1,1,1,1}'), /at most 6 items/);
+  assert.match(reasonOf('main io{print 1,1,1,1,1}'), /at most 4 items/);
 });
 
 // RFC 0124 Y4, Y8: byte(n) passes 0 through 255 and traps byte-range outside that range, before any byte of the

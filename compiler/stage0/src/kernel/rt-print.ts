@@ -49,7 +49,8 @@ const STDOUT = 1;
 export const PRINT_RESERVED_END = 320;
 
 // The print list's cells: an iovec of 8 bytes right above the trap lines, then the line. The LF is its last byte.
-export const PRINT_LIST_IOV = TRAP_LINES_END;
+// The iovec is 4-byte aligned (RFC 0124 added byte-range, which leaves TRAP_LINES_END at 213, not a multiple of 4).
+export const PRINT_LIST_IOV = Math.ceil(TRAP_LINES_END / 4) * 4;
 export const PRINT_LINE_START = PRINT_LIST_IOV + 8;
 export const PRINT_LINE_LF = PRINT_RESERVED_END - 1;
 
