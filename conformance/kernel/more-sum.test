@@ -1,0 +1,15 @@
+--- meta
+id: kernel/more-sum
+rfc: 0129
+kind: run
+--- source
+main io{var s=0 while more(){s=s+input()}print s}
+--- stdin
+1
+2
+3
+
+--- expect-stdout
+6
+--- expect-exit
+0
