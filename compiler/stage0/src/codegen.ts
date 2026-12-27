@@ -29,7 +29,9 @@ import type { Decl } from './parser/decl.ts';
 import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
-import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
+import {
+  addPrintListRuntime, addPrintRuntime, PRINT_LINE_LF, PRINT_LIST_MAX, PRINT_RESERVED_END, type PrintListRuntime, type PrintRuntime,
+} from './kernel/rt-print.ts';
 import { addByteReader, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
@@ -85,7 +87,8 @@ interface Fn { index: number; params: VT[]; result: Result }
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
 // text is the text runtime (text_eq), or null when the program names no Text (RFC 0128).
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
+// pl is the print list's helpers (RFC 0130), or null when the program has no comma.
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; pl: PrintListRuntime | null; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -128,6 +131,9 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const usesText = usesLine || tokens.some((t) => t.kind === Kind.TEXT || (t.kind === Kind.IDENT && t.text === 'Text'));
   const text = usesText ? addTextRuntime(m, rt) : null;
   const p = addPrintRuntime(m, rt);
+  // A print list (RFC 0130 P1) needs its line helpers. They are added only when the program has a comma, so a
+  // program with no comma keeps its bytes (RFC 0129 Conflicts 3 and 4).
+  const pl = tokens.some((t) => t.kind === Kind.COMMA) ? addPrintListRuntime(m, rt) : null;
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
   // read_more is added only when the program calls more, after read_int, so read_int keeps its index and a
@@ -140,7 +146,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const rec = recTypes(typeDecls);
   const unit: Unit = {
     fns: new Map(), data: [], dataEnd: usesReader ? INPUT_RESERVED_END : DATA_START,
-    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
+    dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, pl, ar, trap: rt.trap,
     enter: counters.enter, leave: counters.leave, readInt, readMore, readLine, types: rec.types, tags: rec.tags, arrays, text,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
@@ -402,10 +408,8 @@ function emit(inner: readonly Token[], ctx: Ctx): boolean {
       // A text value is written with its bytes and a LF after (RFC 0128 T10).
       i = printTextValue(inner, i + 1, ctx);
     } else if (t.kind === Kind.KW_PRINT) {
-      // `put EXPR` prints an Int. The expression ends where the next statement starts.
-      const end = intExpr(inner, i + 1, ctx);
-      ctx.code.call(ctx.unit.p.printInt);
-      i = end;
+      // `print EXPR {, EXPR}` prints Ints (RFC 0130 P1). The list ends where the next statement starts.
+      i = printInts(inner, i + 1, ctx);
     } else if (t.kind === Kind.KW_IF) {
       const r = ifStatement(inner, i, ctx);
       i = r.next;
@@ -481,6 +485,44 @@ function printTextValue(inner: readonly Token[], at: number, ctx: Ctx): number {
     .localGet(cell).i64Load(0).i32WrapI64()
     .call(ctx.unit.p.printText);
   return end;
+}
+
+// The Int items of a print list (RFC 0130 P1, P3), from `at` to the end of the list. Every item is evaluated
+// left to right into its own i64 local, so a trap in any item happens before a byte is written. Then the items
+// are formatted from the end of the line backwards, and the line is written once with its LF. One item uses
+// printInt. Returns the index after the last item.
+function printInts(inner: readonly Token[], at: number, ctx: Ctx): number {
+  let i = intExpr(inner, at, ctx);
+  // One item: its value is on the stack, and printInt takes it there (the code a single print always had).
+  if (inner[i]?.kind !== Kind.COMMA) {
+    ctx.code.call(ctx.unit.p.printInt);
+    return i;
+  }
+  // Two or more items: each value is kept in its own local, so that the line can be built after all are known.
+  const vals: number[] = [];
+  let v = newLocal(ctx, 'i64');
+  ctx.code.localSet(v);
+  vals.push(v);
+  while (inner[i]?.kind === Kind.COMMA) {
+    i = intExpr(inner, i + 1, ctx);
+    v = newLocal(ctx, 'i64');
+    ctx.code.localSet(v);
+    vals.push(v);
+  }
+  // ponytail: the whole line is buffered before its one write (RFC 0130 P3), so a list has at most PRINT_LIST_MAX
+  // items. Upgrade path: size the buffer from the item count, or place it on the heap.
+  if (vals.length > PRINT_LIST_MAX) {
+    throw new Error(`codegen: a print list has at most ${PRINT_LIST_MAX} items for now, not ${vals.length}`);
+  }
+  const pl = ctx.unit.pl;
+  if (pl === null) throw new Error('codegen: a print list is used but its runtime was not added');
+  const pos = newLocal(ctx, 'i32');
+  ctx.code.i32Const(PRINT_LINE_LF).localSet(pos);
+  for (let k = vals.length - 1; k >= 0; k--) {
+    ctx.code.localGet(vals[k]).localGet(pos).call(pl.putIntBack).localSet(pos);
+  }
+  ctx.code.localGet(pos).call(pl.printLine);
+  return i;
 }
 
 // `IDENT ( [ARG {, ARG}] )`: the arguments, then the call. Returns the index after the `)`.
@@ -904,8 +946,8 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   return comparison(inner, at, ctx);
 }
 
-// `TEXT == TEXT` or `TEXT != TEXT` (RFC 0128 T5): text_eq compares the bytes, and != negates it. The checker
-// has refused a mixed or ordering comparison (E0200), so only the two operators reach here.
+// `TEXT == TEXT` or `TEXT != TEXT` (RFC 0128 T5): text_eq compares the bytes, and != negates it. The checker has
+// refused a mixed or ordering comparison (E0200), so only the two operators reach here.
 function textComparison(inner: readonly Token[], at: number, ctx: Ctx): number {
   const text = ctx.unit.text;
   if (text === null) throw new Error('codegen: a text comparison is used, but the text runtime was not added');
