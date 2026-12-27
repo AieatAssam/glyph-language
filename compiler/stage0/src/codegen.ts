@@ -55,6 +55,9 @@ const PUSH = 'push';
 const AT = 'at';
 // The Byte built-in int(b) (RFC 0124 Y4). A Byte is an i64 like an Int, so int emits no code of its own.
 const INT = 'int';
+// The Byte built-in byte(n) (RFC 0124 Y4, Y8). Its range is 0 through BYTE_MAX (Y1).
+const BYTE = 'byte';
+const BYTE_MAX = 255;
 // One memory page (rt-trap sets the memory to one page).
 const MEMORY_END = 65536;
 
@@ -521,6 +524,7 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
   if (name === LEN && textAt(inner, at + 2, ctx)) return textLen(inner, at, ctx);
   if (name === AT) return textIndex(inner, at, ctx);
   if (name === INT) return intOfByte(inner, at, ctx);
+  if (name === BYTE) return byteOf(inner, at, ctx);
   if (name === ARR || name === LEN || name === PUSH) return builtinCall(inner, at, ctx);
   const fn = ctx.unit.fns.get(name);
   if (fn === undefined) throw new Error(`codegen: a call to ${name}, which no declaration names, is not generated yet`);
@@ -551,10 +555,27 @@ function intOfByte(inner: readonly Token[], at: number, ctx: Ctx): number {
   return end + 1;
 }
 
-// The result of a built-in call: Int for input, len, at and int, the array for arr, null for push (a statement).
+// byte(n) (RFC 0124 Y4, Y8): the Int argument is held in a local and tested for 0 through 255 with two i64
+// comparisons. Outside that range the run traps byte-range before anything else runs; inside it, n stays on the
+// stack as the Byte. Returns the index after the `)`.
+function byteOf(inner: readonly Token[], at: number, ctx: Ctx): number {
+  if (inner[at + 1]?.kind !== Kind.LPAREN) throw new Error('codegen: byte takes one argument');
+  const end = intExpr(inner, at + 2, ctx);
+  if (inner[end]?.kind !== Kind.RPAREN) throw new Error('codegen: byte takes one argument');
+  const n = newLocal(ctx, 'i64');
+  ctx.code.localSet(n)
+    .localGet(n).i64Const(0).i64LtS()
+    .localGet(n).i64Const(BYTE_MAX).i64GtS()
+    .i32Or()
+    .if_().i32Const(TRAP_KINDS.indexOf('byte-range')).call(ctx.unit.trap).end()
+    .localGet(n);
+  return end + 1;
+}
+
+// The result of a built-in call: Int for input, len, at, int and byte, the array for arr, null for push (a statement).
 // undefined when the name is not a built-in.
 function builtinResult(name: string): Result | undefined {
-  if (name === INPUT || name === LEN || name === AT || name === INT) return 'i64';
+  if (name === INPUT || name === LEN || name === AT || name === INT || name === BYTE) return 'i64';
   if (name === LINE) return 'text';
   if (name === ARR) return 'arr';
   if (name === PUSH) return null;
