@@ -3,6 +3,6 @@ id: kernel/put-bool-e0200
 rfc: 0126
 kind: compile-error
 --- source
-main io{put 1<2}
+main io{print 1<2}
 --- expect-errors
-{"code":"E0200","span":{"start":12,"end":15}}
+{"code":"E0200","span":{"start":14,"end":17}}
