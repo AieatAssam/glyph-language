@@ -66,7 +66,7 @@ governs: RFC 0109
 
 retire: none (the six in-force tests `kernel/kc-reserved-int`, `kernel/kc-reserved-int-lower`, `kernel/kc-reserved-bool`, `kernel/kc-reserved-byte`, `kernel/kc-reserved-byte-cap` and `kernel/kc-reserved-fn` already expect E0300 at the new name, as B5 and F6 say)
 
-Ruling: RFC 0109 governs. It was accepted later, and B5 and F6 address this exact point. RFC 0104 rules 6 and 7 are lexical: they say which words lex as keywords, and that every other word lexes as an `IDENT` token. Rule 7's "reserved" means a keyword, the token kind. It does not say that any identifier may be bound. So each of these words is an `IDENT` token and is still E0300 when bound. This ruling does not add or remove a name from B5.
+Ruling: RFC 0109 governs. It was accepted later, and B5 and F6 address this exact point. RFC 0104 rules 6 and 7 are lexical: they say which words lex as keywords, and that every other word lexes as an `IDENT`. Rule 7's "reserved" means a keyword, the token kind. It does not say that any identifier may be bound. So each of these words is an `IDENT` token and is still E0300 when bound. This ruling does not add or remove a name from B5.
 
 Implementers must:
 
