@@ -1,0 +1,15 @@
+--- meta
+id: kernel/text-input-then-line
+rfc: 0128
+kind: run
+--- stdin
+3
+xy
+
+--- source
+main io{print input()print line()}
+--- expect-stdout
+3
+
+--- expect-exit
+0

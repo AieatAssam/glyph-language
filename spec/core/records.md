@@ -10,7 +10,7 @@ D2. A type has at least one tag. `type N{}` is E0100 at `}`.
 
 D3. Function names, type names and tags share one namespace (RFC 0109 F6): a second declaration of a name is E0300 at the second name. A type name or tag may not take a name that RFC 0109 B5 reserves: E0300 at it. A binder may not take a function, type or tag name, or a name that B5 reserves: E0300 at it (M5). `type` and `match` are keywords: E0003 where an identifier is required (G3).
 
-D4. A field type is `Int` or `Bool`. Any other token there is E0100 at it (G4). A parameter or result type is `Int`, `Bool` or the name of a declared type. Any other name there, `Text` included, is E0301 at it (RFC 0109 T6, as amended).
+D4. A field type is `Int` or `Bool`. Any other token there is E0100 at it (G4). A parameter or result type is `Int`, `Bool`, `Text` (RFC 0128 T3) or the name of a declared type. Any other name there is E0301 at it (RFC 0109 T6, as amended).
 
 ## Values
 
