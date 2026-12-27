@@ -12,7 +12,7 @@
 //   E0300  binding or parameter with a reserved or repeated name (B4, B5), at the new name
 //   E0303  assignment to a let or a parameter (B2), at the target name
 //   E0200  assignment of a value of another type (B2), at the value
-//   E0200  print item that is not Int (P1, RFC 0130 P2), at the item; a text literal alone is fine (T3)
+//   E0200  print item that is not Int or Text (P1, RFC 0130 P2; Text items, RFC 0130 subtask 7), at the item
 //   E0200  operand of the wrong type (E3), at the operator; condition not Bool (E5), at the condition
 //   E0200  index of a name that is not an array, at the name; index not Int (RFC 0115 A4, A7), at the index
 //   E0200  call of a function with no result used as a value (T5), at the call
@@ -115,7 +115,7 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
       }
       case 'print':
         // Each item is checked on its own (RFC 0130 P2).
-        for (const e of s.values) putArg(e, env, s.values.length > 1);
+        for (const e of s.values) putArg(e, env);
         break;
       case 'call-stmt':
         // A tag used as a statement is E0200 at the tag (V3). Its arguments are still typed (E7).
@@ -170,14 +170,11 @@ function returnValue(s: Extract<Stmt, { kind: 'return' }>, env: Env): void {
   }
 }
 
-// One item of print (RFC 0130 P2, P1, T3). Each item must be Int, or unknown after an error. A Bool, an
-// array and a declared value are E0200 at the item (V4). A text literal is allowed only as the whole
-// argument, so inList makes a Text item E0200 too.
-// ponytail: RFC 0130 subtask 7 lets a Text item stand in a print list; delete the inList test there.
-function putArg(e: Expr, env: Env, inList: boolean): void {
+// One item of print (RFC 0130 P2, P1, T3, subtask 7). Each item must be Int or Text, or unknown after an error. A
+// Bool, an array and a declared value are E0200 at the item (V4).
+function putArg(e: Expr, env: Env): void {
   const ty = typeOf(e, env);
-  if (ty === 'Int' || ty === '?') return;
-  if (ty === 'Text' && !inList) return;
+  if (ty === 'Int' || ty === 'Text' || ty === '?') return;
   env.out.push(record('E0200', e.start, e.end));
 }
 

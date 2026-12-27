@@ -1,7 +1,6 @@
-// Tests for the type of each item of a print list (RFC 0130 P2; subtask 4). Each item is checked on its
-// own: Int is allowed, a Bool, an array or a declared value is E0200 at that item, and a text literal in
-// a list is E0200 at the literal until subtask 7 (RFC 0130 Conflicts 1). The conformance row is
-// conformance/kernel/print-list-bool.
+// Tests for the type of each item of a print list (RFC 0130 P2; subtasks 4 and 7). Each item is checked on its
+// own: Int and Text are allowed, a Bool, an array or a declared value is E0200 at that item. The conformance
+// rows are conformance/kernel/print-list-bool and conformance/kernel/print-list-text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -38,7 +37,10 @@ test('print 1,A where A is a declared value is E0200 at A (P2, V4)', () => {
   assert.deepEqual(errors('type T{A}main io{print 1,A}'), [{ code: 'E0200', start: 25, end: 26 }]);
 });
 
-test('print 1,"a" is E0200 at the text literal until RFC 0130 subtask 7 (T3, Conflicts 1)', () => {
-  // main io{print 1,"a"}: the literal is at bytes 16 to 19.
-  assert.deepEqual(errors('main io{print 1,"a"}'), [{ code: 'E0200', start: 16, end: 19 }]);
+test('print 1,"a" passes: a Text item stands in a print list (RFC 0130 P2, subtask 7)', () => {
+  assert.deepEqual(errors('main io{print 1,"a"}'), []);
+});
+
+test('print"sum=",3 passes: a text literal may lead a list (RFC 0130 subtask 7)', () => {
+  assert.deepEqual(errors('main io{print"sum=",3}'), []);
 });
