@@ -114,7 +114,8 @@ function walkStmts(stmts: readonly Stmt[], env: Env): void {
         break;
       }
       case 'print':
-        putArg(s.value, env);
+        // Each item is checked on its own (RFC 0130 P2). The list form is read by the parser in subtask 3.
+        for (const e of s.values) putArg(e, env);
         break;
       case 'call-stmt':
         // A tag used as a statement is E0200 at the tag (V3). Its arguments are still typed (E7).

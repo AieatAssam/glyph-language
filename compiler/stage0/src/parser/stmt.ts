@@ -85,7 +85,7 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
     case Kind.KW_PRINT: {
       const value = expr(tokens, at + 1);
       if ('code' in value) return value;
-      return { stmt: { kind: 'print', value: value.expr, start: t.start, end: value.span.end }, next: value.next };
+      return { stmt: { kind: 'print', values: [value.expr], start: t.start, end: value.span.end }, next: value.next };
     }
     case Kind.KW_IF: {
       const cond = expr(tokens, at + 1);
