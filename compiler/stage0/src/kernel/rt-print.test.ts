@@ -6,7 +6,10 @@ import { ModuleBuilder, Op } from '../../../../toolkit/wasm-encoder.ts';
 import { run } from '../../../../toolkit/run.ts';
 import { validate } from '../../../../toolkit/validate.ts';
 import { addTrapRuntime, IOVEC, LINES, NWRITTEN, TRAP_LINES_END } from './rt-trap.ts';
-import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './rt-print.ts';
+import {
+  addPrintListRuntime, addPrintRuntime, PRINT_LINE_LF, PRINT_LINE_START, PRINT_LIST_IOV, PRINT_LIST_MAX,
+  PRINT_RESERVED_END, type PrintRuntime,
+} from './rt-print.ts';
 
 // Where test Text bytes are placed: above the reserved print memory.
 const TEXT_AT = PRINT_RESERVED_END;
@@ -83,4 +86,45 @@ test('the fd_write result word is the one rt-trap lays out, between its iovec an
   assert.ok(NWRITTEN + 4 <= LINES);
   assert.ok(NWRITTEN + 4 <= PRINT_RESERVED_END);
   assert.ok(TRAP_LINES_END <= PRINT_RESERVED_END);
+});
+
+// RFC 0130 P3 (subtask 5). A print list formats each item from the end of the line backwards with putIntBack,
+// then writes the whole line once with printLine. The line is PRINT_LINE_START .. PRINT_LINE_LF.
+// lineProgram formats the values last to first, so the line reads in source order.
+function lineProgram(values: bigint[]): Uint8Array {
+  const m = new ModuleBuilder();
+  const rt = addTrapRuntime(m);
+  addPrintRuntime(m, rt);
+  const p = addPrintListRuntime(m, rt);
+  const body = new Op().i32Const(PRINT_LINE_LF).localSet(0);
+  for (let k = values.length - 1; k >= 0; k--) {
+    body.i64Const(values[k]).localGet(0).call(p.putIntBack).localSet(0);
+  }
+  body.localGet(0).call(p.printLine);
+  const start = m.addFunc([], [], body, ['i32']);
+  m.exportFunc('_start', start);
+  return m.toBytes();
+}
+
+test('a print list of 1 and 2 writes 12 and one LF (RFC 0130 P3)', async () => {
+  assert.equal(await stdoutOf(lineProgram([1n, 2n])), '12\n');
+});
+
+test('a print list keeps a minus sign inside the line: -7 then 10 gives -710', async () => {
+  assert.equal(await stdoutOf(lineProgram([-7n, 10n])), '-710\n');
+});
+
+test('a print list of PRINT_LIST_MAX smallest Ints fills the line buffer and writes it whole', async () => {
+  const min = -9223372036854775808n;
+  const values = Array.from({ length: PRINT_LIST_MAX }, () => min);
+  assert.equal(await stdoutOf(lineProgram(values)), `${'-9223372036854775808'.repeat(PRINT_LIST_MAX)}\n`);
+});
+
+test('the line buffer lies above the trap lines and the iovec, and holds PRINT_LIST_MAX items but not one more', () => {
+  assert.ok(TRAP_LINES_END <= PRINT_LIST_IOV);
+  assert.ok(PRINT_LIST_IOV + 8 <= PRINT_LINE_START);
+  assert.ok(PRINT_LINE_LF < PRINT_RESERVED_END);
+  // Each item is at most 20 bytes (the smallest Int with its sign); the LF is the last byte of the line.
+  assert.ok(20 * PRINT_LIST_MAX <= PRINT_LINE_LF - PRINT_LINE_START);
+  assert.ok(20 * (PRINT_LIST_MAX + 1) > PRINT_LINE_LF - PRINT_LINE_START);
 });

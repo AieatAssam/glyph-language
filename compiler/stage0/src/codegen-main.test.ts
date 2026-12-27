@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { compile } from './compile.ts';
+import { run } from '../../../toolkit/run.ts';
 
 const reasonOf = (text: string) => {
   const r = compile(Buffer.from(text, 'utf8'));
@@ -117,4 +118,29 @@ test('an example that holds compiles; a false example or a trapping one is refus
 
 test('a declaration that is not main is refused', () => {
   assert.match(reasonOf('go io{print 1}'), /must be main, not go/);
+});
+
+// RFC 0130 P3 (subtask 5): a print list evaluates its items left to right and writes the line once.
+async function runOf(text: string) {
+  const r = compile(Buffer.from(text, 'utf8'));
+  if ('reason' in r) assert.fail(`expected a module for ${text}: ${r.reason}`);
+  return run(r.wasm, { engine: 'node' });
+}
+
+test('main io{print 1,2} writes 12 and one LF, in one line (RFC 0130 P1, P3)', async () => {
+  const res = await runOf('main io{print 1,2}');
+  assert.equal(res.trap, null);
+  assert.equal(res.exitCode, 0);
+  assert.equal(res.stdout, '12\n');
+});
+
+test('main io{print 1,9/(1-1)} writes no bytes before the divide-by-zero trap (RFC 0130 P3)', async () => {
+  const res = await runOf('main io{print 1,9/(1-1)}');
+  assert.equal(res.stdout, '');
+  assert.equal(res.exitCode, 1);
+  assert.match(res.stderr, /trap: divide-by-zero/);
+});
+
+test('a print list longer than PRINT_LIST_MAX items is refused with the item limit (ponytail: line buffer)', () => {
+  assert.match(reasonOf('main io{print 1,1,1,1,1,1,1}'), /at most 6 items/);
 });
