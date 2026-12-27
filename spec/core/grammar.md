@@ -35,7 +35,7 @@ unary    = ( "-" | "not" ) unary | primary
 primary  = INT | TEXT | "true" | "false" | IDENT [ "(" [ args ] ")" | "[" expr "]" ] | "(" expr ")"
 ```
 
-The grammar needs one token of lookahead. No statement starts with `(`, a unary operator or a binary operator, and no expression continues with a statement's first token (a name, `let`, `var`, `print`, `if`, `while` or `match`). So statements and declarations follow one another with no separator. `return` ends a block: it is the last item, so no statement can follow it. After a name, the next token tells the forms apart: `(` a call, `[` an index or an element write, `=` an assignment.
+The grammar needs one token of lookahead. No statement starts with `(`, a unary operator or a binary operator, and no expression continues with a statement's first token (a name, `let`, `var`, `print`, `if`, `while` or `match`). `return` ends a block: it is the last item, so no statement can follow it. After a name, the next token tells the forms apart: `(` a call, `[` an index or an element write, `=` an assignment.
 
 Syntax rules. Each names the token that carries E0100 or E0003.
 
@@ -55,13 +55,13 @@ G7. `else` is followed by a block. `else if` is E0100 at `if`.
 
 G8. `if`, `while`, `return`, `let`, `var`, `print`, `example`, `io`, `fail` and `match` are not expressions. In an expression position each is E0100 at the keyword.
 
-G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`. A declaration with no parameters has no parentheses, so its name is followed by its result type, `io` or `{`.
+G9. A parameter list is not empty. `f()Int{}` is E0100 at `)`.
 
 G10. The marks come in this order: result type, then `io`. `f io Int{}` is E0100 at `Int`, and `main fail{}` is E0100 at `fail`.
 
 G11. A binding has no type annotation. `let a Int=1` is E0100 at `Int`.
 
-G12. `fn` is an identifier, so `fn main io{}` declares `fn` with result type `main`, which is E0301 at `main` (`records.md` D4). A declaration name must be followed by `(`, a type, `io` or `{`.
+G12. `fn` is an identifier, so `fn main io{}` declares `fn` with result type `main`, which is E0301 at `main` (`records.md` D4).
 
 G13. At end of file, if the grammar needs more tokens, the error is E0100 at `EOF`.
 

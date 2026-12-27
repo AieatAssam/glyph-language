@@ -1,0 +1,1 @@
+sq(x Int)Int{return x*x}main io{print sq(3)+sq(4)}

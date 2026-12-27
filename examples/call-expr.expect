@@ -1,0 +1,4 @@
+--- expect-stdout
+25
+--- expect-exit
+0

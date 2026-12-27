@@ -1,0 +1,10 @@
+--- meta
+id: expr/call-value-run
+rfc: 0132
+kind: run
+--- source
+fib(n Int)Int{if n<2{return n}return fib(n-1)+fib(n-2)}example fib(10)==55 main io{print fib(10)}
+--- expect-stdout
+55
+--- expect-exit
+0

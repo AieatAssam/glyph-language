@@ -4,7 +4,7 @@ Every compiler diagnostic is one record on standard error: compact JSON on one l
 
 ## Record
 
-A record has these keys, in this order: `code`, `span`, then `fix` when present. No other key is written. `severity`, `message`, `file`, `line` and `column` are never written. Every record is an error.
+A record has these keys, in this order: `code`, `span`, then `fix` when present. `severity`, `message`, `file`, `line` and `column` are never written. Every record is an error.
 
 - `code`: `E` followed by four digits, such as `E0001`.
 - `span`: `{start,end}`, byte offsets into the one file named on the command line. `end` is exclusive.
@@ -14,7 +14,7 @@ A program with no errors writes no diagnostic lines and exits with status 0.
 
 ## Order
 
-Records are written in order of `span.start`, then `code`. A lexical error stops compilation after the first one.
+Records are written in order of `span.start`, then `code`.
 
 ## Codes
 
@@ -51,4 +51,4 @@ A compile-error test states its expected records as JSON, with the keys of the R
 
 ## Runtime traps
 
-A runtime trap is not a diagnostic. A trap ends the program with exit status 1 and writes one line `trap: <kind>` to standard error. Traps carry no code. The trap names are listed by the kernel RFC.
+A runtime trap is not a diagnostic and carries no code. Its output and exit status are in kernel TR1.

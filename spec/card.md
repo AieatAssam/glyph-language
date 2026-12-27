@@ -8,7 +8,7 @@ Types: Int, Bool, [Int], Text, declared. Text: immutable bytes, literal "...", =
 Type decl: type N{A(T,...)|B} (fields Int or Bool; a bare tag has none).
 Value: A(e,...) or B. Stmt: match e{A(x,...)block B block}, one arm per tag, fields read there only.
 Stmts, no separator: let x=e | var x=e | x=e (var only) | a[i]=x | f(a) | print e | if e{}[else{}] | while e{} | return [e] (last in a block).
-Call f() or f(a,...), as a statement or inside an expression: print sq(7), let r=fib(10).
+Call f() or f(a,...), as a statement or inside an expression: print sq(7), let r=fib(10). Call f(a,...) is an e of f result type; void f in e: E0200. Stmt f(a) discards the value.
 Decl: name [(p T,...)] [R] [io] {block} [example e]. Params: name T. No parameters: no parentheses. Example: sq(x Int)Int{return x*x}. Declarations have no separator.
 Result R: a body that can end without return is E0201.
 print e, and a call to an io function, need io in the caller: E0400.

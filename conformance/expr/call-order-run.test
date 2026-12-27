@@ -1,0 +1,12 @@
+--- meta
+id: expr/call-order-run
+rfc: 0132
+kind: run
+--- source
+g(n Int)Int io{print n return n}main io{print g(1)+g(2)}
+--- expect-stdout
+1
+2
+3
+--- expect-exit
+0

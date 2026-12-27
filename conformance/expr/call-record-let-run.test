@@ -1,0 +1,11 @@
+--- meta
+id: expr/call-record-let-run
+rfc: 0132
+kind: run
+--- source
+type Point{Pt(Int,Int)}mk(x Int)Point{return Pt(x,x+1)}main io{let p=mk(2)match p{Pt(a,b){print a print b}}}
+--- expect-stdout
+2
+3
+--- expect-exit
+0

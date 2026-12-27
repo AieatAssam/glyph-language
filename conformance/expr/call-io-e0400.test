@@ -1,0 +1,8 @@
+--- meta
+id: expr/call-io-e0400
+rfc: 0132
+kind: compile-error
+--- source
+g(n Int)Int io{print n return n}h(n Int)Int{return g(n)}main io{print h(1)}
+--- expect-errors
+{"code":"E0400","span":{"start":51,"end":52}}
