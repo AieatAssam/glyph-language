@@ -30,7 +30,7 @@ import { addTrapRuntime } from './kernel/rt-trap.ts';
 import { addArith, type ArithRuntime } from './kernel/arith.ts';
 import { addCounters } from './kernel/rt-count.ts';
 import { addPrintRuntime, PRINT_RESERVED_END, type PrintRuntime } from './kernel/rt-print.ts';
-import { addByteReader, addInputRuntime, addReadInt, INPUT_RESERVED_END } from './kernel/rt-input.ts';
+import { addByteReader, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { addTextRuntime, TEXT_HEADER, type TextRuntime } from './kernel/rt-text.ts';
@@ -43,6 +43,8 @@ import { constructValue, recTypes, type RecType, type Slot, type TagInfo, type T
 const DATA_START = PRINT_RESERVED_END;
 // The name of the built-in that reads standard input (RFC 0114 I1).
 const INPUT = 'input';
+// The name of the built-in that tests for end of input (RFC 0129 M1).
+const MORE = 'more';
 // The name of the built-in that reads one line of standard input (RFC 0128 T8).
 const LINE = 'line';
 // The array built-ins (RFC 0115 A1 to A3). Each is a call of a name the checker reserves (A6).
@@ -77,12 +79,13 @@ type Result = VT | null;
 interface Fn { index: number; params: VT[]; result: Result }
 // State shared by every function of the program: the functions by name, the text data, the print and
 // checked arithmetic functions, the trap function, and the call-depth enter and leave functions (TR2).
-// readInt is the function index of read_int, or null when the program does not call input (RFC 0114).
+// readInt is the function index of read_int, or null when the program calls neither input nor more (RFC 0114).
+// readMore is the function index of read_more, or null when the program does not call more (RFC 0129).
 // types and tags are the declared types and their tags (RFC 0116).
 // arrays is null when the program uses no array (then no heap is added). dataLimit is the first byte text
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
 // text is the text runtime (text_eq), or null when the program names no Text (RFC 0128).
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -110,7 +113,9 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const usesInput = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === INPUT && tokens[i + 1]?.kind === Kind.LPAREN);
   // line() reads standard input through the same byte reader as input() (RFC 0128 T9), so it needs the reader too.
   const usesLine = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === LINE && tokens[i + 1]?.kind === Kind.LPAREN);
-  const usesReader = usesInput || usesLine;
+  // more() reads standard input through the same byte reader (RFC 0129 Conflicts 3), so it needs the reader too.
+  const usesMore = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === MORE && tokens[i + 1]?.kind === Kind.LPAREN);
+  const usesReader = usesInput || usesLine || usesMore;
   const input = usesReader ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
   // A program uses an array when a token `[` (in a type or an index) or `arr` appears (RFC 0115 A1). Only then
@@ -125,6 +130,9 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const p = addPrintRuntime(m, rt);
   const reader = input === null ? null : addByteReader(m, input);
   const readInt = reader === null ? null : addReadInt(m, rt, reader).readInt;
+  // read_more is added only when the program calls more, after read_int, so read_int keeps its index and a
+  // program with only input() keeps its bytes (RFC 0129 Conflicts 3 and 4).
+  const readMore = usesMore && reader !== null ? addReadMore(m, reader).readMore : null;
   // read_line is added only when the program calls line(), which needs the reader and the heap (RFC 0128 T8, T11).
   const readLine = usesLine && reader !== null && heap !== null ? addLineRuntime(m, rt, reader, heap).readLine : null;
   const ar = addArith(m, rt);
@@ -133,7 +141,7 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const unit: Unit = {
     fns: new Map(), data: [], dataEnd: usesReader ? INPUT_RESERVED_END : DATA_START,
     dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, ar, trap: rt.trap,
-    enter: counters.enter, leave: counters.leave, readInt, readLine, types: rec.types, tags: rec.tags, arrays, text,
+    enter: counters.enter, leave: counters.leave, readInt, readMore, readLine, types: rec.types, tags: rec.tags, arrays, text,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -486,6 +494,15 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     }
     if (ctx.unit.readInt === null) throw new Error('codegen: input is called but its runtime was not added');
     ctx.code.call(ctx.unit.readInt);
+    return at + 3;
+  }
+  // more() takes no arguments and leaves a Bool: read_more, which never traps (RFC 0129 M1, M3, M4).
+  if (name === MORE) {
+    if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) {
+      throw new Error('codegen: more takes no arguments');
+    }
+    if (ctx.unit.readMore === null) throw new Error('codegen: more is called but its runtime was not added');
+    ctx.code.call(ctx.unit.readMore);
     return at + 3;
   }
   // line() takes no arguments and leaves a Text value: the address of a cell (RFC 0128 T8). The checker has refused
@@ -875,7 +892,7 @@ function boolAtom(inner: readonly Token[], at: number, ctx: Ctx): number {
   }
   if (textAt(inner, at, ctx)) return textComparison(inner, at, ctx);
   if (t?.kind === Kind.LPAREN) throw new Error('codegen: a parenthesized Bool expression is not generated yet');
-  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && ctx.unit.fns.get(t.text ?? '')?.result === 'i32') {
+  if (t?.kind === Kind.IDENT && inner[at + 1]?.kind === Kind.LPAREN && (t.text === MORE || ctx.unit.fns.get(t.text ?? '')?.result === 'i32')) {
     return call(inner, at, ctx);
   }
   // A Bool name that is not compared is a Bool value: its local (a Bool parameter).

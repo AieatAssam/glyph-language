@@ -93,3 +93,21 @@ T10. `print e` accepts a `Text` expression of any form. It writes the value's by
 T11. A `line()` result is allocated in the bump heap (H1). If it cannot be, the call traps `memory`. `Text` has no other allocation.
 
 T12. No conversion exists between `Text` and `Int` or `Bool`. No operator exists on `Text` except T5.
+
+Normative for RFC 0129. Rules M1 to M8 are RFC 0129's. They amend RFC 0114 I1 (reserved names) and the card line for `input`.
+
+M1. `more()` is a call of type `Bool` with no arguments. It is a built-in, not a declaration. `more` is a reserved name: a binding, parameter or declaration that takes it is E0300 at the name. `more` used without `()` is E0301 at the name.
+
+M2. `more()` has the `io` effect. A call from a function without `io`, or from an example, is E0400 at `more`.
+
+M3. Each call reads standard input (WASI preview 1 `fd_read` on descriptor 0), in this order: a. it skips bytes 0x20, 0x09, 0x0D and 0x0A; b. if the input has ended, it returns `false`; c. otherwise it returns `true` and does not consume the byte it found.
+
+M4. A call never traps. A byte that `input()` would reject makes `more()` return `true`.
+
+M5. Once a call returns `false`, every later call returns `false`.
+
+M6. The bytes a call consumes are only those skipped in M3a.
+
+M7. After `more()` returns `false`, `input()` traps `input` (RFC 0114 I5a). After `more()` returns `true`, `input()` returns a value or traps `input` (RFC 0114 I5b to I5d).
+
+M8. Only `more` and `input` (and `line`) read standard input (RFC 0114 I8).

@@ -1,0 +1,11 @@
+--- meta
+id: kernel/more-after-end
+rfc: 0129
+kind: run
+--- source
+main io{if more(){print 1}if more(){print 2}print 0}
+--- stdin
+--- expect-stdout
+0
+--- expect-exit
+0

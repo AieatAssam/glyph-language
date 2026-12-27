@@ -25,6 +25,7 @@ export type Sigs = ReadonlyMap<string, Sig>;
 // effects.ts (I2, T8). len's argument may be an array or a Text (T6); its entry gives the arity, and callType types it.
 const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
   ['input', { params: [], result: 'Int' }],
+  ['more', { params: [], result: 'Bool' }],
   ['line', { params: [], result: 'Text' }],
   ['at', { params: ['Text', 'Int'], result: 'Int' }],
   ['arr', { params: [], result: '[Int]' }],
