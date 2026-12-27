@@ -99,3 +99,19 @@ test('a bare tag written A() is E0200 at the tag (RFC 0116 V2)', () => {
 test('a bare tag given arguments is E0200 at the tag (RFC 0116 V1)', () => {
   assert.deepEqual(errors('type T{A}main io{let a=A(1)}'), [{ code: 'E0200', start: 23, end: 24 }]);
 });
+
+// RFC 0124 Y2, E6: a Byte parameter takes only a Byte argument; an Int argument is E0200 (exact match).
+test('RFC 0124 E6: a Byte argument to a Byte parameter passes', () => {
+  // g(n Byte){}f(b Byte){g(b)}: no error.
+  assert.deepEqual(errors('g(n Byte){}f(b Byte){g(b)}main io{}'), []);
+});
+
+test('RFC 0124 E6: a literal Int argument to a Byte parameter is E0200 at the argument', () => {
+  // g(n Byte){}main io{g(1)}: the 1 is at bytes 21 to 22.
+  assert.deepEqual(errors('g(n Byte){}main io{g(1)}'), [{ code: 'E0200', start: 21, end: 22 }]);
+});
+
+test('RFC 0124 E6: an Int argument to a Byte parameter is E0200 at the argument', () => {
+  // g(n Int){}f(b Byte){g(b)}: the b in the call is at bytes 22 to 23.
+  assert.deepEqual(errors('g(n Int){}f(b Byte){g(b)}main io{}'), [{ code: 'E0200', start: 22, end: 23 }]);
+});
