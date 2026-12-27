@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nfn dir(s Text) Int {\n  var d = -1\n  if s == \"go north\" { d = 0 }\n  if s == \"go south\" { d = 1 }\n"
+  }
+ ],
+ "key": "fe94687074f35f4f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 643
+}

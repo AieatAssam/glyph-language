@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "xample fact(5)==120 && fact(0)==1\n\nmain io{\nlet n=input()\nprint fact(n)\n}"
+  }
+ ],
+ "key": "67d1d868fc87dac2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 50
+}
