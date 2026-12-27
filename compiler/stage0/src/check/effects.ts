@@ -12,7 +12,7 @@ import type { Block, CallExpr, Decl, Expr, Stmt } from '../parser/ast.ts';
 // may call and put freely (F2).
 export function checkEffects(decls: readonly Decl[]): Diagnostic[] {
   // input and line are built-ins with the io effect (RFC 0114 I2, RFC 0128 T8).
-  const io = new Set<string>(['input', 'line']);
+  const io = new Set<string>(['input', 'line', 'more']);
   for (const d of decls) {
     if (d.io !== null) io.add(d.name.text);
   }

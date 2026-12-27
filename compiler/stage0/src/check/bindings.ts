@@ -13,7 +13,7 @@ import { declTy, type Ty } from './ops.ts';
 // and push are the array built-ins of RFC 0115 (A6); Text, line and at are the Text names of RFC 0128 (T1).
 // program.ts uses this same set, so there is one copy.
 export const RESERVED: ReadonlySet<string> = new Set([
-  'Int', 'Bool', 'Byte', 'byte', 'int', 'input', 'arr', 'len', 'push', 'Text', 'line', 'at',
+  'Int', 'Bool', 'Byte', 'byte', 'int', 'input', 'more', 'arr', 'len', 'push', 'Text', 'line', 'at',
 ]);
 
 // A name with its span, as the parser gives an identifier.
