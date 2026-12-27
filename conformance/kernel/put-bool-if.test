@@ -1,0 +1,10 @@
+--- meta
+id: kernel/put-bool-if
+rfc: 0126
+kind: run
+--- source
+main io{if 1<2{put 1}else{put 0}}
+--- expect-stdout
+1
+--- expect-exit
+0
