@@ -3,7 +3,7 @@
 //
 //   block = "{" { stmt } [ "return" [ expr ] ] "}"
 //   stmt  = "let" IDENT "=" expr | "var" IDENT "=" expr | IDENT "=" expr | IDENT "(" [ args ] ")"
-//         | "print" expr | "if" expr block [ "else" block ] | "while" expr block
+//         | "print" expr { "," expr } | "if" expr block [ "else" block ] | "while" expr block
 //         | "match" expr "{" arm { arm } "}"
 //   arm   = IDENT [ "(" IDENT { "," IDENT } ")" ] block      (RFC 0116 L3 matchst, arm)
 //
@@ -83,9 +83,24 @@ function stmt(tokens: readonly Token[], at: number, expr: ExprParser): Step {
       return { stmt: { kind: 'var', name, value: value.expr, start: t.start, end }, next: value.next };
     }
     case Kind.KW_PRINT: {
-      const value = expr(tokens, at + 1);
-      if ('code' in value) return value;
-      return { stmt: { kind: 'print', value: value.expr, start: t.start, end: value.span.end }, next: value.next };
+      // print = "print" expr { "," expr } (RFC 0130 P1). A comma with no expression before it, or none after
+      // it, is E0100 at the token that follows the comma (P4). The comma after `print` is checked here,
+      // since the expression parser would report it at the comma.
+      if (tokens[at + 1].kind === Kind.COMMA) return errAt(tokens[at + 2]);
+      const first = expr(tokens, at + 1);
+      if ('code' in first) return first;
+      const values: Expr[] = [first.expr];
+      let end = first.span.end;
+      let i = first.next;
+      while (tokens[i].kind === Kind.COMMA) {
+        if (tokens[i + 1].kind === Kind.COMMA) return errAt(tokens[i + 2]);
+        const next = expr(tokens, i + 1);
+        if ('code' in next) return next;
+        values.push(next.expr);
+        end = next.span.end;
+        i = next.next;
+      }
+      return { stmt: { kind: 'print', values, start: t.start, end }, next: i };
     }
     case Kind.KW_IF: {
       const cond = expr(tokens, at + 1);

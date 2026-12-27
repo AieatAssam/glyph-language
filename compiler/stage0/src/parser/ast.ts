@@ -85,9 +85,11 @@ export interface CallStmt extends Span {
   call: CallExpr;
 }
 
+// `print` takes one or more expressions (RFC 0130 P1). Each keeps its own span; the statement's span runs
+// from `print` to the end of the last one.
 export interface PutStmt extends Span {
   kind: 'print';
-  value: Expr;
+  values: Expr[];
 }
 
 // elseBlock is null when there is no `else` part (C1).
