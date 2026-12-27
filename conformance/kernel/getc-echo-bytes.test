@@ -1,0 +1,15 @@
+--- meta
+id: kernel/getc-echo-bytes
+rfc: 0133
+kind: run
+--- source
+main io{var c=getc()while c!=-1{print c c=getc()}}
+--- stdin
+ab
+
+--- expect-stdout
+97
+98
+10
+--- expect-exit
+0

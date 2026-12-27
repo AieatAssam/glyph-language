@@ -1,0 +1,11 @@
+--- meta
+id: kernel/getc-eof
+rfc: 0133
+kind: run
+--- source
+main io{print getc()}
+--- stdin
+--- expect-stdout
+-1
+--- expect-exit
+0
