@@ -21,11 +21,25 @@ test('the seven trap lines are exactly the TR1 text, with input from RFC 0114 an
   assert.equal(TRAP_LINE.memory, 'trap: memory');
 });
 
-test('there are exactly seven trap kinds: the TR1 order, then input, index and memory', () => {
+test('there are exactly eight trap kinds: the TR1 order, then input, index, memory and byte-range', () => {
   assert.deepEqual(
     TRAP_KINDS,
-    ['overflow', 'divide-by-zero', 'stack-exhausted', 'step-exhausted', 'input', 'index', 'memory'],
+    [
+      'overflow',
+      'divide-by-zero',
+      'stack-exhausted',
+      'step-exhausted',
+      'input',
+      'index',
+      'memory',
+      'byte-range',
+    ],
   );
+});
+
+test('the byte-range kind from RFC 0124 is index 7 and its line is trap: byte-range', () => {
+  assert.equal(TRAP_KINDS.indexOf('byte-range'), 7);
+  assert.equal(TRAP_LINE['byte-range'], 'trap: byte-range');
 });
 
 test('the kinds from RFC 0114 and RFC 0115 keep their indexes: input is 4, index is 5, memory is 6', () => {
