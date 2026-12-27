@@ -18,7 +18,7 @@ stmt     = "let" IDENT "=" expr
          | IDENT "=" expr
          | IDENT "[" expr "]" "=" expr
          | IDENT "(" [ args ] ")"
-         | "print" expr
+         | "print" expr { "," expr }
          | "if" expr block [ "else" block ]
          | "while" expr block
          | matchst

@@ -37,7 +37,7 @@ function errors(decls: Decl[]): { code: string; start: number; end: number }[] {
 
 test('kc-effect: print in a function without io is E0400 at the print keyword (F2)', () => {
   // f{print 1}: print at bytes 2 to 7.
-  const f = decl(id('f', 0), false, block([{ kind: 'print', value: int('1', 8), start: 2, end: 9 }], 1, 10));
+  const f = decl(id('f', 0), false, block([{ kind: 'print', values: [int('1', 8)], start: 2, end: 9 }], 1, 10));
   assert.deepEqual(errors([f]), [{ code: 'E0400', start: 2, end: 7 }]);
 });
 
@@ -51,7 +51,7 @@ test('kc-effect-call: a call to an io function from a function without io is E04
 test('F2: a function with io may put and call io functions', () => {
   const g = decl(id('g', 0), true, block([], 4, 6));
   const main = decl(id('main', 6), true, block([
-    { kind: 'print', value: int('1', 17), start: 13, end: 18 },
+    { kind: 'print', values: [int('1', 17)], start: 13, end: 18 },
     { kind: 'call-stmt', call: call(id('g', 19), 19, 22), start: 19, end: 22 },
   ], 11, 23));
   assert.deepEqual(errors([g, main]), []);
@@ -65,7 +65,7 @@ test('F2: a call to a function without io from a function without io is fine', (
 
 test('F2: print inside an if in a function without io is still E0400, at the print', () => {
   // f{if true{print 1}}: print at bytes 10 to 15.
-  const thenBlock = block([{ kind: 'print', value: int('1', 16), start: 10, end: 17 }], 9, 18);
+  const thenBlock = block([{ kind: 'print', values: [int('1', 16)], start: 10, end: 17 }], 9, 18);
   const f = decl(id('f', 0), false, block([{ kind: 'if', cond: bool(5), thenBlock, elseBlock: null, start: 2, end: 18 }], 1, 19));
   assert.deepEqual(errors([f]), [{ code: 'E0400', start: 10, end: 15 }]);
 });
@@ -101,7 +101,7 @@ test('F2: print of a call to an io function is two E0400 records, in source orde
   // g io{}f{print g()}: print at bytes 8 to 13, callee g at bytes 14 to 15.
   const g = decl(id('g', 0), true, block([], 4, 6));
   const f = decl(id('f', 6), false, block([
-    { kind: 'print', value: call(id('g', 14), 14, 17), start: 8, end: 17 },
+    { kind: 'print', values: [call(id('g', 14), 14, 17)], start: 8, end: 17 },
   ], 7, 18));
   assert.deepEqual(errors([g, f]), [
     { code: 'E0400', start: 8, end: 13 },
