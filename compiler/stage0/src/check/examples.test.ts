@@ -55,3 +55,17 @@ test('C0: examples are checked only when no other error is reported', () => {
   // error is reported.
   assert.deepEqual(recordOf('f Int{return 1}example 1 main io{if 1{}}'), { code: 'E0200', span: { start: 36, end: 37 } });
 });
+
+// RFC 0124 Y9, EX2: byte and int have no io mark, so an example may call them. This is the program of
+// conformance/bytes/example.test.
+test('RFC 0124 Y9: an example may call byte and int, which are not io (EX2)', () => {
+  assert.equal(recordOf('f(n Int)Int{return int(byte(n))}example f(65)==65 main io{print f(65)}'), null);
+});
+
+// RFC 0124 Y9, EX3: an example that traps is E0202 at the example, whatever traps it. Here a division by
+// zero traps; the example keyword is at byte 23, so the record starts there.
+test('RFC 0124 Y9: an example that traps is E0202 at the example (EX3)', () => {
+  const r = recordOf('f(n Int)Int{return 1/n}example f(0)==1 main io{print f(1)}');
+  assert.equal(r?.code, 'E0202');
+  assert.equal(r?.span.start, 23);
+});
