@@ -1,0 +1,10 @@
+{
+ "actual": "3\n",
+ "key": "39c714cb105aee89",
+ "kind": "read",
+ "match": true,
+ "pass": true,
+ "predicted": "3",
+ "probe": 1,
+ "sample": 3
+}
