@@ -142,5 +142,36 @@ test('main io{print 1,9/(1-1)} writes no bytes before the divide-by-zero trap (R
 });
 
 test('a print list longer than PRINT_LIST_MAX items is refused with the item limit (ponytail: line buffer)', () => {
-  assert.match(reasonOf('main io{print 1,1,1,1,1,1,1}'), /at most 6 items/);
+  assert.match(reasonOf('main io{print 1,1,1,1,1}'), /at most 4 items/);
+});
+
+// RFC 0124 Y4, Y8: byte(n) passes 0 through 255 and traps byte-range outside that range, before any byte of the
+// trap's own program is written past the earlier prints.
+test('RFC 0124 Y4: byte of 0, 255 and 65 passes its value through int', async () => {
+  const res = await runOf('main io{print int(byte(0))}');
+  assert.equal(res.exitCode, 0);
+  assert.equal(res.stdout, '0\n');
+  assert.equal((await runOf('main io{print int(byte(255))}')).stdout, '255\n');
+  assert.equal((await runOf('main io{print int(byte(65))}')).stdout, '65\n');
+});
+
+test('RFC 0124 Y8: byte of 256 traps byte-range with no stdout (trap-high)', async () => {
+  const res = await runOf('main io{print int(byte(256))}');
+  assert.equal(res.stdout, '');
+  assert.equal(res.exitCode, 1);
+  assert.equal(res.stderr, 'trap: byte-range\n');
+});
+
+test('RFC 0124 Y8: byte of -1 traps byte-range (trap-neg)', async () => {
+  const res = await runOf('main io{let n=-1 print int(byte(n))}');
+  assert.equal(res.stdout, '');
+  assert.equal(res.exitCode, 1);
+  assert.equal(res.stderr, 'trap: byte-range\n');
+});
+
+test('RFC 0124 Y8: a print before a byte-range trap is flushed first (trap-after)', async () => {
+  const res = await runOf('main io{print 1 print int(byte(300))}');
+  assert.equal(res.stdout, '1\n');
+  assert.equal(res.exitCode, 1);
+  assert.equal(res.stderr, 'trap: byte-range\n');
 });

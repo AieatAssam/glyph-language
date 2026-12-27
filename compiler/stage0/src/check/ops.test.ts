@@ -88,3 +88,41 @@ test('not of a declared value is E0200 at not (V4)', () => {
 test('print of a declared value is E0200 at the argument (P1, V4)', () => {
   assert.deepEqual(errors('type T{A}main io{print A}'), [{ code: 'E0200', start: 23, end: 24 }]);
 });
+
+// RFC 0124 Y5: no operator takes a Byte operand. == and != are E0200 at the operator, as the other
+// operators are, and each Byte operand is typed from its parameter.
+test('RFC 0124 Y5: == on two Byte values is E0200 at the operator', () => {
+  // f(b Byte){if b==b{}}: the == is at bytes 14 to 16.
+  assert.deepEqual(errors('f(b Byte){if b==b{}}main io{}'), [{ code: 'E0200', start: 14, end: 16 }]);
+});
+
+test('RFC 0124 Y5: != on two Byte values is E0200 at the operator', () => {
+  // f(b Byte){if b!=b{}}: the != is at bytes 14 to 16.
+  assert.deepEqual(errors('f(b Byte){if b!=b{}}main io{}'), [{ code: 'E0200', start: 14, end: 16 }]);
+});
+
+test('RFC 0124 Y5: an order comparison of a Byte is E0200 at the operator', () => {
+  // f(b Byte){if b<b{}}: the < is at bytes 14 to 15.
+  assert.deepEqual(errors('f(b Byte){if b<b{}}main io{}'), [{ code: 'E0200', start: 14, end: 15 }]);
+});
+
+test('RFC 0124 Y5: arithmetic on a Byte is E0200 at the operator, and the return adds no error', () => {
+  // f(b Byte)Int{return b+1}: the + is at bytes 21 to 22.
+  assert.deepEqual(errors('f(b Byte)Int{return b+1}main io{}'), [{ code: 'E0200', start: 21, end: 22 }]);
+});
+
+test('RFC 0124 Y5: and on a Byte is E0200 at the keyword', () => {
+  // f(b Byte){if b and b{}}: the and is at bytes 15 to 18.
+  assert.deepEqual(errors('f(b Byte){if b and b{}}main io{}'), [{ code: 'E0200', start: 15, end: 18 }]);
+});
+
+test('RFC 0124 Y5: unary minus of a Byte is E0200 at the minus', () => {
+  // f(b Byte){let a=-b}: the - is at bytes 16 to 17.
+  assert.deepEqual(errors('f(b Byte){let a=-b}main io{}'), [{ code: 'E0200', start: 16, end: 17 }]);
+});
+
+// RFC 0124 Y6: put takes Int or Text, so a Byte is E0200 at the argument.
+test('RFC 0124 Y6: print of a Byte is E0200 at the expression', () => {
+  // f(b Byte){print b}: the b is at bytes 16 to 17.
+  assert.deepEqual(errors('f(b Byte){print b}main io{}'), [{ code: 'E0200', start: 16, end: 17 }]);
+});

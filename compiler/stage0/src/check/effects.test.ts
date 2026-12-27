@@ -108,3 +108,13 @@ test('F2: print of a call to an io function is two E0400 records, in source orde
     { code: 'E0400', start: 14, end: 15 },
   ]);
 });
+
+// RFC 0124 Y4: byte and int are pure, so a function without io may call them (F2).
+test('RFC 0124 Y4: a function without io may call byte and int', () => {
+  assert.deepEqual(parsedErrors('f(n Int)Byte{return byte(n)}g(b Byte)Int{return int(b)}main io{}'), []);
+});
+
+test('RFC 0124 Y4: print of int in a function without io is E0400 at the print, and int itself adds none', () => {
+  // f(b Byte){print int(b)}: the print keyword is at bytes 10 to 15.
+  assert.deepEqual(parsedErrors('f(b Byte){print int(b)}main io{}'), [{ code: 'E0400', start: 10, end: 15 }]);
+});

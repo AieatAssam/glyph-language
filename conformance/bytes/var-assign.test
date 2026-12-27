@@ -1,0 +1,10 @@
+--- meta
+id: bytes/var-assign
+rfc: 0124
+kind: run
+--- source
+main io{var b=byte(1) b=byte(2) print int(b)}
+--- expect-stdout
+2
+--- expect-exit
+0

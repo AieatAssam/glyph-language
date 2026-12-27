@@ -122,3 +122,43 @@ test('assigning a value of the same declared type passes, and of another type is
 test('a let named as a tag is E0300 at the name (RFC 0116 D3)', () => {
   assert.deepEqual(errors('type T{A}main io{let A=1}'), [{ code: 'E0300', start: 21, end: 22 }]);
 });
+
+test('RFC 0124 Y2: Byte is a parameter and result type, and a value of it passes through', () => {
+  assert.deepEqual(errors('f(b Byte)Byte{return b}main io{}'), []);
+});
+
+test('RFC 0124 Y2: a let and a var take Byte from their initializer, and a var may be reassigned a Byte', () => {
+  assert.deepEqual(errors('f(b Byte){let c=b}main io{}'), []);
+  assert.deepEqual(errors('f(b Byte){var c=b c=b}main io{}'), []);
+});
+
+test('RFC 0124 Y2: a Byte result given an Int value is E0200 at the value (F4)', () => {
+  // f Byte{return 1}main io{}: the 1 at bytes 14 to 15.
+  assert.deepEqual(errors('f Byte{return 1}main io{}'), [{ code: 'E0200', start: 14, end: 15 }]);
+});
+
+test('RFC 0124 Y2: Byte as a bare value is E0301 at the name, as Int is (T6)', () => {
+  // main io{print Byte}: the name at bytes 14 to 18.
+  assert.deepEqual(errors('main io{print Byte}'), [{ code: 'E0301', start: 14, end: 18 }]);
+  // f Int{return Byte}main io{}: the name at bytes 13 to 17.
+  assert.deepEqual(errors('f Int{return Byte}main io{}'), [{ code: 'E0301', start: 13, end: 17 }]);
+});
+
+test('RFC 0124 Y2: an array of Byte is not a type (T1 accepts [Int] only): the parser gives E0100 at the bracket', () => {
+  // f([Byte])Int{return 1}main io{}: the parser rejects the type at the "[" (bytes 2 to 3). It stops here, so
+  // no types error is reported.
+  const { tokens, error } = lex(Buffer.from('f([Byte])Int{return 1}main io{}', 'utf8'));
+  assert.equal(error, null);
+  const parsed = parse(tokens);
+  assert.ok(!('tree' in parsed));
+  assert.deepEqual('error' in parsed ? parsed.error : null, { code: 'E0100', start: 2, end: 3 });
+});
+
+test('RFC 0124 Y2: a field of type Byte is not allowed (RFC 0116 D4): the parser gives E0100 at Byte', () => {
+  // type T{A(Byte)}main io{}: the field type Byte is at bytes 9 to 13.
+  const { tokens, error } = lex(Buffer.from('type T{A(Byte)}main io{}', 'utf8'));
+  assert.equal(error, null);
+  const parsed = parse(tokens);
+  assert.ok(!('tree' in parsed));
+  assert.deepEqual('error' in parsed ? parsed.error : null, { code: 'E0100', start: 9, end: 13 });
+});

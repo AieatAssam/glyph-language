@@ -1,4 +1,5 @@
-// Tests for the trap runtime (RFC 0020, TR1; RFC 0114 adds kind input; RFC 0115 adds kinds index and memory).
+// Tests for the trap runtime (RFC 0020, TR1; RFC 0114 adds kind input; RFC 0115 adds kinds index and memory;
+// RFC 0124 adds kind byte-range).
 // A harness module traps with each kind, and the test checks the exit status, the single stderr line, and
 // that nothing reaches stdout. The layout tests check that the fixed memory regions do not overlap and stay
 // below the print runtime.
@@ -31,9 +32,9 @@ TRAP_KINDS.forEach((kind, k) => {
   });
 });
 
-test('the table ends before the iovec starts, with seven entries of 8 bytes', () => {
+test('the table ends before the iovec starts, with eight entries of 8 bytes', () => {
   assert.equal(TABLE, 0);
-  assert.equal(TRAP_KINDS.length, 7);
+  assert.equal(TRAP_KINDS.length, 8);
   assert.ok(TABLE + TRAP_KINDS.length * ENTRY_BYTES <= IOVEC);
 });
 
@@ -42,8 +43,8 @@ test('the iovec ends before nwritten starts, and nwritten ends before the trap l
   assert.ok(NWRITTEN + 4 <= LINES);
 });
 
-test('the trap lines end below PRINT_RESERVED_END, at byte 188 for the seven kinds', () => {
-  assert.equal(TRAP_LINES_END, 188);
+test('the trap lines end below PRINT_RESERVED_END, at byte 213 for the eight kinds', () => {
+  assert.equal(TRAP_LINES_END, 213);
   assert.ok(TRAP_LINES_END <= PRINT_RESERVED_END);
 });
 
@@ -53,4 +54,10 @@ test('the index and memory kinds come after input, and their entries end before 
   assert.equal(index, TRAP_KINDS.indexOf('input') + 1);
   assert.equal(memory, index + 1);
   assert.ok(TABLE + (memory + 1) * ENTRY_BYTES <= IOVEC);
+});
+
+test('the byte-range kind (RFC 0124) has an entry that ends before the iovec', () => {
+  const byteRange = TRAP_KINDS.indexOf('byte-range');
+  assert.equal(byteRange, 7);
+  assert.ok(TABLE + (byteRange + 1) * ENTRY_BYTES <= IOVEC);
 });

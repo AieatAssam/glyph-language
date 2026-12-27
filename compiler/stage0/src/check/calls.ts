@@ -23,6 +23,7 @@ export type Sigs = ReadonlyMap<string, Sig>;
 // A1 to A3). None is a declaration, and each name is reserved (B5, A6), so no declaration can shadow one. push has no
 // result, so a use of it as a value is E0200 at the call (T5, A3). The io effects of input and line are checked in
 // effects.ts (I2, T8). len's argument may be an array or a Text (T6); its entry gives the arity, and callType types it.
+// byte and int are pure (RFC 0124 Y4): neither has io, and each takes exactly its one argument type (E6).
 const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
   ['input', { params: [], result: 'Int' }],
   ['more', { params: [], result: 'Bool' }],
@@ -31,6 +32,8 @@ const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
   ['arr', { params: [], result: '[Int]' }],
   ['len', { params: ['[Int]'], result: 'Int' }],
   ['push', { params: ['[Int]', 'Int'], result: null }],
+  ['byte', { params: ['Int'], result: 'Byte' }],
+  ['int', { params: ['Byte'], result: 'Int' }],
 ]);
 const LEN = 'len';
 

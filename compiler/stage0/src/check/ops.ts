@@ -16,7 +16,9 @@ import { checkError } from './record.ts';
 export type DeclTy = `type:${string}`;
 // `[Int]` is the growable array of Int (RFC 0115 T1).
 // `Text` is the immutable byte sequence of RFC 0128 T2.
-export type Ty = 'Int' | 'Bool' | 'Text' | '[Int]' | '?' | DeclTy;
+// `Byte` is an integer from 0 through 255 (RFC 0124 Y1). It is a type in parameter, result and binding
+// positions only (Y2), and no operator takes it (Y5).
+export type Ty = 'Int' | 'Bool' | 'Byte' | 'Text' | '[Int]' | '?' | DeclTy;
 
 // The type of the declared type named name.
 export function declTy(name: string): DeclTy {
@@ -45,13 +47,16 @@ function resultOf(op: string): Ty {
 }
 
 // E3: binary operator op on operand types l and r. An error is at the operator, opStart to opEnd.
+// A Byte operand is never accepted (RFC 0124 Y5): arithmetic and order take Int only, and and/or take
+// Bool only, so a Byte fails those rules already; == and != are excluded below.
 export function binaryOp(op: string, l: Ty, r: Ty, opStart: number, opEnd: number): OpResult {
   if (l === '?' || r === '?') return { ty: '?', diag: null };
   let ok: boolean;
   if (ARITH.has(op) || ORDER.has(op)) ok = l === 'Int' && r === 'Int';
   else if (LOGIC.has(op)) ok = l === 'Bool' && r === 'Bool';
-  // == and != on two Int, or two Bool; never on a declared value (V4) or an array (RFC 0115 M3)
-  else ok = l === r && l !== '[Int]' && !isDeclared(l);
+  // == and != on two Int, or two Bool; never on a declared value (V4), an array (RFC 0115 M3), or a
+  // Byte (RFC 0124 Y5, which says to convert each with int first)
+  else ok = l === r && l !== '[Int]' && l !== 'Byte' && !isDeclared(l);
   if (ok) return { ty: resultOf(op), diag: null };
   return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }

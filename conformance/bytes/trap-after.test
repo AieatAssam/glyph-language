@@ -1,0 +1,12 @@
+--- meta
+id: bytes/trap-after
+rfc: 0124
+kind: trap
+--- source
+main io{print 1 print int(byte(300))}
+--- expect-stdout
+1
+--- expect-exit
+1
+--- expect-stderr
+trap: byte-range

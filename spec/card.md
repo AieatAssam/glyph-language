@@ -4,7 +4,8 @@ Source: *.gl, compiler glyphc
 
 # Card: kernel
 
-Types: Int, Bool, [Int], Text, declared. Text: immutable bytes, literal "...", == and != compare bytes, len(t) and at(t,i) (Int, traps index), line() reads one line of input.
+Types: Int, Bool, Byte, [Int], Text, declared. Text: immutable bytes, literal "...", == and != compare bytes, len(t) and at(t,i) (Int, traps index), line() reads one line of input.
+Builtins: byte(n Int) Byte traps byte-range; int(b Byte) Int.
 Type decl: type N{A(T,...)|B} (fields Int or Bool; a bare tag has none).
 Value: A(e,...) or B. Stmt: match e{A(x,...)block B block}, one arm per tag, fields read there only.
 Stmts, no separator: let x=e | var x=e | x=e (var only) | a[i]=x | f(a) | print e,... | if e{}[else{}] | while e{} | return [e] (last in a block).
@@ -22,7 +23,7 @@ Entry: main [io]. No parameters, no result; it may carry example.
 Ex: example e after a decl; e is Bool; calls no io function or input.
 A false or trapping example: E0202.
 fail: a keyword with no form. Any use is E0100.
-Trap: stderr "trap: K" and LF, exit 1. K: overflow, divide-by-zero, stack-exhausted, step-exhausted, input, index, memory.
+Trap: stderr "trap: K" and LF, exit 1. K: overflow, divide-by-zero, stack-exhausted, step-exhausted, input, index, memory, byte-range.
 
 # Card: diagnostics
 

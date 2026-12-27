@@ -27,7 +27,8 @@ test('a program that calls more imports fd_read (RFC 0129 Conflicts 3)', () => {
 });
 
 test('a program with neither built-in is byte-identical to the pre-RFC 0129 output', () => {
-  assert.equal(sha('main io{print 1}'), '7b57d3bb85ca7451c08840704aa57a0e78dcd6b77eb11b8d9bf5fe2b9934c47f');
+  // Re-pinned for RFC 0124: the trap table gained the byte-range kind, so every program's bytes moved.
+  assert.equal(sha('main io{print 1}'), '156fd0c1c54ef0fa999aaf81aeb8470e8dc9d92b4b2b81cac168018d3cf12f8d');
 });
 
 test('a program with only input() is byte-identical to the pre-RFC 0129 output', () => {
@@ -36,9 +37,9 @@ test('a program with only input() is byte-identical to the pre-RFC 0129 output',
     b: sha('main io{input()print 2}'),
     c: sha('main io{var s=0 while s<3{s=s+input()}print s}'),
   }, {
-    a: '0ab0a96f688c70057d20f5428efa916dd9b4d3058ed8ff8b850bfdc6efd0d45c',
-    b: 'c79e777ef633ee3708ae1b304861f8f91fdaad1f4d39dbb8c1c85c3016b9e455',
-    c: '33cbc14e8baaba53223593ac3c4247a65b13f12e693e75ff5e51ea39e019cbde',
+    a: 'b704df1795320a3969beac848b9df049892778b87a4763676b2a52ed464a726b',
+    b: 'd7b9af7d4d1dca1a7b0d6cb321accccc22d473d49c9942717643639c4ea17b8a',
+    c: '7dcdba4cf36c2bb78a3d44a1073f0018285183b4cf83094e85c347d8f89ba8e5',
   });
 });
 

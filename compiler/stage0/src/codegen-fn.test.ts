@@ -58,6 +58,21 @@ test('a call may name a declaration that comes later in the file', async () => {
   assert.equal(await output('main io{print g(2)}g(n Int)Int{return n+1}'), '3\n');
 });
 
+// RFC 0124 Y2, Y4: a Byte is an i64, so a Byte parameter, let, var and result take the Int code. These
+// programs never call byte, which is subtask 8; the functions are generated and their bodies run through int.
+test('RFC 0124: a Byte parameter is read by int, which emits no code beyond its argument', async () => {
+  assert.equal(await output('f(b Byte)Int{return int(b)}main io{print 1}'), '1\n');
+});
+
+test('RFC 0124: a Byte let and a Byte var take the i64 code, and int reads them', async () => {
+  assert.equal(await output('f(b Byte)Int{let c=b return int(c)}main io{print 2}'), '2\n');
+  assert.equal(await output('f(b Byte)Int{var c=b c=b return int(c)}main io{print 3}'), '3\n');
+});
+
+test('RFC 0124: a Byte result is an i64 result, and int of it is an Int', async () => {
+  assert.equal(await output('f(b Byte)Byte{return b}g(b Byte)Int{return int(f(b))}main io{print 4}'), '4\n');
+});
+
 test('trap-pure: a trap inside a function with no mark still traps overflow (RFC 0109 F7, TR1)', async () => {
   const r = compile(Buffer.from('f(n Int)Int{return 4611686018427387904*n}main io{print f(2)}', 'utf8'));
   if ('reason' in r) assert.fail(r.reason);

@@ -1,0 +1,10 @@
+--- meta
+id: bytes/trap-neg
+rfc: 0124
+kind: trap
+--- source
+main io{let n=-1 print int(byte(n))}
+--- expect-exit
+1
+--- expect-stderr
+trap: byte-range
