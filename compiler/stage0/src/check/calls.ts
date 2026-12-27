@@ -19,12 +19,13 @@ export interface Sig {
 
 export type Sigs = ReadonlyMap<string, Sig>;
 
-// The built-ins: input() (RFC 0114 I1, I4), line() (RFC 0128 T8), at (RFC 0128 T7), and arr, len and push (RFC 0115
+// The built-ins: input() (RFC 0114 I1, I4), getc() (RFC 0133 G1), line() (RFC 0128 T8), at (RFC 0128 T7), and arr, len and push (RFC 0115
 // A1 to A3). None is a declaration, and each name is reserved (B5, A6), so no declaration can shadow one. push has no
 // result, so a use of it as a value is E0200 at the call (T5, A3). The io effects of input and line are checked in
 // effects.ts (I2, T8). len's argument may be an array or a Text (T6); its entry gives the arity, and callType types it.
 const BUILTINS: ReadonlyMap<string, Sig> = new Map<string, Sig>([
   ['input', { params: [], result: 'Int' }],
+  ['getc', { params: [], result: 'Int' }],
   ['more', { params: [], result: 'Bool' }],
   ['line', { params: [], result: 'Text' }],
   ['at', { params: ['Text', 'Int'], result: 'Int' }],
