@@ -1,6 +1,6 @@
 # Kernel
 
-Normative. Covers the kernel forms of RFC 0109 that the core spec states, the arrays of RFC 0115 and the text values of RFC 0128: declarations, traps and the trap line. Syntax is `grammar.md`, as RFC 0109, RFC 0115 and RFC 0128 amend it. The card is at the top of `spec/card.md`.
+Normative. Covers the kernel forms of RFC 0109 that the core spec states, the arrays of RFC 0115, the text values of RFC 0128 and the bytes of RFC 0124: declarations, traps and the trap line. Syntax is `grammar.md`, as RFC 0109, RFC 0115, RFC 0124 and RFC 0128 amend it. The card is at the top of `spec/card.md`.
 
 ## Declarations
 
@@ -16,7 +16,7 @@ F7. Any function may trap; no mark says so. A declaration carries no mark for tr
 
 ## Traps
 
-TR1. A trap writes one line to standard error, `trap: <kind>`, then LF, and exits with status 1. The line is plain text, not JSON, and a run writes nothing else to standard error. Output written before the trap stays written. The kinds are:
+TR1. A trap writes one line to standard error, `trap: <kind>`, then LF, and exits with status 1. The line is plain text, not JSON, and a run writes nothing else to standard error. Output written before the trap stays written. The kinds are (amended by RFC 0124 Y8, which adds `byte-range`):
 
 - `overflow`: integer `+`, `-`, `*` or unary `-` leaves the 64-bit range, or `/` of the minimum by `-1`.
 - `divide-by-zero`: `/` or `%` with a zero divisor.
@@ -25,6 +25,7 @@ TR1. A trap writes one line to standard error, `trap: <kind>`, then LF, and exit
 - `input`: `input()` reads no integer from standard input. The input ends before a digit, the first byte after the separators is neither `-` nor a digit, a `-` is not followed by a digit, or the value is out of range (RFC 0114, I5). Also `line()` finds the input at its end before any byte (RFC 0128 T8).
 - `index`: `a[i]` or `a[i]=x` with `i` below 0 or not below the length of `a` (A4, A5); or `at(t,i)` with `i` outside the text (RFC 0128 T7).
 - `memory`: an array needs more of the heap than the heap holds, in `arr()` or `push` (H1, H3); or `line()` needs more of it than the heap holds (RFC 0128 T11).
+- `byte-range`: `byte(n)` with `n` below 0 or above 255 (RFC 0124 Y4, Y8).
 
 TR2. `main` is at call depth 1. A call that would make the depth 10001 traps `stack-exhausted`. The depth is checked at each function entry.
 
@@ -121,3 +122,32 @@ M6. The bytes a call consumes are only those skipped in M3a.
 M7. After `more()` returns `false`, `input()` traps `input` (RFC 0114 I5a). After `more()` returns `true`, `input()` returns a value or traps `input` (RFC 0114 I5b to I5d).
 
 M8. Only `more` and `input` (and `line`) read standard input (RFC 0114 I8).
+
+## Byte
+
+Normative for RFC 0124. Rules Y1 to Y9 are RFC 0124's. They amend RFC 0109 T6 (type positions, as `records.md` D4 states it) and TR1 (above).
+
+Y1. `Byte` is a type name. A `Byte` value is an integer from 0 through 255.
+
+Y2. A `Byte` may be a parameter type, the result type, and the type of a `let` or `var`, which takes it from its initializer. It is not a field type (`records.md` D4) and not an array element (T1 accepts `[Int]` only). A `Byte` used as a value is E0301 at the name, as RFC 0109 T6 requires.
+
+Y3. No literal has type `Byte`. A `Byte` value comes only from a call to `byte`.
+
+Y4. Two built-in functions exist. Both are pure, so neither has the `io` mark:
+
+- `byte(n Int) Byte`. If `n` is between 0 and 255 inclusive, the result is `n` as a `Byte`. Otherwise the run traps `byte-range` (Y8).
+- `int(b Byte) Int`. The result is the same number as an `Int`. It never traps.
+
+Argument types match exactly, as rule E6 of RFC 0109 requires. `int(1)` and `byte(b)` with `b` a `Byte` are E0200 at the argument.
+
+Y5. No operator takes a `Byte` operand. Each use is E0200 at the operator (RFC 0109 E3). This includes `==` and `!=`. To compare two bytes, convert each with `int`.
+
+Y6. `print` takes an `Int` or a `Text` value (P2, T10). A `Byte` is printed as `print int(b)`. Any other `print` of a `Byte` is E0200 at the expression.
+
+Y7. `Byte`, `byte` and `int` are reserved names (RFC 0109 B5). A binding, parameter or declaration that takes one is E0300 at the name.
+
+Y8. TR1 gains the kind `byte-range`. A call to `byte` with an argument outside 0 through 255 writes `trap: byte-range` and exits with status 1. Output written before the trap stays written.
+
+Y9. A call to `byte` or `int` may appear in an example, since neither has `io` (EX). An example that traps is E0202 (`spec/card.md`).
+
+Diagnostics. RFC 0124 adds no code. It uses E0200, E0202, E0301 and E0300 with the meanings given above.
