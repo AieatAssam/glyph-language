@@ -1,0 +1,8 @@
+--- meta
+id: bytes/err-put
+rfc: 0124
+kind: compile-error
+--- source
+main io{print byte(1)}
+--- expect-errors
+{"code":"E0200","span":{"start":14,"end":21}}

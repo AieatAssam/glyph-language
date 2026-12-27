@@ -1,0 +1,10 @@
+--- meta
+id: bytes/convert
+rfc: 0124
+kind: run
+--- source
+main io{print int(byte(65))}
+--- expect-stdout
+65
+--- expect-exit
+0

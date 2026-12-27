@@ -1,0 +1,10 @@
+--- meta
+id: bytes/param-result
+rfc: 0124
+kind: run
+--- source
+f(b Byte)Byte{return b}main io{print int(f(byte(7)))}
+--- expect-stdout
+7
+--- expect-exit
+0

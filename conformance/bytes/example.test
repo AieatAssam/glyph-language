@@ -1,0 +1,10 @@
+--- meta
+id: bytes/example
+rfc: 0124
+kind: run
+--- source
+f(n Int)Int{return int(byte(n))}example f(65)==65 main io{print f(65)}
+--- expect-stdout
+65
+--- expect-exit
+0

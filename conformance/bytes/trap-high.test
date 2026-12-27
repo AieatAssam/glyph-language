@@ -1,0 +1,10 @@
+--- meta
+id: bytes/trap-high
+rfc: 0124
+kind: trap
+--- source
+main io{print int(byte(256))}
+--- expect-exit
+1
+--- expect-stderr
+trap: byte-range
