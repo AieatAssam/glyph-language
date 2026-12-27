@@ -224,3 +224,43 @@ test('match is not an expression: print match is E0100 at match (G8, M6)', () =>
 test('a match whose scrutinee is a call parses with the real expression parser', () => {
   acceptsReal('main io{match f(1){A{}}}');
 });
+
+// RFC 0130 P1, P4, P5: print takes expr { "," expr }. Offsets are bytes from 0.
+const printStarts = (text: string): number[] => {
+  const r = parseReal(text);
+  assert.ok('tree' in r, text);
+  const stmt = r.tree.decls[0].body.stmts[0];
+  if (stmt.kind !== 'print') assert.fail('print expected');
+  return stmt.values.map((v) => v.start);
+};
+
+test('print takes a comma list of two items, each with its own start (RFC 0130 P1)', () => {
+  // main io{print 1,2}: the items start at bytes 14 and 16.
+  assert.deepEqual(printStarts('main io{print 1,2}'), [14, 16]);
+});
+
+test('print 1,2 print 3 is two statements with no separator (RFC 0130 P1)', () => {
+  const r = parseReal('main io{print 1,2 print 3}');
+  assert.ok('tree' in r);
+  assert.deepEqual(r.tree.decls[0].body.stmts.map((s) => s.kind), ['print', 'print']);
+});
+
+test('print with a trailing comma is E0100 at the closing brace (RFC 0130 P4)', () => {
+  // main io{print 1,}: the brace is at byte 16.
+  assert.deepEqual(parseReal('main io{print 1,}'), e0100(16, 17));
+});
+
+test('print with a leading comma is E0100 at the token after the comma (RFC 0130 P4, Conflicts 2)', () => {
+  // main io{print,1}: the token after the comma is 1 at byte 14.
+  assert.deepEqual(parseReal('main io{print,1}'), e0100(14, 15));
+});
+
+test('print with two commas in a row is E0100 at the token after the second comma (RFC 0130 P4)', () => {
+  // main io{print 1,,2}: the second 2 is at byte 17.
+  assert.deepEqual(parseReal('main io{print 1,,2}'), e0100(17, 18));
+});
+
+test('print with a parenthesised comma is E0100 at the comma (RFC 0130 P5)', () => {
+  // main io{print(1,2)}: the comma is at byte 15.
+  assert.deepEqual(parseReal('main io{print(1,2)}'), e0100(15, 16));
+});
