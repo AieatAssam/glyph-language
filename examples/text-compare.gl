@@ -1,0 +1,1 @@
+main io{let a=line() let b=line() if a==b{print"same"}else{print"diff"}}

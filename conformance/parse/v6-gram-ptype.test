@@ -1,8 +1,9 @@
 --- meta
 id: parse/v6-gram-ptype
 rfc: 0104
-kind: compile-error
+kind: run
 --- source
 f(t Text)io{}main io{}
---- expect-errors
-{"code":"E0301","span":{"start":4,"end":8}}
+--- expect-stdout
+--- expect-exit
+0

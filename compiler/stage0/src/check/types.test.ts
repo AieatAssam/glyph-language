@@ -37,20 +37,22 @@ test('a text literal as the whole argument of print passes (T3)', () => {
   assert.deepEqual(errors('main io{print"a"}'), []);
 });
 
-test('a text literal in a let is E0200 at the literal (T3)', () => {
-  assert.deepEqual(errors('main io{let t="x"}'), [{ code: 'E0200', start: 14, end: 17 }]);
+test('a text literal in a let is a Text value, no error (RFC 0128 T2, T3)', () => {
+  assert.deepEqual(errors('main io{let t="x"}'), []);
 });
 
-test('a text literal in parentheses under print is E0200 at the literal (T3)', () => {
-  // main io{print("a")}: the literal "a" is at bytes 14 to 17.
-  assert.deepEqual(errors('main io{print("a")}'), [{ code: 'E0200', start: 14, end: 17 }]);
+test('a text literal in parentheses under print is a Text value that print takes (RFC 0128 T10)', () => {
+  assert.deepEqual(errors('main io{print("a")}'), []);
 });
 
-test('a text literal in a return or an example is E0200 at the literal (T3)', () => {
+test('a text literal returned from an Int function is E0200 at the literal (T3, F4)', () => {
   // f Int{return"x"}: the literal is at bytes 12 to 15.
   assert.deepEqual(errors('f Int{return"x"}main io{}'), [{ code: 'E0200', start: 12, end: 15 }]);
-  // f Int{return 1}example 1=="a": the literal "a" is at bytes 26 to 29.
-  assert.deepEqual(errors('f Int{return 1}example 1=="a"main io{}'), [{ code: 'E0200', start: 26, end: 29 }]);
+});
+
+test('a Text compared with an Int is E0200 at the operator (RFC 0128 T5)', () => {
+  // f Int{return 1}example 1=="a": the operator == is at bytes 24 to 26.
+  assert.deepEqual(errors('f Int{return 1}example 1=="a"main io{}'), [{ code: 'E0200', start: 24, end: 26 }]);
 });
 
 test('print of a Bool is E0200 at the expression (P1)', () => {
@@ -78,12 +80,16 @@ test('a declared type as a parameter and as a result passes (RFC 0116 D4)', () =
   assert.deepEqual(errors('type T{A}g(t T)T{return t}main io{}'), []);
 });
 
-test('a parameter type that is not Int, Bool or declared is E0301 at it, Text included (RFC 0116 D4)', () => {
-  assert.deepEqual(errors('f(t Text)io{}main io{}'), [{ code: 'E0301', start: 4, end: 8 }]);
+test('a parameter of type Text is no error (RFC 0128 T3)', () => {
+  assert.deepEqual(errors('f(t Text)io{}main io{}'), []);
 });
 
-test('a result type that is not Int, Bool or declared is E0301 at it (RFC 0116 D4)', () => {
-  assert.deepEqual(errors('f Text{}main io{}'), [{ code: 'E0301', start: 2, end: 6 }]);
+test('a parameter type that is not Int, Bool, Text or declared is E0301 at it (RFC 0116 D4)', () => {
+  assert.deepEqual(errors('f(t Blob)io{}main io{}'), [{ code: 'E0301', start: 4, end: 8 }]);
+});
+
+test('a result type that is not Int, Bool, Text or declared is E0301 at it (RFC 0116 D4)', () => {
+  assert.deepEqual(errors('f Blob{}main io{}'), [{ code: 'E0301', start: 2, end: 6 }]);
 });
 
 test('a bare tag is a value of its declared type, passed as an argument (RFC 0116 V2)', () => {

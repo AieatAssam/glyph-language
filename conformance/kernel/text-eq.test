@@ -1,0 +1,14 @@
+--- meta
+id: kernel/text-eq
+rfc: 0128
+kind: run
+--- stdin
+ab
+ab
+
+--- source
+main io{let a=line() let b=line() if a==b{print"same"}else{print"diff"}}
+--- expect-stdout
+same
+--- expect-exit
+0

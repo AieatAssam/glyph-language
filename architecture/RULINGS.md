@@ -352,3 +352,18 @@ Implementers must:
 - Report E0003 at a binding, parameter or declaration that takes `while`, `return`, `example` or `print` (RFC 0113 W3).
 - Keep `conformance/spell/names.test` as it is. It is in force under RFC 0113.
 - Designers, optional: the `E0400` message in `spec/errors.json` says "put". A message may change wording without changing its code (`spec/core/diagnostic.md`).
+
+## 2026-12-26, issues #1389
+
+Question: `spec/errors.json` gives E0002 the message "non-canonical layout" and the meaning "missing space between two word tokens". RFC 0121 (accepted, later than RFC 0104) narrows E0002 and states its message as "missing space between word tokens" and its meaning as "two word tokens with no space or LF between them". Which holds?
+
+governs: RFC 0121
+
+retire: none. Diagnostic records carry no message or meaning text, so no test's expectation names them.
+
+Ruling: RFC 0121 governs. It was accepted after RFC 0104, and its Diagnostics section gives the E0002 message and meaning itself, amending the E0002 row of RFC 0104's table. The `spec/errors.json` entry is the RFC 0104 wording and is stale. The code E0002, its span and its fix are unchanged. The spec core already states the narrower meaning in `spec/core/lexical.md` rule 4(b). This ruling makes no spec edit.
+
+Implementers must:
+
+- Emit E0002 only for the case RFC 0121 rule 4(b) gives: an empty gap between two word characters. Do not emit E0002 for any gap that rule 4(c) accepts, such as a space inside `{ }`, extra spaces, or a line end.
+- Designers: set the E0002 entry in `spec/errors.json` to message "missing space between word tokens" and meaning "two word tokens with no space or LF between them", as RFC 0121 Diagnostics says.

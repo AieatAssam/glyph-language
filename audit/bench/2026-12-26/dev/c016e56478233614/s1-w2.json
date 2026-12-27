@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " zero=0\nwhile i<len(a){\nif a[i]==0{\nzero=1\n}\ni=i+1\n}\nif zero==1{\nprint \"error\"\nlet z=a[len(a)]\n}\nvar p=1\ni=0\nwhile i<len"
+  }
+ ],
+ "key": "c016e56478233614",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 84
+}

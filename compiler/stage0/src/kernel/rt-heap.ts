@@ -28,9 +28,10 @@ export interface HeapRuntime {
   alloc: number;
   // Function index of reset(). It sets the bump pointer back to HEAP_BASE.
   reset: number;
-  // Function index of grow(end: i32). It makes the memory cover the bytes below end, or traps memory.
-  grow: number;
-  // Global index of the bump pointer, the next free byte. read_line (RFC 0127) writes its bytes there.
+  // Function index of reserve(end: i32). It makes memory valid below end (exclusive): it traps memory when
+  // end is past HEAP_LIMIT, and grows the memory when it is too small, trapping memory if growth fails.
+  reserve: number;
+  // Global index of the bump pointer. Code that writes at the heap top (rt-line) reads and commits it.
   bump: number;
 }
 
@@ -39,8 +40,11 @@ export function addHeapRuntime(m: ModuleBuilder, rt: TrapRuntime): HeapRuntime {
   // The memory trap kind. A trap call does not return, so the code after it is not reached.
   const memoryKind = TRAP_KINDS.indexOf('memory');
 
-  // grow(end). Local 1 = pages the end needs. Added first, so alloc can call it.
-  const grow = m.addFunc(['i32'], [], new Op()
+  // Local 1 = pages the end needs.
+  const reserve = m.addFunc(['i32'], [], new Op()
+    // end > HEAP_LIMIT: trap before any growth
+    .localGet(0).i32Const(HEAP_LIMIT).i32GtU().if_()
+    .i32Const(memoryKind).call(rt.trap).end()
     // pages = ceil(end / 65536); grow by the difference when the memory is too small
     .localGet(0).i32Const(65535).i32Add().i32Const(16).i32ShrU().localSet(1)
     .localGet(1).memorySize().i32GtU().if_()
@@ -49,7 +53,7 @@ export function addHeapRuntime(m: ModuleBuilder, rt: TrapRuntime): HeapRuntime {
     .end(),
     ['i32']);
 
-  // alloc(bytes). Locals: 1 = aligned start, 2 = end (exclusive).
+  // Locals: 1 = aligned start, 2 = end (exclusive).
   const alloc = m.addFunc(['i32'], ['i32'], new Op()
     // aligned = (bump + 7) & -8
     .globalGet(bump).i32Const(7).i32Add().i32Const(-8).i32And().localSet(1)
@@ -57,14 +61,12 @@ export function addHeapRuntime(m: ModuleBuilder, rt: TrapRuntime): HeapRuntime {
     .localGet(0).i32Const(HEAP_LIMIT).localGet(1).i32Sub().i32GtU().if_()
     .i32Const(memoryKind).call(rt.trap).end()
     // end = aligned + bytes; it cannot wrap, because the check above passed
-    .localGet(1).localGet(0).i32Add().localSet(2)
-    // cover the block, then move the bump pointer past it
-    .localGet(2).call(grow)
+    .localGet(1).localGet(0).i32Add().localTee(2).call(reserve)
     .localGet(2).globalSet(bump)
     .localGet(1),
     ['i32', 'i32']);
 
   const reset = m.addFunc([], [], new Op().i32Const(HEAP_BASE).globalSet(bump));
 
-  return { alloc, reset, grow, bump };
+  return { alloc, reset, reserve, bump };
 }

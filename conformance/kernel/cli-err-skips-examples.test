@@ -3,6 +3,6 @@ id: kernel/cli-err-skips-examples
 rfc: 0109
 kind: compile-error
 --- source
-f Int{return 1}example 1/0==0 main io{let x="a"}
+f Int{return 1}example 1/0==0 main io{let x=1==true}
 --- expect-errors
-{"code":"E0200","span":{"start":44,"end":47}}
+{"code":"E0200","span":{"start":45,"end":47}}

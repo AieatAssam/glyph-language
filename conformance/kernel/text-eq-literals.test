@@ -1,0 +1,10 @@
+--- meta
+id: kernel/text-eq-literals
+rfc: 0128
+kind: run
+--- source
+main io{var w="ab" if w=="ab"{print 1}else{print 0}}
+--- expect-stdout
+1
+--- expect-exit
+0
