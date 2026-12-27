@@ -1,0 +1,10 @@
+{
+ "actual": "67138715\n",
+ "key": "1192ff6959512bc9",
+ "kind": "read",
+ "match": false,
+ "pass": false,
+ "predicted": "Unverified guess, not computed: I could not work out F(90168) mod 1000000007 by hand reliably.",
+ "probe": 0,
+ "sample": 2
+}
