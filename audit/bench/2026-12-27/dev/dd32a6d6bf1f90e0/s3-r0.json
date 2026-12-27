@@ -1,0 +1,10 @@
+{
+ "actual": "45\n80\n82\n26\n2\n37\n68\n",
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "read",
+ "match": true,
+ "pass": true,
+ "predicted": "45\n80\n82\n26\n2\n37\n68",
+ "probe": 0,
+ "sample": 3
+}

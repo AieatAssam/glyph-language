@@ -40,7 +40,7 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
     case 'print':
       // The keyword `print` is the first five bytes of the statement.
       out.push(effectError(s.start, s.start + 'print'.length));
-      walkExpr(s.value, io, out);
+      for (const e of s.values) walkExpr(e, io, out);
       break;
     case 'if':
       walkExpr(s.cond, io, out);

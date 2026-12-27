@@ -41,12 +41,13 @@ test('a [ followed by Bool in a result type is E0100 at Bool', () => {
 test('a[i] is an index expression whose array is the name and whose index is an expression (A4)', () => {
   const r = parseText('main io{print a[i+1]}');
   assert.ok('tree' in r);
-  const value = r.tree.decls[0].body.stmts[0];
-  assert.equal(value.kind, 'print');
-  assert.equal(value.value.kind, 'index');
-  assert.equal(value.value.array.text, 'a');
-  assert.equal(value.value.index.kind, 'binary');
-  assert.deepEqual(value.value.index.left, { kind: 'name', text: 'i', start: 16, end: 17 });
+  const stmt = r.tree.decls[0].body.stmts[0];
+  if (stmt.kind !== 'print') assert.fail('print expected');
+  const value = stmt.values[0];
+  assert.equal(value.kind, 'index');
+  assert.equal(value.array.text, 'a');
+  assert.equal(value.index.kind, 'binary');
+  assert.deepEqual(value.index.left, { kind: 'name', text: 'i', start: 16, end: 17 });
 });
 
 test('a[i]=x is an index assignment statement, not a name assignment (A5)', () => {

@@ -51,7 +51,7 @@ assign_stmt <- ident (" " / "\n")* "=" (" " / "\n")* expr
 call_stmt  <- call_expr
 if_stmt    <- "if" (" " / "\n")* expr (" " / "\n")* block ( (" " / "\n")* "else" (" " / "\n")* block )?
 wh_stmt    <- "while" (" " / "\n")* expr (" " / "\n")* block
-put_stmt   <- "print" (" " / "\n")* expr
+put_stmt   <- "print" (" " / "\n")* expr ( (" " / "\n")* "," (" " / "\n")* expr )*
 ret_stmt   <- "return" ( (" " / "\n")* expr )?
 call_expr  <- ident "(" (" " / "\n")* ( args (" " / "\n")* )? ")"
 args       <- expr ( (" " / "\n")* "," (" " / "\n")* expr )*

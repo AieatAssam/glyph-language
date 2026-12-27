@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { NODE_KINDS, type Decl, type Stmt } from './ast.ts';
+import { NODE_KINDS, type Decl, type PutStmt, type Stmt } from './ast.ts';
+import { lex } from '../lexer/index.ts';
+import { parse } from '../parser/index.ts';
 
 const SRC = 'sq(n Int)Int{return n*n}example sq(3)==9 main io{var i=1 while i<=3{print sq(i)i=i+1}}';
 
@@ -55,11 +57,11 @@ const mainWh: Stmt = {
     stmts: [
       {
         kind: 'print', start: 68, end: 79,
-        value: {
+        values: [{
           kind: 'call', start: 74, end: 79,
           callee: { kind: 'ident', text: 'sq', start: 74, end: 76 },
           args: [{ kind: 'name', text: 'i', start: 77, end: 78 }],
-        },
+        }],
       },
       {
         kind: 'assign', start: 79, end: 84,
@@ -151,4 +153,42 @@ test('NODE_KINDS lists each kind once, and the list has the twenty-eight kinds o
     'call-stmt', 'print', 'if', 'while', 'return', 'int', 'bool', 'text', 'name', 'call', 'unary', 'binary']) {
     assert.ok((NODE_KINDS as readonly string[]).includes(kind), kind);
   }
+});
+
+// RFC 0130 P1: a print statement holds a list of values, one or more, each with its own span. The parser
+// reads one value until subtask 3 reads the comma list, so the one-item case is parsed and the three-item
+// case is built by hand.
+const ONE = 'main io{print 1}';
+const THREE = 'main io{print 1,2,3}';
+
+function printOf(text: string): PutStmt {
+  const { tokens, error } = lex(Buffer.from(text, 'utf8'));
+  assert.equal(error, null, text);
+  const parsed = parse(tokens);
+  if (!('tree' in parsed)) throw new Error(`parse failed in test: ${text}`);
+  const stmt = parsed.tree.decls[0].body.stmts[0];
+  assert.equal(stmt.kind, 'print');
+  return stmt as PutStmt;
+}
+
+test('a print node with one item holds a list of one expression, with its span (RFC 0130 P1)', () => {
+  assert.equal(ONE.length, 16);
+  const p = printOf(ONE);
+  assert.deepEqual([p.start, p.end], [8, 15]);
+  assert.equal(ONE.slice(p.start, p.end), 'print 1');
+  assert.deepEqual(p.values, [{ kind: 'int', text: '1', start: 14, end: 15 }]);
+});
+
+test('a print node with three items holds a list of three expressions, each with its span (RFC 0130 P1)', () => {
+  assert.equal(THREE.length, 20);
+  const p: PutStmt = {
+    kind: 'print', start: 8, end: 19,
+    values: [
+      { kind: 'int', text: '1', start: 14, end: 15 },
+      { kind: 'int', text: '2', start: 16, end: 17 },
+      { kind: 'int', text: '3', start: 18, end: 19 },
+    ],
+  };
+  assert.equal(THREE.slice(p.start, p.end), 'print 1,2,3');
+  assert.deepEqual(p.values.map((v) => THREE.slice(v.start, v.end)), ['1', '2', '3']);
 });
