@@ -384,3 +384,20 @@ Implementers must:
 - Write the RFC 0132 test `expr/call-void-e0200` (new, not in force) for `f(n Int)io{print n}main io{print f(1)}` expecting E0200 at bytes 33 to 37, the whole call `f(1)` in `main`. Do not use bytes 33 to 34.
 - Keep `kernel/kc-void-value` as it is. Do not edit it.
 - Designers: if the callee-name span is wanted instead, open an RFC that has an `Amends:` line naming RFC 0109 T5 and `kernel/kc-void-value` and the change, and that rewrites the test. This ruling does not decide that.
+
+## 2026-12-28, issues #1421
+
+Question: RFC 0124 (accepted) states its rule Y6 and its test plan with `put`, `ret` and `ex` (for example `put int(byte(65))` and `ret b`). RFC 0113 (accepted) renamed these to `print`, `return` and `example`, and the spec defines no `put`, `ret` or `ex` statement. Which holds for the spelling of these statements in RFC 0124?
+
+governs: RFC 0113
+
+retire: none. The `bytes/` test directory named in RFC 0124 is not on main, so no in-force test is retired or rewritten here.
+
+Ruling: RFC 0113 governs the spelling. Its rules W1, W2 and W4 decide the keyword and statement spellings directly. RFC 0124 does not name RFC 0113 and does not address spelling, so it does not override W1; its own words are the ones RFC 0113 replaced. This ruling changes no rule of RFC 0124: it reads each `put` as `print`, each `ret` as `return` and each `ex` as `example`, the spellings in RFC 0113 W2. It adds no keyword and no form.
+
+Implementers must:
+
+- Write the output statement as `print` wherever RFC 0124 writes `put`, including rule Y6, its examples and its test sources. Write `return` for `ret` and `example` for `ex`.
+- Lex `put`, `ret`, `ex` and `wh` as `IDENT` (2026-12-18 ruling; RFC 0113 W1). Do not give `put` the statement meaning in any compiler path.
+- Read rule Y6's "any other `put` of a `Byte` is E0200" as "any other `print` of a `Byte` is E0200" (RFC 0109 P2 and RFC 0113 W2).
+- Designers, optional: RFC 0124's text and test plan may be corrected to the RFC 0113 spellings by a later RFC that names RFC 0124 in its `Amends:` line. This ruling does not edit RFC 0124.
