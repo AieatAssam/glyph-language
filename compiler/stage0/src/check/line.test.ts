@@ -1,7 +1,6 @@
-// Tests for the reserved name line (RFC 0127 L1; Conflicts 7). Only the reserved-name part of subtask 5 is
-// here. The built-in line() itself waits on RFC 0122's Text type (check/types.ts has no Text yet), so the
-// call rules (E0200, E0301 at a bare use, E0400) are not tested here. Each source goes through checkRecord,
-// the same path as `glyphc check`. Byte spans count from the start of the source.
+// Tests for the built-in line() and its reserved name (RFC 0127 L1, L2; Conflicts 7). The built-in is in
+// calls.ts, its io effect in effects.ts and examples.ts. Each source goes through checkRecord, the same path
+// as `glyphc check`. Byte spans count from the start of the source, end exclusive.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkRecord } from '../check.ts';
@@ -33,4 +32,28 @@ test('line-err-reserved: a function named line is E0300 at the name (L1)', () =>
 
 test('line-ok: a name that starts with line is an ordinary name (L1)', () => {
   assert.equal(recordOf('main io{let lines=1 print lines}'), null);
+});
+
+test('line-err-args: line with an argument is E0200 at the callee name (L1)', () => {
+  // main io{print line(1)}: line at bytes 14 to 18.
+  assert.deepEqual(recordOf('main io{print line(1)}'), { code: 'E0200', span: { start: 14, end: 18 } });
+});
+
+test('line-err-bare: line used without () is E0301 at the name (L1)', () => {
+  // main io{print line}: line at bytes 14 to 18.
+  assert.deepEqual(recordOf('main io{print line}'), { code: 'E0301', span: { start: 14, end: 18 } });
+});
+
+test('line-err-io: line() in a function without io is E0400 at line (L2)', () => {
+  // f Int{var s=line()return 0}main io{print f()}: line at bytes 12 to 16.
+  assert.deepEqual(recordOf('f Int{var s=line()return 0}main io{print f()}'), { code: 'E0400', span: { start: 12, end: 16 } });
+});
+
+test('line-err-example: line() in an example is E0400 at line (L2)', () => {
+  // f Int{return 1}example line()=="a" main io{print f()}: line at bytes 23 to 27.
+  assert.deepEqual(recordOf('f Int{return 1}example line()=="a" main io{print f()}'), { code: 'E0400', span: { start: 23, end: 27 } });
+});
+
+test('line-ok: line() in an io function, bound to a let, passes (L1, L2)', () => {
+  assert.equal(recordOf('main io{let x=line()print x}'), null);
 });
