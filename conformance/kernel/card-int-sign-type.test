@@ -5,4 +5,4 @@ kind: compile-error
 --- source
 main io{print -7%3 and true}
 --- expect-errors
-E0200 1
+{"code":"E0200","span":{"start":19,"end":22}}
