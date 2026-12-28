@@ -37,6 +37,8 @@ function moduleBytes(): Uint8Array {
   m.exportFunc('read_line', line.readLine);
   // Test-only: sets the bump pointer, so a test can place a line at the heap top or past the heap limit.
   m.exportFunc('set_bump', m.addFunc(['i32'], [], new Op().localGet(0).globalSet(heap.bump)));
+  // Test-only: reads the bump pointer, so a test can check where a line leaves it.
+  m.exportFunc('get_bump', m.addFunc([], ['i32'], new Op().globalGet(heap.bump)));
   return m.toBytes();
 }
 
@@ -45,6 +47,7 @@ interface Reader {
   readByte: () => number;
   readInt: () => bigint;
   setBump: (at: number) => void;
+  bump: () => number;
   // The text at an address, decoded as UTF-8. Its length word is read first.
   textAt: (addr: number) => string;
   byteLength: () => number;
@@ -96,6 +99,7 @@ function reader(stdin: number[]): Reader {
     readByte: ex.read_byte as () => number,
     readInt: ex.read_int as () => bigint,
     setBump: ex.set_bump as (at: number) => void,
+    bump: ex.get_bump as () => number,
     textAt(addr) {
       const view = new DataView(host.memory.buffer);
       const len = Number(view.getBigInt64(addr, true));
@@ -190,6 +194,22 @@ test('a byte past HEAP_LIMIT traps memory (T11)', () => {
   r.setBump(HEAP_LIMIT - 8);
   assert.throws(() => r.readLine(), (e: unknown) => e instanceof ProcExit && e.code === 1);
   assert.equal(r.stderr(), 'trap: memory\n');
+});
+
+test('a trapped line grows no memory past the page that covers HEAP_LIMIT (T11)', () => {
+  const r = reader(bytesOf('a\n'));
+  r.setBump(HEAP_LIMIT - 8);
+  assert.throws(() => r.readLine());
+  // The byte at HEAP_LIMIT is refused before any growth, so memory stops at the page that covers HEAP_LIMIT.
+  const pageEnd = Math.ceil((HEAP_LIMIT + 1) / 65536) * 65536;
+  assert.ok(r.byteLength() <= pageEnd, `memory is ${r.byteLength()}, want at most ${pageEnd}`);
+});
+
+test('a line that fits leaves the bump pointer just past its last byte (T11)', () => {
+  const r = reader(bytesOf('abc\n'));
+  const addr = r.readLine();
+  assert.equal(addr, HEAP_BASE);
+  assert.equal(r.bump(), HEAP_BASE + TEXT_HEADER + 3);
 });
 
 test('an empty line at HEAP_LIMIT - 8 still fits (T11)', () => {
