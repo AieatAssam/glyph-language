@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " = i + 1\n  }\n}\n\nbad() io {\n  print \"error\"\n  let e = arr()\n  print e[0]\n}\n\nmain io {\n  if not more() {\n    bad()\n  }\n  l"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 409
+}

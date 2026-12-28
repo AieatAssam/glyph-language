@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nmain io {\n  var loc = arr()\n  push(loc,0)\n  push(loc,1)\n  push(loc,1)\n  push(loc,2)\n  push(loc,3"
+  }
+ ],
+ "key": "fe94687074f35f4f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 172
+}

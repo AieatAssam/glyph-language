@@ -1,0 +1,10 @@
+--- meta
+id: kernel/print-list-int
+rfc: 0130
+kind: run
+--- source
+main io{print 1,2}
+--- expect-stdout
+12
+--- expect-exit
+0

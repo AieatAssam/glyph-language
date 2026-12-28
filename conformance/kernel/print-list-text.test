@@ -1,0 +1,10 @@
+--- meta
+id: kernel/print-list-text
+rfc: 0130
+kind: run
+--- source
+main io{print"sum=",3}
+--- expect-stdout
+sum=3
+--- expect-exit
+0

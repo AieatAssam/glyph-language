@@ -367,3 +367,37 @@ Implementers must:
 
 - Emit E0002 only for the case RFC 0121 rule 4(b) gives: an empty gap between two word characters. Do not emit E0002 for any gap that rule 4(c) accepts, such as a space inside `{ }`, extra spaces, or a line end.
 - Designers: set the E0002 entry in `spec/errors.json` to message "missing space between word tokens" and meaning "two word tokens with no space or LF between them", as RFC 0121 Diagnostics says.
+
+## 2026-12-27, issues #1396
+
+Question: RFC 0109 (accepted) and RFC 0132 (accepted, later) disagree on the span of E0200 for a call to a function with no result that is used as a value. RFC 0109 T5 says "E0200 at the call", and its in-force test `kernel/kc-void-value` (`f{}main io{let x=f()}`) expects the whole call `f()`, bytes 17 to 20. RFC 0132 rule 1 says "E0200 at the callee's `IDENT`", and its test plan expects bytes 33 to 34 for `f(1)` in `main`, which is the callee name only.
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: RFC 0109 T5 governs for this span: E0200 at the whole call, from the callee's first byte to the closing `)`. The default rule favours RFC 0132, since it is later and addresses the point. But RFC 0132 has no `Amends:` line and names no text it changes, and a conformance test of an in-force RFC may not be edited or deleted except by an accepted RFC that amends it with an `Amends:` line (constitution; gate rule 6). Giving RFC 0132 the callee span would leave `kernel/kc-void-value` failing with no lawful way to change it. The span that binds is the one that RFC 0109 T5 states and its in-force test expects. It also matches `spec/core/kernel.md` A3, which gives E0200 "at the call" for a void `push` used as a value. This ruling covers only the void-call span in RFC 0132 rule 1. It does not decide the callee-name span for any other E0200 case.
+
+Implementers must:
+
+- Report E0200 for a void call used as a value at the whole call: bytes from the callee's first byte to the closing `)`, with no fix.
+- Write the RFC 0132 test `expr/call-void-e0200` (new, not in force) for `f(n Int)io{print n}main io{print f(1)}` expecting E0200 at bytes 33 to 37, the whole call `f(1)` in `main`. Do not use bytes 33 to 34.
+- Keep `kernel/kc-void-value` as it is. Do not edit it.
+- Designers: if the callee-name span is wanted instead, open an RFC that has an `Amends:` line naming RFC 0109 T5 and `kernel/kc-void-value` and the change, and that rewrites the test. This ruling does not decide that.
+
+## 2026-12-28, issues #1421
+
+Question: RFC 0124 (accepted) states its rule Y6 and its test plan with `put`, `ret` and `ex` (for example `put int(byte(65))` and `ret b`). RFC 0113 (accepted) renamed these to `print`, `return` and `example`, and the spec defines no `put`, `ret` or `ex` statement. Which holds for the spelling of these statements in RFC 0124?
+
+governs: RFC 0113
+
+retire: none. The `bytes/` test directory named in RFC 0124 is not on main, so no in-force test is retired or rewritten here.
+
+Ruling: RFC 0113 governs the spelling. Its rules W1, W2 and W4 decide the keyword and statement spellings directly. RFC 0124 does not name RFC 0113 and does not address spelling, so it does not override W1; its own words are the ones RFC 0113 replaced. This ruling changes no rule of RFC 0124: it reads each `put` as `print`, each `ret` as `return` and each `ex` as `example`, the spellings in RFC 0113 W2. It adds no keyword and no form.
+
+Implementers must:
+
+- Write the output statement as `print` wherever RFC 0124 writes `put`, including rule Y6, its examples and its test sources. Write `return` for `ret` and `example` for `ex`.
+- Lex `put`, `ret`, `ex` and `wh` as `IDENT` (2026-12-18 ruling; RFC 0113 W1). Do not give `put` the statement meaning in any compiler path.
+- Read rule Y6's "any other `put` of a `Byte` is E0200" as "any other `print` of a `Byte` is E0200" (RFC 0109 P2 and RFC 0113 W2).
+- Designers, optional: RFC 0124's text and test plan may be corrected to the RFC 0113 spellings by a later RFC that names RFC 0124 in its `Amends:` line. This ruling does not edit RFC 0124.

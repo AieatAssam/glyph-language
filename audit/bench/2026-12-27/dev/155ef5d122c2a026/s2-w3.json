@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [
+  {
+   "actual": "2\n3\nS\nbumps\n9\n.\n#\n.\n.\n.\n.\n.\n#\n.\n.\n.\n.\n.\n.\n#\n#\n.\n.\no\n#\n.\n#\n.\n.\n#\n#\n@\n#\n.\n.\n.\n.\no\no\no\n#\n.\n#\n.\n#\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "3\n3\nN\nbumps\n7\n.\n#\n.\n#\n.\n#\n#\n.\n.\n.\n.\n#\n.\n.\n#\n@\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 687
+}
