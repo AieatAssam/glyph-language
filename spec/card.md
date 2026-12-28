@@ -17,7 +17,7 @@ Array [Int]: arr() new; len(a); push(a,x) is a statement; a[i] reads Int. Arrays
 Int: 64-bit. + - * unary - trap overflow; / % truncate toward zero, % takes left sign, zero divisor traps; MIN/-1 traps overflow; MIN%-1 is 0.
 Any function may trap, and input() and line() may trap input. No mark says so.
 more(): io Bool, true until input ends: skips spaces, tabs, CR and LF, reads nothing else; false at end.
-print e,...: Int in decimal or Text bytes, in order with no gap; then LF. Bool: E0200.
+print e,...: Int in decimal or Text bytes, in order with no gap; then LF. Bool: E0200 at e.
 Entry: main [io]. No parameters, no result; it may carry example.
 Ex: example e after a decl; e is Bool; calls no io function or input.
 A false or trapping example: E0202.
