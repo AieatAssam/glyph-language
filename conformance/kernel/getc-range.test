@@ -1,0 +1,13 @@
+--- meta
+id: kernel/getc-range
+rfc: 0133
+kind: run
+--- source
+main io{print getc()print getc()}
+--- stdin
+ÿ
+--- expect-stdout
+195
+191
+--- expect-exit
+0

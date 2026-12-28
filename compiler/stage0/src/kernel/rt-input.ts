@@ -1,11 +1,12 @@
-// Standard input (RFC 0114, RFC 0129). Adds read_byte and unread over standard input (fd 0), read_int,
-// which reads one decimal integer from them, and read_more, the end-of-input test.
+// Standard input (RFC 0114, RFC 0129, RFC 0133). Adds read_byte and unread over standard input (fd 0), read_int,
+// which reads one decimal integer from them, read_more, the end-of-input test, and getc, the next byte.
 //   read_byte(): i32   returns the next byte 0..255, or -1 at end of input or on any non-zero errno
 //   unread(b: i32)     pushes back one byte, so the next read_byte returns it before reading on
 //   read_int(): i64    skips 0x20, 0x09, 0x0D and 0x0A, reads an optional -, then one or more digits,
 //                      and traps input (kind 4 of TRAP_KINDS) when no integer can be read (I3, I5)
 //   read_more(): i32   skips 0x20, 0x09, 0x0D and 0x0A; returns 0 at end of input, else pushes the
 //                      byte back and returns 1. Never traps (RFC 0129 M3 to M6)
+//   getc(): i64        returns the next byte 0..255, or -1 at end, and skips nothing. Never traps (RFC 0133 G1, G4)
 //
 // Memory layout, fixed here. These cells are above PRINT_RESERVED_END (rt-print uses 256 .. 305):
 //   320 .. 327   iovec for fd_read (pointer, then length: one byte per call)
@@ -22,6 +23,7 @@
 //   addByteReader(m)    after it (adds read_byte and unread)
 //   addReadInt(m)       after addByteReader (adds read_int, which calls read_byte, unread and trap)
 //   addReadMore(m)      after addReadInt (adds read_more, which calls read_byte and unread)
+//   addGetc(m)          after addByteReader (adds getc, which calls read_byte)
 //
 // ponytail: unread holds one byte. A second unread before a read overwrites the first. read_int
 // pushes back at most one byte per call, and read_more pushes back the one byte it read, so this is
@@ -62,6 +64,11 @@ export interface IntReader {
 export interface MoreReader {
   // Function index of read_more(): i32.
   readMore: number;
+}
+
+export interface GetcReader {
+  // Function index of getc(): i64.
+  getc: number;
 }
 
 // Imports fd_read. Call before addTrapRuntime and before any local function.
@@ -163,4 +170,13 @@ export function addReadMore(m: ModuleBuilder, bytes: ByteReader): MoreReader {
     .i32Const(1), ['i32']);
 
   return { readMore };
+}
+
+// Adds getc (RFC 0133 G1, G4, G6). Call after addByteReader. It is one read_byte, so it takes the next byte
+// from the same position as input, more and line, and skips nothing. The byte, 0 to 255, or -1 at end, is
+// widened to an i64 because getc's type is Int. It never traps.
+export function addGetc(m: ModuleBuilder, bytes: ByteReader): GetcReader {
+  const getc = m.addFunc([], ['i64'], new Op()
+    .call(bytes.readByte).i64ExtendI32S());
+  return { getc };
 }

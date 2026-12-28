@@ -1,0 +1,14 @@
+--- meta
+id: kernel/getc-after-input
+rfc: 0133
+kind: run
+--- source
+main io{print input()print getc()print getc()}
+--- stdin
+12 x
+--- expect-stdout
+12
+32
+120
+--- expect-exit
+0

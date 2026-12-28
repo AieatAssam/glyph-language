@@ -1,0 +1,14 @@
+--- meta
+id: kernel/getc-no-skip
+rfc: 0133
+kind: run
+--- source
+main io{print getc()print getc()print getc()}
+--- stdin
+ 	x
+--- expect-stdout
+32
+9
+120
+--- expect-exit
+0

@@ -16,6 +16,7 @@ Ops low to high: or; and; == != < <= > >= (no chain); + -; * / %; unary - not.
 Array [Int]: arr() new; len(a); push(a,x) is a statement; a[i] reads Int. Arrays are handles, never copied. No == or print of arrays.
 Int: 64-bit. + - * unary - trap overflow; / % trap divide-by-zero; MIN/-1 traps overflow; MIN%-1 is 0.
 Any function may trap, and input() and line() may trap input. No mark says so.
+getc(): Int io. Next byte of standard input, 0 to 255; -1 at end. Skips nothing; never traps.
 more(): io Bool, true until input ends: skips spaces, tabs, CR and LF, reads nothing else; false at end.
 print e,...: Int in decimal or Text bytes, in order with no gap; then LF. Bool: E0200.
 Entry: main [io]. No parameters, no result; it may carry example.

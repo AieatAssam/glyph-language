@@ -32,7 +32,7 @@ import { addCounters } from './kernel/rt-count.ts';
 import {
   addPrintListRuntime, addPrintRuntime, PRINT_LINE_LF, PRINT_LIST_MAX, PRINT_RESERVED_END, type PrintListRuntime, type PrintRuntime,
 } from './kernel/rt-print.ts';
-import { addByteReader, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
+import { addByteReader, addGetc, addInputRuntime, addReadInt, addReadMore, INPUT_RESERVED_END } from './kernel/rt-input.ts';
 import { addHeapRuntime, HEAP_BASE } from './kernel/rt-heap.ts';
 import { addArrayRuntime, type ArrayRuntime } from './kernel/rt-array.ts';
 import { addTextRuntime, TEXT_HEADER, type TextRuntime } from './kernel/rt-text.ts';
@@ -47,6 +47,8 @@ const DATA_START = PRINT_RESERVED_END;
 const INPUT = 'input';
 // The name of the built-in that tests for end of input (RFC 0129 M1).
 const MORE = 'more';
+// The name of the built-in that reads one byte of standard input, 0 to 255 or -1 at end (RFC 0133 G1).
+const GETC = 'getc';
 // The name of the built-in that reads one line of standard input (RFC 0128 T8).
 const LINE = 'line';
 // The array built-ins (RFC 0115 A1 to A3). Each is a call of a name the checker reserves (A6).
@@ -88,7 +90,8 @@ interface Fn { index: number; params: VT[]; result: Result }
 // literals may not reach: the heap base when the program has a heap, else the end of the memory page.
 // text is the text runtime (text_eq), or null when the program names no Text (RFC 0128).
 // pl is the print list's helpers (RFC 0130), or null when the program has no comma.
-interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; pl: PrintListRuntime | null; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; readLine: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
+// getc is the function index of getc, or null when the program does not call getc (RFC 0133).
+interface Unit { fns: Map<string, Fn>; data: Segment[]; dataEnd: number; dataLimit: number; p: PrintRuntime; pl: PrintListRuntime | null; ar: ArithRuntime; trap: number; enter: number; leave: number; readInt: number | null; readMore: number | null; readLine: number | null; getc: number | null; types: Map<string, RecType>; tags: Map<string, TagInfo>; arrays: ArrayRuntime | null; text: TextRuntime | null }
 // A name bound by a parameter, let or var: its first wasm local (a declared value has one per slot, in
 // order), whether it is a var (assignable), and its type.
 interface Binding { index: number; isVar: boolean; type: VT }
@@ -118,7 +121,9 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const usesLine = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === LINE && tokens[i + 1]?.kind === Kind.LPAREN);
   // more() reads standard input through the same byte reader (RFC 0129 Conflicts 3), so it needs the reader too.
   const usesMore = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === MORE && tokens[i + 1]?.kind === Kind.LPAREN);
-  const usesReader = usesInput || usesLine || usesMore;
+  // getc() reads standard input through the same byte reader (RFC 0133 G4), so it needs the reader too.
+  const usesGetc = tokens.some((t, i) => t.kind === Kind.IDENT && t.text === GETC && tokens[i + 1]?.kind === Kind.LPAREN);
+  const usesReader = usesInput || usesLine || usesMore || usesGetc;
   const input = usesReader ? addInputRuntime(m) : null;
   const rt = addTrapRuntime(m);
   // A program uses an array when a token `[` (in a type or an index) or `arr` appears (RFC 0115 A1). Only then
@@ -141,13 +146,15 @@ export function generateProgram(tokens: readonly Token[], decls: readonly Decl[]
   const readMore = usesMore && reader !== null ? addReadMore(m, reader).readMore : null;
   // read_line is added only when the program calls line(), which needs the reader and the heap (RFC 0128 T8, T11).
   const readLine = usesLine && reader !== null && heap !== null ? addLineRuntime(m, rt, reader, heap).readLine : null;
+  // getc is added last, so a program without it keeps every index and byte it had before (RFC 0133).
+  const getc = usesGetc && reader !== null ? addGetc(m, reader).getc : null;
   const ar = addArith(m, rt);
   const counters = addCounters(m, rt);
   const rec = recTypes(typeDecls);
   const unit: Unit = {
     fns: new Map(), data: [], dataEnd: usesReader ? INPUT_RESERVED_END : DATA_START,
     dataLimit: heap === null ? MEMORY_END : HEAP_BASE, p, pl, ar, trap: rt.trap,
-    enter: counters.enter, leave: counters.leave, readInt, readMore, readLine, types: rec.types, tags: rec.tags, arrays, text,
+    enter: counters.enter, leave: counters.leave, readInt, readMore, readLine, getc, types: rec.types, tags: rec.tags, arrays, text,
   };
   // Every function is declared before any body is emitted, so a call may name a later declaration.
   const pending: Array<{ decl: Decl; fn: Fn }> = [];
@@ -484,16 +491,20 @@ function printList(inner: readonly Token[], at: number, ctx: Ctx): number {
   for (;;) {
     const text = textAt(inner, i, ctx);
     i = text ? textValue(inner, i, ctx) : intExpr(inner, i, ctx);
+    // A single Int is printed from the stack, with no local, so a program with one print keeps its bytes (RFC 0129).
+    if (!text && items.length === 0 && inner[i]?.kind !== Kind.COMMA) {
+      ctx.code.call(ctx.unit.p.printInt);
+      return i;
+    }
     const local = newLocal(ctx, text ? 'i32' : 'i64');
     ctx.code.localSet(local);
     items.push({ local, text });
     if (inner[i]?.kind !== Kind.COMMA) break;
     i++;
   }
-  // One item: the code a single print always had, with the bytes unchanged (a Text prints its bytes and one LF).
+  // One item, a Text: its bytes and one LF, as a single print always wrote them.
   if (items.length === 1) {
-    if (items[0].text) writeCell(ctx, items[0].local, ctx.unit.p.printText);
-    else ctx.code.localGet(items[0].local).call(ctx.unit.p.printInt);
+    writeCell(ctx, items[0].local, ctx.unit.p.printText);
     return i;
   }
   const pl = ctx.unit.pl;
@@ -551,6 +562,15 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
     ctx.code.call(ctx.unit.readMore);
     return at + 3;
   }
+  // getc() takes no arguments and leaves an Int: the next byte, or -1 at end. It never traps (RFC 0133 G1, G6).
+  if (name === GETC) {
+    if (inner[at + 1]?.kind !== Kind.LPAREN || inner[at + 2]?.kind !== Kind.RPAREN) {
+      throw new Error('codegen: getc takes no arguments');
+    }
+    if (ctx.unit.getc === null) throw new Error('codegen: getc is called but its runtime was not added');
+    ctx.code.call(ctx.unit.getc);
+    return at + 3;
+  }
   // line() takes no arguments and leaves a Text value: the address of a cell (RFC 0128 T8). The checker has refused
   // a call with arguments (E6), so only the empty call reaches here.
   if (name === LINE) {
@@ -585,10 +605,10 @@ function call(inner: readonly Token[], at: number, ctx: Ctx): number {
   return i + 1;
 }
 
-// The result of a built-in call: Int for input and len, the array for arr, null for push (a statement). undefined
+// The result of a built-in call: Int for input, getc and len, the array for arr, null for push (a statement). undefined
 // when the name is not a built-in.
 function builtinResult(name: string): Result | undefined {
-  if (name === INPUT || name === LEN || name === AT) return 'i64';
+  if (name === INPUT || name === GETC || name === LEN || name === AT) return 'i64';
   if (name === LINE) return 'text';
   if (name === ARR) return 'arr';
   if (name === PUSH) return null;

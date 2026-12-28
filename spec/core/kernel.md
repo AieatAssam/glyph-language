@@ -120,4 +120,18 @@ M6. The bytes a call consumes are only those skipped in M3a.
 
 M7. After `more()` returns `false`, `input()` traps `input` (RFC 0114 I5a). After `more()` returns `true`, `input()` returns a value or traps `input` (RFC 0114 I5b to I5d).
 
-M8. Only `more` and `input` (and `line`) read standard input (RFC 0114 I8).
+M8. Only `more`, `input`, `line` and `getc` read standard input (RFC 0114 I8, as amended by RFC 0133 G5).
+
+Normative for RFC 0133. Rules G1 to G6 are RFC 0133's. They amend RFC 0114 I8 and RFC 0129 M8 (rule M8 above) and the card (one line after the `input` line).
+
+G1. `getc()` is a built-in call of type `Int` with no arguments. Each call reads one byte from standard input (WASI preview 1 `fd_read` on descriptor 0) and returns its value, 0 to 255. When no byte remains, it returns -1. A call never traps. It skips nothing: space, tab, CR and LF are returned as their values.
+
+G2. `getc()` has the `io` effect, as RFC 0114 I2 gives `input()`. A call from a function without `io`, or from an example, is E0400 at `getc`.
+
+G3. `getc` is a reserved name, as `input` is (RFC 0114 I1). A binding, parameter or declaration named `getc` is E0300 at the name. `getc` used without `()` is E0301 at the name.
+
+G4. All reads share one position in standard input. `getc`, `input` (RFC 0114), `more` (RFC 0129) and `line` (RFC 0127) each start where the previous one stopped, and each consumes exactly the bytes it reads. A byte that `getc` returns is consumed.
+
+G5. RFC 0114 I8 and RFC 0129 M8 are amended: standard input is read only by `input`, `more`, `line` and `getc`.
+
+G6. `getc` returns `Int`, not `Byte`, so that -1 can mark the end. No new diagnostic code and no new trap kind is added.

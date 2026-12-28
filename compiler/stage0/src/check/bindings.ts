@@ -9,11 +9,12 @@ import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 import { declTy, type Ty } from './ops.ts';
 
-// Names no binding, parameter or function may take (B5). input is the built-in of RFC 0114 (I1); arr, len
+// Names no binding, parameter or function may take (B5). input and getc are the built-ins of RFC 0114 (I1) and
+// RFC 0133 (G3); arr, len
 // and push are the array built-ins of RFC 0115 (A6); Text, line and at are the Text names of RFC 0128 (T1).
 // program.ts uses this same set, so there is one copy.
 export const RESERVED: ReadonlySet<string> = new Set([
-  'Int', 'Bool', 'Byte', 'byte', 'int', 'input', 'more', 'arr', 'len', 'push', 'Text', 'line', 'at',
+  'Int', 'Bool', 'Byte', 'byte', 'int', 'input', 'getc', 'more', 'arr', 'len', 'push', 'Text', 'line', 'at',
 ]);
 
 // A name with its span, as the parser gives an identifier.

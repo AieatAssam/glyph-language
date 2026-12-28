@@ -1,8 +1,8 @@
-// Tests for the byte reader (RFC 0114, I3, I5a, I7), the integer reader (I3, I4, I5) and read_more
-// (RFC 0129, M3 to M6). Each test builds the real module, then runs read_byte, unread, read_int and
-// read_more in Node. A fake fd_read serves a fixed stdin one byte per call. A fake fd_write records
-// what the trap writes to standard error. A fake proc_exit throws, so a trap ends the call with an
-// exception that carries the status.
+// Tests for the byte reader (RFC 0114, I3, I5a, I7), the integer reader (I3, I4, I5), read_more
+// (RFC 0129, M3 to M6) and getc (RFC 0133, G1, G4). Each test builds the real module, then runs read_byte,
+// unread, read_int, read_more and getc in Node. A fake fd_read serves a fixed stdin one byte per call. A fake
+// fd_write records what the trap writes to standard error. A fake proc_exit throws, so a trap ends the call
+// with an exception that carries the status.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
@@ -11,7 +11,7 @@ import { addTrapRuntime } from './rt-trap.ts';
 import { PRINT_RESERVED_END } from './rt-print.ts';
 import { TRAP_KINDS } from './types.ts';
 import {
-  addInputRuntime, addByteReader, addReadInt, addReadMore, IN_IOV, NREAD, BYTE, LOOK, INPUT_RESERVED_END,
+  addInputRuntime, addByteReader, addGetc, addReadInt, addReadMore, IN_IOV, NREAD, BYTE, LOOK, INPUT_RESERVED_END,
 } from './rt-input.ts';
 
 const WASI = 'wasi_snapshot_preview1';
@@ -32,10 +32,12 @@ function moduleBytes(): Uint8Array {
   const r = addByteReader(m, input);
   const ints = addReadInt(m, trap, r);
   const more = addReadMore(m, r);
+  const getc = addGetc(m, r);
   m.exportFunc('read_byte', r.readByte);
   m.exportFunc('unread', r.unread);
   m.exportFunc('read_int', ints.readInt);
   m.exportFunc('read_more', more.readMore);
+  m.exportFunc('getc', getc.getc);
   return m.toBytes();
 }
 
@@ -52,6 +54,8 @@ interface Reader {
   readInt: () => bigint;
   // Returns 1 when input has an unread byte other than a separator, else 0.
   readMore: () => number;
+  // Returns getc(): the next byte as a BigInt (the result is an i64), or -1 at end.
+  getc: () => bigint;
   // How many fd_read calls have been made.
   freads: () => number;
   // Everything written to standard error so far.
@@ -105,6 +109,7 @@ function reader(stdin: Stdin): Reader {
     unread: exports.unread as (b: number) => void,
     readInt: exports.read_int as () => bigint,
     readMore: exports.read_more as () => number,
+    getc: exports.getc as () => bigint,
     freads: () => host.calls,
     stderr: () => host.err,
   };
@@ -189,6 +194,27 @@ test('after a pushed byte is returned, the cell is empty again', () => {
   r.unread(0x30);
   assert.equal(r.readByte(), 0x30);
   assert.equal(r.readByte(), 0x41);
+});
+
+test('getc: end of input gives -1 as an i64, each call makes one read, and it never traps', () => {
+  const r = reader({ bytes: [] });
+  assert.equal(r.getc(), -1n);
+  assert.equal(r.getc(), -1n);
+  assert.equal(r.freads(), 2);
+  assert.equal(r.stderr(), '');
+});
+
+test('getc: returns each byte as 0 to 255, skipping nothing (RFC 0133 G1)', () => {
+  const r = reader({ bytes: [0x20, 0x09, 0x0a, 0xff] });
+  assert.deepEqual([r.getc(), r.getc(), r.getc(), r.getc()], [0x20n, 0x09n, 0x0an, 255n]);
+  assert.equal(r.getc(), -1n);
+});
+
+test('getc: a byte pushed back by read_int is returned first, with no read (RFC 0133 G4)', () => {
+  const r = reader({ bytes: [0x31, 0x20] });
+  assert.equal(r.readInt(), 1n);
+  assert.equal(r.getc(), 0x20n);
+  assert.equal(r.getc(), -1n);
 });
 
 test('the trap kind input is at index 4 of TRAP_KINDS', () => {
