@@ -1,0 +1,8 @@
+--- meta
+id: text-line/err-no-io
+rfc: 0127
+kind: compile-error
+--- source
+f Int{var s=line()return 0}main io{print f()}
+--- expect-errors
+{"code":"E0400","span":{"start":12,"end":16}}

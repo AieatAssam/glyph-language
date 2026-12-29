@@ -9,6 +9,9 @@
 // memory when the block needs more pages, and traps memory if growth fails. The limit check runs before
 // any growth, and it compares unsigned, so a negative or huge request traps and does not wrap.
 //
+// grow(end) is the growth step on its own (RFC 0127 Conflicts 4). It makes the memory cover the bytes
+// below end, and traps memory if growth fails. alloc calls it, and so can any other runtime function.
+//
 // Call addHeapRuntime after addTrapRuntime, because the memory trap calls its trap function. Heap code
 // imports nothing. The compiler calls it only when the program uses an array (RFC 0115 A1).
 import { Op, type ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';

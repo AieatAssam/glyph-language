@@ -80,7 +80,7 @@ EX. An example may call `arr()` and `len`, and read `a[i]`, since none of these 
 
 Normative for RFC 0128. Rules T1 to T12 are RFC 0128's; they replace RFC 0109 T3 (text is only a `print` argument) and amend RFC 0109 B5 (reserved names). The number T1 is also used by the arrays section above, which cites RFC 0115. Cite each as `RFC 0128 T1` or `RFC 0115 T1`.
 
-T1. `Text` is a type name and a reserved name, like `input` in RFC 0114 I1. `Text`, `line` and `at` are reserved: a binding, parameter or declaration that takes one is E0300 at the name. `Text` used as a value is E0301 at the name.
+T1. `Text` is a type name and a reserved name, like `input` in RFC 0114 I1. `Text`, `line` and `at` are reserved: a binding, parameter or declaration that takes one is E0300 at the name. `Text` used as a value is E0301 at the name. `line` used without `()` is E0301 at the name (RFC 0127 L1).
 
 T2. A text literal `"..."` is an expression of type `Text` wherever an expression may stand. Its value is its bytes after the card's escapes (`\"` and `\\`).
 

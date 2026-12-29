@@ -1,0 +1,15 @@
+--- meta
+id: text-line/two
+rfc: 0127
+kind: run
+--- source
+main io{let a=line()let b=line()print b print a}
+--- stdin
+x
+y
+
+--- expect-stdout
+y
+x
+--- expect-exit
+0

@@ -1,0 +1,12 @@
+--- meta
+id: text-line/no-lf
+rfc: 0127
+kind: run
+--- source
+main io{print line()}
+--- stdin
+ab
+--- expect-stdout
+ab
+--- expect-exit
+0

@@ -1,0 +1,11 @@
+--- meta
+id: text-line/eof
+rfc: 0127
+kind: trap
+--- source
+main io{print line()}
+--- stdin
+--- expect-exit
+1
+--- expect-stderr
+trap: input
