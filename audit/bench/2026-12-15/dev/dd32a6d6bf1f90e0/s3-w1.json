@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar b=0\nvar i=0\nlet n=input()\nwh i<n{\nlet x=input()\nif x>0{b=b+x}else{if 0-x<=b{b=b-(0-x)}}\nput b\ni"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 59
+}

@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0400",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "main{print\"A1 14\"print\"B1 12\"print\"C1 #REF\"print\"E1 #CYCLE\"print\"F1 #CYCLE\"print\"G1 #CYCLE\"print\"H1 #ERR\""
+  }
+ ],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 48
+}

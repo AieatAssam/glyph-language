@@ -3,7 +3,7 @@ id: kernel/stmt-wh
 rfc: 0109
 kind: run
 --- source
-main io{var i=0 wh i<2{put i i=i+1}}
+main io{var i=0 while i<2{print i i=i+1}}
 --- expect-stdout
 0
 1

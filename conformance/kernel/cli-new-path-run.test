@@ -3,7 +3,7 @@ id: kernel/cli-new-path-run
 rfc: 0109
 kind: run
 --- source
-main io{let a=2 put a*3}
+main io{let a=2 print a*3}
 --- expect-stdout
 6
 --- expect-exit

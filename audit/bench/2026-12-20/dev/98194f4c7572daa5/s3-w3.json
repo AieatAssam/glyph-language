@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\n  var buf=arr()\n  var c=input()\n  while c!=-1 {\n    push(buf,c)\n    c=input()\n  }\n  var n=len(buf"
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 318
+}

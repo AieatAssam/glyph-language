@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 12,
+     "start": 11
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "pow2(k Int) Int{var r=1 var i=0 wh i<k{r=r*2 i=i+1}ret r}main io{let n=input() if n==0{put 1}else{put pow2(n-1)"
+  }
+ ],
+ "key": "c66982296ab54e25",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 56
+}

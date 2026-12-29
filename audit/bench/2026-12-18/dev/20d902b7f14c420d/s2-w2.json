@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 34,
+     "start": 33
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "otal=0 var n=input() var i=0 while i<n{var v=input() if v==5{total=total+1}else{} i=i+1} print total}"
+  }
+ ],
+ "key": "20d902b7f14c420d",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 43
+}

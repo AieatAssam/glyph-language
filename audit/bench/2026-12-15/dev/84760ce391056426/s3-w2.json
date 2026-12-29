@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar a0=input()\nvar a1=input()\nvar a2=input()\nvar a3=input()\nvar a4=input()\nvar a5=input()\nif a0>a5{"
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 274
+}

@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "I can't write a correct program from this specification. The Glyph kernel has no way to read the task's i"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 195
+}

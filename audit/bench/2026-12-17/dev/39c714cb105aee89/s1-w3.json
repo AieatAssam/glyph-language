@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 23,
+     "start": 22
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "w(d Int,m Int,y Int) Int{var b=0 var a=0 if m<3{b=m+12 a=y-1}else{a=y b=m} let k=a%100 let j=a/100 let h=(d+13*(b+1)/5+k"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 102
+}

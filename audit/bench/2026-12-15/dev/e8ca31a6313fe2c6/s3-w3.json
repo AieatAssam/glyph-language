@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar s=0\nvar c=0\nwh true{\ns=s+input()\nc=c+1\nif c==0{\nput 0\n}else{\nput s/c\n}\n}\n}"
+  }
+ ],
+ "key": "e8ca31a6313fe2c6",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 44
+}

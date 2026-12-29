@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 48,
+     "start": 47
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " wh go{let v=input() if v==0{go=false}else{if v>100-s{put\"error\"let z=0 put 1/z}s=s+v}}put s}"
+  }
+ ],
+ "key": "4d947f61be52ba64",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 52
+}

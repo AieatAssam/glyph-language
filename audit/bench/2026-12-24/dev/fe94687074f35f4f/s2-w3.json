@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "ts: west\" }\n}\n\nmain() io {\n  var room = 0\n  var loc = arr()\n  push(loc,0)\n  push(loc,1)\n  push(loc,1)\n  push(loc,2)\n  pu"
+  }
+ ],
+ "key": "fe94687074f35f4f",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 742
+}

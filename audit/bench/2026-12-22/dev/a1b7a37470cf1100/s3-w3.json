@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "put()\n  var n = len(s)\n  var i = 0\n  var cur = 0\n  var count = 0\n  while i < n {\n    if s[i] == 32 {\n      if cur > 3 {\n"
+  }
+ ],
+ "key": "a1b7a37470cf1100",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 121
+}

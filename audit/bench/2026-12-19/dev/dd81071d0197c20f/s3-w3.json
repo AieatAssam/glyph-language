@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "t a=input()var best=a[0]var i=1 while i<len(a){if a[i]>best{best=a[i]}else{}i=i+1}print best}"
+  }
+ ],
+ "key": "dd81071d0197c20f",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 42
+}

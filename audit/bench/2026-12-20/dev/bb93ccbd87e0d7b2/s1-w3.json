@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " a=input()let n=len(a)var have=false var last=0 var go=true while go{go=false var best=0 var found=false var i=0 while i"
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 130
+}

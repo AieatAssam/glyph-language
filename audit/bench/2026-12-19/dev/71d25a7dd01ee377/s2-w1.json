@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "var i=0 while i<len(s){let c=s[i]if c==82{pos=pos+1}if c==76 and pos>0{pos=pos-1}i=i+1}print pos}"
+  }
+ ],
+ "key": "71d25a7dd01ee377",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 59
+}

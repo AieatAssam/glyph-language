@@ -1,0 +1,14 @@
+--- meta
+id: kernel/text-len-at
+rfc: 0128
+kind: run
+--- stdin
+AB
+
+--- source
+main io{var t=line() print len(t) print at(t,0)}
+--- expect-stdout
+2
+65
+--- expect-exit
+0

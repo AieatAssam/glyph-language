@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar c=input()\nvar commas=0\nvar pending=false\nwhile c!=-1{\nif c==10{\nprint commas+1\ncommas=0\npending"
+  }
+ ],
+ "key": "3ec4125a217c6f69",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 73
+}

@@ -1,0 +1,8 @@
+--- meta
+id: records/err-ret-one-arm
+rfc: 0116
+kind: compile-error
+--- source
+type T{A|B}f(t T)Int io{match t{A{return 1}B{print 2}}}main io{print f(A)}
+--- expect-errors
+{"code":"E0201","span":{"start":54,"end":55}}

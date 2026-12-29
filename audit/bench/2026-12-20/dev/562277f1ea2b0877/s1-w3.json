@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\n  let s=input()\n  var i=0\n  var cur=0\n  var acc=0\n  var sign=1\n  while i<len(s){\n    let b=s[i]\n "
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 128
+}

@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "printrow(a [Int) io{\n  let n=len(a)\n  if n==0{\n    print \"\"\n  }\n  if n==1{\n    print a[0]\n  }\n  if n==2{\n    print "
+  }
+ ],
+ "key": "234b240aade88f82",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 435
+}

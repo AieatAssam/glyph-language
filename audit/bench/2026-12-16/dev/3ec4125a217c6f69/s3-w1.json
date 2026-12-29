@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 43,
+     "start": 42
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar s=0 var c=input() wh c!=-1{if c==10{if s==1{put commas+1}else{put 0}commas=0 s=0}else{if c==44{commas=commas+1}s=1}c="
+  }
+ ],
+ "key": "3ec4125a217c6f69",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 78
+}

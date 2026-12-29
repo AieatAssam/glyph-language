@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "= 0\n  while i < len(xs) {\n    if xs[i] == 0 {\n      print \"error\"\n      let zero = 0\n      let q = 1 / zero\n      print "
+  }
+ ],
+ "key": "c016e56478233614",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 90
+}

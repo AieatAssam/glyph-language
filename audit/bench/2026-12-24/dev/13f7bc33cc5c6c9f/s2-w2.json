@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " program to give you. The language has only three types (Int, Bool, and arrays of Int), and its only input is `input()`,"
+  }
+ ],
+ "key": "13f7bc33cc5c6c9f",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 145
+}

@@ -3,7 +3,7 @@ id: parse/v6-put
 rfc: 0104
 kind: run
 --- source
-main io{put 1 put 2}
+main io{print 1 print 2}
 --- expect-stdout
 1
 2

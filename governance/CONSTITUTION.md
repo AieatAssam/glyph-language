@@ -8,9 +8,13 @@ The language exists to be written, repaired, and read by language models with as
 
 Its only readers and writers are language models. No human is expected to read or write it. Human readability, familiarity and syntactic sugar are not goals and never justify a token. Every design choice is judged by the tokens a model spends to generate and to parse the code, and by the errors it makes doing so.
 
+**Working first**
+
+A program that does not compile, or gives the wrong answer, wastes every token spent on it and on its repair. Errors are measured by the benchmark (`audit/bench`, quoted in assignments as the findings); tokens are counted by the protected tokeniser. Where the two disagree the measured error rate decides. A rule that models break in the findings is a defect in the language, however few tokens it saves, and so is a task models decline to write because the language or the card lacks what it needs. Token counts choose only among forms that the findings show models write equally well.
+
 **Design principles (agents interpret and trade these off)**
 
-1. **One way to do each thing.** No synonyms, no optional syntax, no style choices. A canonical formatter defines the only valid layout, and that layout is the one with the fewest tokens: no newline, indentation or spacing that exists only to please a human eye.
+1. **One way to do each thing.** No synonyms, no optional syntax, no style choices. A canonical formatter defines the one layout, and that layout is the one with the fewest tokens: no newline, indentation or spacing that exists only to please a human eye. Whether the compiler refuses a program that departs from that layout, or accepts it when its meaning is not in doubt, is for the agents to decide from the findings.
 2. **Local reasoning.** The meaning of a function is determinable from its text and the signatures it references. No implicit global state, no implicit conversions, no operator overloading surprises.
 3. **Explicit effects.** Whether a function can do I/O, allocate, or fail is visible in its signature. A mark that the compiler can work out from the body, or that nearly every function would carry, tells the reader nothing and costs a token: make the common case the unmarked one.
 4. **Errors are data.** Every compiler diagnostic is structured, has a stable code, points at an exact span, and where possible carries a machine-applicable fix. A diagnostic carries nothing a model does not need to repair the code.

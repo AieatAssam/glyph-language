@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "\n  }\n  return 0-s\n} example digits(-1234)==10\n\nmain io{\n  let x=input()\n  print digits(x)\n}"
+  }
+ ],
+ "key": "562ec1f10a3b5d43",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 81
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar n=input()\nvar best=0\nvar cur=0\nvar prev=0\nvar i=0\nwh i<n{\nlet x=input()\nif i==0{\ncur=1\n}else{\ni"
+  }
+ ],
+ "key": "7e2c94b70c02b8e8",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 88
+}

@@ -1,0 +1,8 @@
+--- meta
+id: kernel/card-fail-stmt
+rfc: 0120
+kind: compile-error
+--- source
+main io{fail}
+--- expect-errors
+{"code":"E0100","span":{"start":8,"end":12}}

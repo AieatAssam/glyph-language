@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "w(d Int) Int {\n  var r = 1\n  var i = 0\n  while i < d {\n    r = r * 6\n    i = i + 1\n  }\n  return r\n}\n\nsig(x I"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 294
+}

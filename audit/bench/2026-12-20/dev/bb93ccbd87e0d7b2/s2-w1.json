@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0302",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": ""
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 0
+}

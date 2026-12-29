@@ -1,0 +1,12 @@
+--- meta
+id: spell/sample
+rfc: 0113
+kind: run
+--- source
+sq(n Int)Int{return n*n}example sq(3)==9 main io{var i=1 while i<=3{print sq(i)i=i+1}}
+--- expect-stdout
+1
+4
+9
+--- expect-exit
+0

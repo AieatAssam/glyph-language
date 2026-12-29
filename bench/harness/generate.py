@@ -27,7 +27,9 @@ PY_SYSTEM_BASE = ("You write complete programs. Language: Python 3.\n"
 
 def extract_code(text: str) -> str:
     m = re.search(r"```[A-Za-z0-9_+-]*\n(.*?)```", text, re.S)
-    return (m.group(1) if m else text.strip("\n")).rstrip("\n") + "\n"
+    # No final LF: the fence's line break is not part of the program, and Glyph refuses one (E0002). With it,
+    # 58 of 180 otherwise clean first attempts failed to compile (run 48964434654).
+    return (m.group(1) if m else text.strip("\n")).rstrip("\n")
 
 
 def write_prompt(task: dict, feedback: str) -> str:
@@ -36,7 +38,7 @@ def write_prompt(task: dict, feedback: str) -> str:
 
 
 def read_prompt(program: str, probe: str) -> str:
-    return ("Here is a program:\n\n```\n" + program + "```\n\n"
+    return ("Here is a program:\n\n```\n" + program.rstrip("\n") + "\n```\n\n"
             "Standard input for this run:\n\n```\n" + probe.rstrip("\n") + "\n```\n\n"
             "Predict exactly what the program writes to standard output for this input. "
             "Reply with only that output in one code block.")
@@ -44,7 +46,7 @@ def read_prompt(program: str, probe: str) -> str:
 
 def edit_prompt(task: dict, program: str) -> str:
     return ("Task:\n" + task["prompt"].strip() + "\n\nHere is a program that solves it:\n\n```\n"
-            + program + "```\n\nChange the requirement to this:\n" + task["variant"]["prompt"].strip()
+            + program.rstrip("\n") + "\n```\n\nChange the requirement to this:\n" + task["variant"]["prompt"].strip()
             + "\n\nReply with the complete modified program in one code block.")
 
 
@@ -91,12 +93,18 @@ def real_call(system: str, user: str, model: str) -> str:
                            "messages": [{"role": "user", "content": user}]}).encode("utf-8")
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, headers={
             "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"})
-        with urllib.request.urlopen(req, timeout=300) as r:
-            obj = json.load(r)
-        return "".join(b.get("text", "") for b in obj.get("content", []) if b.get("type") == "text")
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                obj = json.load(r)
+            return "".join(b.get("text", "") for b in obj.get("content", []) if b.get("type") == "text")
+        except urllib.error.HTTPError as exc:
+            # API credits ran out: fall through to the OAuth token when there is one.
+            if not (os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") and b"credit balance" in exc.read().lower()):
+                raise
     p = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", system,
                         "--no-session-persistence", "--tools", ""],
-                       input=user, capture_output=True, text=True, timeout=900)
+                       input=user, capture_output=True, text=True, timeout=900,
+                       env={k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"})
     if p.returncode != 0:
         raise SystemExit("claude -p failed: " + p.stderr[-500:])
     return p.stdout

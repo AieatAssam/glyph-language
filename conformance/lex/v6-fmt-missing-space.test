@@ -3,6 +3,6 @@ id: lex/v6-fmt-missing-space
 rfc: 0104
 kind: compile-error
 --- source
-main io{put 1put 2}
+main io{print 1print 2}
 --- expect-errors
-{"code":"E0002","span":{"start":13,"end":13},"fix":{"span":{"start":13,"end":13},"replacement":" "}}
+{"code":"E0002","span":{"start":15,"end":15},"fix":{"span":{"start":15,"end":15},"replacement":" "}}

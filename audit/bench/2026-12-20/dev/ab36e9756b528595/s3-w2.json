@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 390,
+     "start": 389
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "f pal(buf,s,e){print \"yes\"}else{print \"no\"}}main io{var buf=arr() var c=input() while c!=-1{push(buf,c)c=input()}var n=l"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 233
+}

@@ -3,6 +3,6 @@ id: kernel/kc-effect-example
 rfc: 0109
 kind: compile-error
 --- source
-say Int io{ret 1}ex say()==1 main io{put say()}
+say Int io{return 1}example say()==1 main io{print say()}
 --- expect-errors
-{"code":"E0400","span":{"start":20,"end":23}}
+{"code":"E0400","span":{"start":28,"end":31}}

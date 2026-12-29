@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 236,
+     "start": 235
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var c=input() while c!=-1{var buf=arr() while c!=-1 and c!=10{if isl(c){push(buf,low(c))}c=input()}if ispal(buf){"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 153
+}

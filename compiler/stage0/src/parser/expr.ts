@@ -122,10 +122,11 @@ function primary(tokens: Toks, at: number): Step {
   }
 }
 
-// IDENT, or IDENT "(" [ args ] ")". args = expr { "," expr }.
+// IDENT, IDENT "(" [ args ] ")", or IDENT "[" expr "]" (RFC 0115 A4). args = expr { "," expr }.
 function identOrCall(tokens: Toks, at: number): Step {
   const name = tokens[at];
   const ident: Ident = { kind: 'ident', text: name.text ?? '', start: name.start, end: name.end };
+  if (tokens[at + 1].kind === Kind.LBRACKET) return indexOf(tokens, ident, at + 2);
   if (tokens[at + 1].kind !== Kind.LPAREN) {
     return { expr: { kind: 'name', text: ident.text, start: name.start, end: name.end }, next: at + 1 };
   }
@@ -144,6 +145,18 @@ function identOrCall(tokens: Toks, at: number): Step {
   if (tokens[i].kind !== Kind.RPAREN) return errAt(tokens[i]);
   const expr: Expr = { kind: 'call', callee: ident, args, start: name.start, end: tokens[i].end };
   return { expr, next: i + 1 };
+}
+
+// The index part of NAME "[" expr "]" (index_expr, RFC 0115 A4), with the expression at tokens[at]. The span runs
+// from the name to the closing bracket. A `[` after anything else is not reached here: the caller stops
+// before it, and the statement or block then gives E0100 at that `[`.
+function indexOf(tokens: Toks, array: Ident, at: number): Step {
+  const index = orExpr(tokens, at);
+  if ('code' in index) return index;
+  const close = tokens[index.next];
+  if (close.kind !== Kind.RBRACKET) return errAt(close);
+  const expr: Expr = { kind: 'index', array, index: index.expr, start: array.start, end: close.end };
+  return { expr, next: index.next + 1 };
 }
 
 // "(" expr ")". The group keeps the parentheses' span.

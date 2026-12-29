@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{let n=input() var p=1 var i=0 wh i<n{let v=input() if v==0{put\"error\" let z=0 put 1/z}else{}p=p*v i=i+1}put p}"
+  }
+ ],
+ "key": "c016e56478233614",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 53
+}

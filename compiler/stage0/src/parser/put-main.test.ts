@@ -1,4 +1,4 @@
-// Tests for the RFC 0104 walking-skeleton form, `NAME io{ put INT }`, with no fn keyword. The
+// Tests for the RFC 0104 walking-skeleton form, `NAME io{ print INT }`, with no fn keyword (RFC 0113 W2). The
 // spans are counted by hand from byte 0 of each source.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,20 +13,20 @@ const parseText = (text: string) => {
   return parse(tokens);
 };
 
-test('main io{put 1} parses to one function whose body is one put with the argument 1', () => {
-  // main 0..4, io 5..7, { at 7, put 8..11, 1 at 12..13, } at 13.
-  assert.deepEqual(parseText('main io{put 1}'), {
+test('main io{print 1} parses to one function whose body is one print with the argument 1', () => {
+  // main 0..4, io 5..7, { at 7, print 8..13, 1 at 14..15, } at 15.
+  assert.deepEqual(parseText('main io{print 1}'), {
     tree: {
       fn: {
         name: { text: 'main', start: 0, end: 4 },
         body: {
-          callee: { text: 'put', start: 8, end: 11 },
-          arg: { text: '1', start: 12, end: 13 },
+          callee: { text: 'print', start: 8, end: 13 },
+          arg: { text: '1', start: 14, end: 15 },
           start: 8,
-          end: 13,
+          end: 15,
         },
         start: 0,
-        end: 14,
+        end: 16,
       },
     },
   });
@@ -39,16 +39,16 @@ test('main io{} parses to a function with no call', () => {
   assert.deepEqual([r.tree.fn.start, r.tree.fn.end], [0, 9]);
 });
 
-test('a number where put belongs is E0100 at that number', () => {
+test('a number where print belongs is E0100 at that number', () => {
   // main 0..4, io 5..7, { at 7, the 1 at 8..9.
   assert.deepEqual(parseText('main io{1}'), { error: { code: 'E0100', start: 8, end: 9 } });
 });
 
 test('an unclosed block is E0100 at end of file', () => {
-  assert.deepEqual(parseText('main io{put 1'), { error: { code: 'E0100', start: 13, end: 13 } });
+  assert.deepEqual(parseText('main io{print 1'), { error: { code: 'E0100', start: 15, end: 15 } });
 });
 
-test('compile of main io{put 1} gives a module, so bin/glyphc run can print 1', () => {
-  const compiled = compile(Buffer.from('main io{put 1}', 'utf8'));
+test('compile of main io{print 1} gives a module, so bin/glyphc run can print 1', () => {
+  const compiled = compile(Buffer.from('main io{print 1}', 'utf8'));
   assert.ok('wasm' in compiled, 'reason' in compiled ? compiled.reason : '');
 });

@@ -3,6 +3,6 @@ id: kernel/kc-example-stack
 rfc: 0109
 kind: compile-error
 --- source
-f(n Int)Bool{ret f(n)}ex f(1)main io{}
+f(n Int)Bool{return f(n)}example f(1)main io{}
 --- expect-errors
-{"code":"E0202","span":{"start":22,"end":29}}
+{"code":"E0202","span":{"start":25,"end":37}}

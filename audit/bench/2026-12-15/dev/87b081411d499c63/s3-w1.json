@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 29,
+     "start": 28
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "t,b Int)Int{ret a/b}\nmain io{wh true{let a=input()let b=input()put div(a,b)}}"
+  }
+ ],
+ "key": "87b081411d499c63",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 31
+}

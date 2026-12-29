@@ -4,6 +4,6 @@ rfc: 0104
 kind: compile-error
 source-escapes: hex
 --- source
-main io{put"\xEF\xBB\xBF"}
+main io{print"\xEF\xBB\xBF"}
 --- expect-errors
-{"code":"E0001","span":{"start":12,"end":15}}
+{"code":"E0001","span":{"start":14,"end":17}}

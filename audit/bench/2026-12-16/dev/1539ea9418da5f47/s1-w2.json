@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 11,
+     "start": 10
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "isl(c Int) Bool{ret c>=65 and c<=90 or c>=97 and c<=122}main io{var c1=0 var c2=0 var c3=0 var c4=0 var c5=0 v"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 827
+}

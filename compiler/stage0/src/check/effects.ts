@@ -11,7 +11,8 @@ import type { Block, CallExpr, Decl, Expr, Stmt } from '../parser/ast.ts';
 // Returns every E0400 in the declarations, in source order. A function with `io` is not checked: it
 // may call and put freely (F2).
 export function checkEffects(decls: readonly Decl[]): Diagnostic[] {
-  const io = new Set<string>();
+  // input and line are built-ins with the io effect (RFC 0114 I2, RFC 0128 T8).
+  const io = new Set<string>(['input', 'line', 'more']);
   for (const d of decls) {
     if (d.io !== null) io.add(d.name.text);
   }
@@ -36,22 +37,27 @@ function walkStmt(s: Stmt, io: ReadonlySet<string>, out: Diagnostic[]): void {
     case 'call-stmt':
       walkCall(s.call, io, out);
       break;
-    case 'put':
-      // The keyword `put` is 3 bytes from the start of the statement.
-      out.push(effectError(s.start, s.start + 'put'.length));
-      walkExpr(s.value, io, out);
+    case 'print':
+      // The keyword `print` is the first five bytes of the statement.
+      out.push(effectError(s.start, s.start + 'print'.length));
+      for (const e of s.values) walkExpr(e, io, out);
       break;
     case 'if':
       walkExpr(s.cond, io, out);
       walkBlock(s.thenBlock, io, out);
       if (s.elseBlock !== null) walkBlock(s.elseBlock, io, out);
       break;
-    case 'wh':
+    case 'while':
       walkExpr(s.cond, io, out);
       walkBlock(s.body, io, out);
       break;
-    case 'ret':
+    case 'return':
       if (s.value !== null) walkExpr(s.value, io, out);
+      break;
+    case 'match':
+      // RFC 0116 M7: the scrutinee and each arm's block are walked like any other statements.
+      walkExpr(s.scrutinee, io, out);
+      for (const arm of s.arms) walkBlock(arm.body, io, out);
       break;
   }
 }

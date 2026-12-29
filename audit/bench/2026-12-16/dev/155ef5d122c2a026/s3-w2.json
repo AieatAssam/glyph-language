@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```glyph\npw(k Int)Int{\nvar p=1\nvar j=0\nwh j<k{p=p*2 j=j+1}\nret p\n}\nisb(v Int,k Int)Bool{ret (v/pw(k)"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 327
+}

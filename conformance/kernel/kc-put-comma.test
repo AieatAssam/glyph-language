@@ -3,6 +3,6 @@ id: kernel/kc-put-comma
 rfc: 0109
 kind: compile-error
 --- source
-main io{put(1,2)}
+main io{print(1,2)}
 --- expect-errors
-{"code":"E0100","span":{"start":13,"end":14}}
+{"code":"E0100","span":{"start":15,"end":16}}

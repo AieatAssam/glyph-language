@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nlet s=input()\nlet n=len(s)\nvar cnt=arr()\nvar k=0\nwhile k<=n{\npush(cnt,0)\nk=k+1\n}\nvar cur=0\nvar j=0\n"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 126
+}

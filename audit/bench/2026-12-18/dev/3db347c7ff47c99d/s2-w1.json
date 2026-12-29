@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 30,
+     "start": 29
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "Ok(Int)|Ref|Cyc|Err}\na1 Res{\nreturn Ok(5)\n}\na2 Res{\nmatch a1(){\nOk(x){\nreturn Ok(x+3)\n}\nRef{\nreturn Ref\n}\nCyc{\nreturn Cy"
+  }
+ ],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 238
+}

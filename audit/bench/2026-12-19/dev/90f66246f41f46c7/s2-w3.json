@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 47,
+     "start": 46
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " i<len(a){let x=a[i] var j=i var go=true while go{if j>0{if a[j-1]>x{a[j]=a[j-1] j=j-1}else{go=false}}else{go=false}} a["
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 126
+}

@@ -1,0 +1,8 @@
+--- meta
+id: kernel/input-err-example
+rfc: 0114
+kind: compile-error
+--- source
+f Int{return 1}example input()==1 main io{print f()}
+--- expect-errors
+{"code":"E0400","span":{"start":23,"end":28}}

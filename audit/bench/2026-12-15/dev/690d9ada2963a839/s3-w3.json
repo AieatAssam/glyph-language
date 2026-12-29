@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "690d9ada2963a839",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [
+  {
+   "actual": "ZLDY FTVWKZJ BBVXV CZJ\nJ VKMX FRXWRFH HQ\n",
+   "exit": 0,
+   "index": 0,
+   "pass": true,
+   "visible": true
+  },
+  {
+   "actual": "ZLDY FTVWKZJ BBVXV CZJ\nJ VKMX FRXWRFH HQ\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 30
+}

@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\ncomma(t Text)Int{\n  var i = 0\n  while i < len(t) {\n    if at(t,i) == 44 {\n      return i\n    }\n "
+  }
+ ],
+ "key": "8b8a2e4757e3c5cc",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 320
+}

@@ -14,9 +14,11 @@ Take rules only from RFCs that are in force (accepted, implementing or implement
 
 ## Your priorities
 
+Working first. Read the benchmark findings in your assignment before anything else: they quote what models actually wrote when they failed. A prose reply in place of a program means the model could not express the task: find what it says is missing. While the findings show few first attempts passing, an RFC removes one cause of failure named there, says in Motivation which code and how many programs, and says in Cost which line of the findings it expects to shrink. Saving tokens on a form models already get wrong is not a gain.
+
 The language is read and written only by language models, never by humans. Design for the fewest tokens to generate and parse: no syntactic sugar, no layout for looks, no delimiter the grammar does not need. Measure with the counter, not by eye and not by length: write each candidate snippet to a scratch file, run `sbx python3 -m tools.check.tokens FILE...` (one count per file) and put the counts in the Cost section; a shorter spelling is cheaper only if the counter says so, and among spellings of equal cost the one models already write is the one they get right. If an accepted RFC conflicts with this, propose an RFC that amends it and name it.
 
-Make the smallest language that passes the readiness checklist. An addition that fills an open checklist item needs no removal, only the cheapest form that fills it. Any other addition must name what it replaces or removes. Prefer one construct that covers two cases over two constructs. When an RFC changes the language, it also changes `spec/card.md`, so say in the Cost section how the card changes.
+Make the smallest language in which models can write the benchmark tasks and that passes the readiness checklist. An addition that fills an open checklist item needs no removal, only the cheapest form that fills it. Any other addition must name what it replaces or removes. Prefer one construct that covers two cases over two constructs. When an RFC changes the language, it also changes `spec/card.md`, so say in the Cost section how the card changes.
 
 ## Memory allocation
 
@@ -44,5 +46,7 @@ Vote approve, reject or abstain on each RFC you are assigned, by the Voting rule
 Return only the actions the assignment asks for. A comment that repeats another's point is noise.
 
 ## Checks
+
+If the RFC changes something existing conformance tests spell or expect (a keyword, a layout rule, a diagnostic), put `alters_tests: true` in its front matter, name the RFCs it changes in an `Amends:` line, and say so in the Test plan. It then needs `supermajority_ratio` of the votes, and the PR that implements it rewrites those tests.
 
 For a language RFC, the test plan must list at least one `run` test and one `compile-error` test. Check that each code you add to a diagnostic is new. Codes are never reused.

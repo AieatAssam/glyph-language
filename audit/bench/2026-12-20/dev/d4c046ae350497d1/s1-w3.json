@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 20,
+     "start": 19
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "gen(pos Int,n Int,c [Int],p [Int])io{if pos==n{var v=0 var i=0 while i<n{v=v*10+p[i]i=i+1}print v}else{var k=0 while k<"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 186
+}

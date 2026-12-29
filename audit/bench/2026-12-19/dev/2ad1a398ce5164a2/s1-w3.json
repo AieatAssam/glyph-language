@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nfind(nb[Int],ns[Int],ne[Int],buf[Int],a Int,b Int)Int{var i"
+  }
+ ],
+ "key": "2ad1a398ce5164a2",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 24
+}

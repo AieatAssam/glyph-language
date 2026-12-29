@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 58,
+     "start": 57
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=false var c=input() wh c!=-1{if c==10{if f{s=s+m n=n+1}m=0 f=false}else{if c==44{f=true}else{if f{m=m*10+c-48}}}c=input"
+  }
+ ],
+ "key": "e8ca31a6313fe2c6",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 105
+}

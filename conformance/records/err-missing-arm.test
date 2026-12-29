@@ -1,0 +1,8 @@
+--- meta
+id: records/err-missing-arm
+rfc: 0116
+kind: compile-error
+--- source
+type T{A|B}main io{match A{A{}}}
+--- expect-errors
+{"code":"E0205","span":{"start":30,"end":31}}

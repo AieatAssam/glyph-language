@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar k=0\nvar s1=0\nvar s2=0\nvar s3=0\nvar s4=0\nvar i=0\nwh i<4{\nlet x=input()\nvar f=0\nif k>=1 and s1="
+  }
+ ],
+ "key": "9e82691a15d0a6e3",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 201
+}

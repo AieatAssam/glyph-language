@@ -1,0 +1,12 @@
+--- meta
+id: kernel/card-int-sign
+rfc: 0125
+kind: run
+--- source
+main io{print -7/2 print -7%3 print 7%-3}
+--- expect-stdout
+-3
+-1
+1
+--- expect-exit
+0

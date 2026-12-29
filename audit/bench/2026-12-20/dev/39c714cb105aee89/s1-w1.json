@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 85,
+     "start": 84
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "]-48 k=k+1}return v} dow(y Int,m Int,d Int)Int{var t=arr()push(t,0)push(t,3)push(t,2)push(t,5)push(t,0)push(t,3)push(t,5"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 210
+}

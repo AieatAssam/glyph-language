@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar a=arr()\nvar v=input()\nwhile v!=-1{\npush(a,v)\nv=input()\n}\nvar n=len(a)\nvar best=0\nvar run=0\nva"
+  }
+ ],
+ "key": "7e2c94b70c02b8e8",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 104
+}

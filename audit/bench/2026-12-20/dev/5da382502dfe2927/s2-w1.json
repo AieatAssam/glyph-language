@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 17,
+     "start": 16
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "isqrt(n Int)Int{\nvar lo=0\nvar hi=3037000499\nwhile lo<hi{\nlet mid=(lo+hi+1)/2\nif mid<=n/mid{\nlo=mid\n}else{\nhi=mid-1\n}"
+  }
+ ],
+ "key": "5da382502dfe2927",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 97
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 176,
+     "start": 175
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " and t==2{put\"C B\"}}\nhanoi(n Int,f Int,t Int,s Int)io{if n>0{hanoi(n-1,f,s,t)mv(f,t)hanoi(n-1,s,t,f)}}\nmain io{let n=inp"
+  }
+ ],
+ "key": "0ae9e9b9a5308b65",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 145
+}

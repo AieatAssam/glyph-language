@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 7,
+     "start": 6
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sort(a [Int]) {\n  var i=1\n  while i<len(a){\n    var j=i\n    var go=true\n    while go{\n      if j>0{\n      "
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 177
+}

@@ -48,6 +48,17 @@ def _emit(root, type, subject, data, idem, actor="mergebot"):
 
 # ---- open: owner changes and the cycle marker --------------------------------
 
+def mark_superseded(root, n: str) -> None:
+    """Write `status: superseded` into the RFC file. The event alone left rfcs/0020-kernel-v8.md saying
+    `accepted` for 18 days; the architect read the file and ruled its test in force (PR 1136, issue 1148)."""
+    for f in (Path(root) / "rfcs").glob(f"{n}-*.md"):
+        text = f.read_text(encoding="utf-8")
+        if text.startswith("---\n"):
+            head, sep, body = text.partition("\n---\n")
+            f.write_text(re.sub(r"^status:.*$", "status: superseded", head, count=1, flags=re.M) + sep + body,
+                         encoding="utf-8")
+
+
 def owner_scan(root) -> int:
     """Record protected-path commits made by the owner since the last owner event. Returns count."""
     owner = [e for e in audit.load_events(root) if e["type"] in set(OWNER_KINDS.values())
@@ -64,6 +75,7 @@ def owner_scan(root) -> int:
             if _emit(root, "rfc_superseded", {"rfc": n}, {"rfc": n, "commit": sha, "reason": "owner"},
                      f"owner:{sha}:supersede:{n}"):
                 count += 1
+                mark_superseded(root, n)
         for path in gitops.git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).split():
             if not R.is_protected(path):
                 continue
@@ -109,11 +121,28 @@ def cmd_open(root, night=False) -> dict:
     out = {"owner_events": owner_scan(root)}
     if night:
         out["issues_swept"] = issue_sweep(root)
+        # A PR of a rejected, lapsed or superseded RFC can never pass rule 2, yet it was checked every
+        # cycle: PRs 71, 373, 430, 478 and 582 stayed open three weeks after their RFCs died.
+        st = S.load_state(root)
+        out["prs_closed"] = [close_pr(root, p["number"], f"RFC {p['rfc']} is {st['rfcs'][p['rfc']]['status']}.")["pr"]
+                             for p in list(st["prs"].values()) if p["status"] == "open" and p.get("rfc") in st["rfcs"]
+                             and st["rfcs"][p["rfc"]]["status"] in ("rejected", "withdrawn", "lapsed", "superseded")]
+        # A PR without an RFC has no one assigned to fix it: PR 1269 sat with changes requested for a week
+        # (65 reviews) and PR 1312 with a red gate. One that passes merges within a day, so an unmoved head
+        # after `stale_pr_days` is stuck; its author opens a new PR if the change still matters.
+        moved = {}
+        for e in audit.load_events(root):
+            if e.get("type") in ("pr_opened", "pr_updated"):
+                moved[str((e.get("subject") or {}).get("pr"))] = e["ts"][:10]
+        cutoff = (datetime.date.fromisoformat(run_date()) - datetime.timedelta(days=int(_rules(root).get("stale_pr_days", 3)))).isoformat()
+        out["prs_closed"] += [close_pr(root, p["number"], f"No update since {moved[k]}; open a new PR if this is still needed.")["pr"]
+                              for k, p in list(st["prs"].items())
+                              if p["status"] == "open" and not p.get("rfc") and moved.get(k, cutoff) < cutoff]
     if not night:
         cycle = cycle_id()
         _emit(root, "cycle_started", {}, {"cycle": cycle}, f"cycle:{cycle}")
         out["cycle"] = cycle
-    out["commit"] = gitops.commit_all(root, "Audit: open\n\nBot: mergebot", paths=["audit"])
+    out["commit"] = gitops.commit_all(root, "Audit: open\n\nBot: mergebot", paths=["audit", "rfcs"])
     gitops.remote_sync(root)
     return out
 
@@ -149,7 +178,7 @@ def cmd_ingest(root, pubdirs) -> dict:
     if not ok:
         raise SystemExit(f"audit chain broken at seq {bad}")
     thresholds = _rules(root)
-    appended = refused = 0
+    appended = refused = sessions = sessions_failed = 0
     for pub in map(Path, pubdirs):
         for ev in _load_pub_lines(pub / "events.jsonl"):
             st = S.load_state(root)
@@ -173,6 +202,8 @@ def cmd_ingest(root, pubdirs) -> dict:
             tpath = sess / "transcript.jsonl"
             digest = hashlib.sha256(tpath.read_bytes()).hexdigest() if tpath.exists() else None
             kind = "session_ended" if meta["outcome"] == "ok" else "session_failed"
+            sessions += 1
+            sessions_failed += kind == "session_failed"
             data = {"outcome": meta["outcome"], "usage": meta.get("usage", {}),
                     "transcript_sha256": digest}
             if audit.append_event(root, type=kind, actor=meta["agent"], session=meta["session"],
@@ -186,7 +217,8 @@ def cmd_ingest(root, pubdirs) -> dict:
                     f.write(tpath.read_bytes())
     sha = gitops.commit_all(root, "Audit: ingest\n\nBot: mergebot", paths=["audit"])
     gitops.remote_sync(root)
-    return {"appended": appended, "refused": refused, "commit": sha}
+    return {"appended": appended, "refused": refused, "commit": sha,
+            "sessions": sessions, "sessions_failed": sessions_failed}
 
 
 # ---- decide: RFC lifecycle and votes ----------------------------------------
@@ -265,13 +297,19 @@ def cmd_decide(root) -> dict:
             decided.append((n, res["outcome"]))
     # Accepted RFCs start implementing while there is room; overdue ones lapse.
     st = S.load_state(root)
+    # RULES.md rule 9: an RFC an owner brief asked for does not lapse and takes a free slot first.
+    try:
+        briefs = {b["slug"] for b in yaml.safe_load((Path(root) / "governance" / "BRIEFS.yml").read_text(encoding="utf-8"))["briefs"]}
+    except (OSError, KeyError, TypeError, yaml.YAMLError):
+        briefs = set()
+    is_brief = lambda n: re.sub(r"-v\d+$", "", st["rfcs"][n].get("slug") or "") in briefs
     for n in sorted(st["rfcs"]):
         rec = st["rfcs"][n]
-        if rec["status"] == "implementing" and F.implementing_lapsed(st, rec, rules):
+        if rec["status"] == "implementing" and not is_brief(n) and F.implementing_lapsed(st, rec, rules):
             _emit(root, "rfc_lapsed", {"rfc": n}, {"rfc": n, "reason": "implementing window expired"},
                   f"lapsed:{n}")
     st = S.load_state(root)
-    for n in sorted(st["rfcs"]):
+    for n in sorted(st["rfcs"], key=lambda n: (not is_brief(n), n)):
         if st["rfcs"][n]["status"] == "accepted" and F.implementing_count(st) < rules["max_implementing"]:
             _set_status(root, n, "implementing", "capacity available")
             st = S.load_state(root)
@@ -292,9 +330,9 @@ def _read_json(path: Path):
 
 
 def _stale(root, check) -> bool:
-    """True when base moved, outside audit/, since the check ran."""
+    """True when base moved, outside audit/ and plan files, since the check ran."""
     out = gitops.git(root, "diff", "--name-only", f"{check['base_sha']}..HEAD", "--", ".",
-                     ":(exclude)audit")
+                     ":(exclude)audit", ":(exclude)rfcs/*.plan.md")
     return bool(out.strip())
 
 
@@ -328,6 +366,7 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
         if e["type"] == "pr_updated" and (e.get("data") or {}).get("head_sha"):
             for f in e["data"].get("files") or []:
                 last_push[(str((e.get("subject") or {}).get("pr")), f)] = e["actor"]
+    merged_plans = []
     for n in sorted(st["prs"], key=int):
         pr = st["prs"][n]
         if pr["status"] != "open":
@@ -344,7 +383,11 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
             "pr": {"class": pr["class"], "role": RO.role_of(roster, pushers.get((n, pr["head_sha"]), pr["author"])),
                    "rfc_present": rfc is not None, "rfc_status": rfc["status"] if rfc else None,
                    # A founding RFC redefines the base syntax, so it may rewrite existing tests (rule 6).
-                   "rfc_accepted_super": bool(rfc and (rfc.get("accepted_super") or re.fullmatch(
+                   "rfc_accepted_super": bool(rfc and (rfc.get("accepted_super")
+                                                      or (rfc["status"] in ("accepted", "implementing", "implemented")
+                                                          and F.supermajority(rfc, RO.voters(roster), rules)
+                                                          and _amends(root, pr["rfc"]))
+                                                      or re.fullmatch(
                        r"(name|lexical-syntax|kernel|diagnostic-style)(-v\d+)?", rfc.get("slug") or ""))),
                    "breaking": bool(rfc and rfc.get("breaking")),
                    "changed_files": changed,
@@ -382,13 +425,16 @@ def cmd_merge(root, checkdir, benchdir=None) -> dict:
                           f"stuck:{n}:{count}")
             continue
         res = _merge_one(root, n, pr, rfc, check, rules)
+        if res is not None and res.get("plan_only"):
+            merged_plans.append(res["merged"])  # a plan changes nothing the checks read: keep merging
+            continue
         if res is not None:
             return res
     # Nothing merged: still publish the check_run and gate_blocked events (review planning reads them).
     sha = gitops.commit_all(root, "Audit: gate\n\nBot: mergebot", paths=["audit"])
     if sha:
         gitops.remote_sync(root)
-    return {"merged": None, "commit": sha}
+    return {"merged": merged_plans[-1] if merged_plans else None, "merged_plans": merged_plans, "commit": sha}
 
 
 UNTICKED = re.compile(r"^\s*- \[ \]", re.M)
@@ -460,7 +506,7 @@ def _merge_one(root, n, pr, rfc, check, rules) -> dict:
     gitops.remote_sync(root)
     if not gh.dry():
         gh.pr_merged(int(n), merge_sha, cwd=root)
-    return {"merged": int(n), "sha": merge_sha, "spec_version": new_version}
+    return {"merged": int(n), "sha": merge_sha, "spec_version": new_version, "plan_only": plan_only}
 
 
 # ---- close: daily digest, transcripts to orphan branch, tag ------------------
@@ -598,6 +644,12 @@ def _bench_baseline(root, res: Path) -> dict:
                             paths=["audit", "bench/baselines"])
     gitops.remote_sync(root)
     return {"scope": "baseline", "model": model, "fitness": data["fitness"], "commit": sha}
+
+
+def _amends(root, n) -> bool:
+    """The RFC's text has an `Amends:` line: it changes in-force text, so its PR may have old tests to rewrite."""
+    return any(re.search(r"^Amends:", p.read_text(encoding="utf-8"), re.M)
+               for p in Path(root, "rfcs").glob(f"{n}-*.md"))
 
 
 def _bench_nightly(root, res: Path, heldout) -> dict:
@@ -739,6 +791,11 @@ def main(argv=None) -> int:
         out = cmd_bootstrap(root, a.wasm)
     elif a.cmd == "ingest":
         out = cmd_ingest(root, a.pubdirs)
+        if out["sessions"] and out["sessions_failed"] == out["sessions"]:
+            # Audit is already committed; fail the job so a dead phase is visible.
+            print(json.dumps(out, sort_keys=True))
+            print(f"all {out['sessions']} agent sessions failed", file=sys.stderr)
+            return 1
     elif a.cmd == "decide":
         out = cmd_decide(root)
     elif a.cmd == "merge":

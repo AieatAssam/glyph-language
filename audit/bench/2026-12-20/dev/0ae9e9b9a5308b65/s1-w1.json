@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 157,
+     "start": 156
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "}else{print\"C B\"}}}}\nhanoi(n Int,f Int,t Int,v Int)io{if n>0{hanoi(n-1,f,v,t)emit(f,t)hanoi(n-1,v,t,f)}}\nmain io{let n=i"
+  }
+ ],
+ "key": "0ae9e9b9a5308b65",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 126
+}

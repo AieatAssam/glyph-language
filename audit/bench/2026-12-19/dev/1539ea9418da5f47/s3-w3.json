@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 234,
+     "start": 233
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "]+1}if n[1]==1{print \"1 1\"}if n[1]==2{print \"1 2\"}if n[1]==3{print \"1 3\"}if n[1]==4{print \"1 4\"}if n[1]==5{print \"1 5\"}i"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 1152
+}

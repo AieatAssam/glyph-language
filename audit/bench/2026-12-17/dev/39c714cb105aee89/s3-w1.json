@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 41,
+     "start": 40
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "0 if m==2{r=3}else{} if m==3{r=2}else{} if m==4{r=5}else{} if m==5{r=0}else{} if m==6{r=3}else{} if m==7{r=5}else{} if m"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 203
+}

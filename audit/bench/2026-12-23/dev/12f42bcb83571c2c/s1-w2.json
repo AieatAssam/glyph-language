@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nemit(ops [Int], args [Int], o Int, a Int) {\n  push(ops,o)\n  push(args,a)\n}\n\ngrow(st [Int], sp In"
+  }
+ ],
+ "key": "12f42bcb83571c2c",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 600
+}

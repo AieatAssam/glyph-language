@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 171,
+     "start": 170
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "se{num=num*10+c-48}} c=input()}acc=acc+sign*num print acc}"
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 82
+}

@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "put()\n  let n = len(a)\n  if n == 0 {\n    print \"error\"\n    let z = arr()\n    print z[0]\n  }\n  var i = 1\n  while i < n {\n"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 170
+}

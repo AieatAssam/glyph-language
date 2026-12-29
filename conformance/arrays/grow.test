@@ -1,0 +1,11 @@
+--- meta
+id: arrays/grow
+rfc: 0115
+kind: run
+--- source
+main io{var a=arr()var i=0 while i<100{push(a,i)i=i+1}print len(a)print len(a)-1}
+--- expect-stdout
+100
+99
+--- expect-exit
+0

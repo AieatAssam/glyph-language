@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 18,
+     "start": 17
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "digits(n Int)Int{\nlet l=301029995663981\nlet p=n*l\nret p/1000000000000000+1\n}\nmain io{\nlet n=input()\nlet d=digits(n)\np"
+  }
+ ],
+ "key": "2a924c8e8bc7977f",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 50
+}

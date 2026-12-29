@@ -42,13 +42,14 @@ test('no severity, message, file, line or column is written on any lexical recor
 });
 
 test('an E0002 record from lex() has the span of the gap and its canonical fix', () => {
-  // A line feed between two words is E0002, and the fix is one space (RFC 0104 rule 4).
-  const { tokens, error } = lex(Buffer.from('let a=1\nlet b=2\n', 'utf8'));
+  // An empty gap between the integer 1 and the word let is E0002, zero-length, fixed by one space
+  // (RFC 0119 rule 2b). A line feed in the gap would now be accepted.
+  const { tokens, error } = lex(Buffer.from('let a=1let b=2\n', 'utf8'));
   assert.deepEqual(tokens, []);
   assert.ok(error !== null);
   assert.equal(
     lexErrorLine(error),
-    '{"code":"E0002","span":{"start":7,"end":8},"fix":{"span":{"start":7,"end":8},"replacement":" "}}',
+    '{"code":"E0002","span":{"start":7,"end":7},"fix":{"span":{"start":7,"end":7},"replacement":" "}}',
   );
 });
 

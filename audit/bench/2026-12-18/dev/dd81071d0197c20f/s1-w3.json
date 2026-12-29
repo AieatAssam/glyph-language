@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 31,
+     "start": 31
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " best=input()var k=1while k<7{let v=input()if v>best{best=v}else{}k=k+1}print best}"
+  }
+ ],
+ "key": "dd81071d0197c20f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 37
+}

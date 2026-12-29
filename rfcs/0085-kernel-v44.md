@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 votes:
   designer-min: abstain
   designer-prag: abstain

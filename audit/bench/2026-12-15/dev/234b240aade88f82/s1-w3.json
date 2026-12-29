@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 75,
+     "start": 74
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " c3=0 var ch=input() wh ch!=-1{if ch==10{put s s=0 k=0}else{if ch>=48 and ch<=57{if k==0{c0=c0+ch-48}else{if k==1{c1=c1+"
+  }
+ ],
+ "key": "234b240aade88f82",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 146
+}

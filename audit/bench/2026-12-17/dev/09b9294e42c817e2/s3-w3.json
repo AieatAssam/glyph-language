@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar c=0\nwh true{\nvar k=input()\nif k==105{c=c+1}else{if k==100{c=c-1}else{c=0}}\nput c\n}\n}"
+  }
+ ],
+ "key": "09b9294e42c817e2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 46
+}

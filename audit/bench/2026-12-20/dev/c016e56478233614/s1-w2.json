@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 97,
+     "start": 96
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "se{}i=i+1}if z{print \"error\"let e=arr()print e[0]}else{}var p=1 var j=0 while j<len(a){p=p*a[j]j=j+1}print p}"
+  }
+ ],
+ "key": "c016e56478233614",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 79
+}

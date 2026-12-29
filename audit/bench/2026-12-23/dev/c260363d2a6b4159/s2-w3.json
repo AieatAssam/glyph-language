@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "r i=0\n  while i<len(s) {\n    if s[i]==40 {\n      d=d+1\n    } else {\n      if s[i]==41 {\n        d=d-1\n      }\n    }\n    "
+  }
+ ],
+ "key": "c260363d2a6b4159",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 111
+}

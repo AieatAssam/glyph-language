@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 79,
+     "start": 78
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " go==1{let c=input() if c==0{if h{put t}else{put\"empty\"}}else{if c==1{if h{go=0}else{skip=0}}else{if c==2{let v=input() "
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 121
+}

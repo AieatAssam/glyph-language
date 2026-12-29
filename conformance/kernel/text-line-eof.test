@@ -1,0 +1,10 @@
+--- meta
+id: kernel/text-line-eof
+rfc: 0128
+kind: trap
+--- source
+main io{print line()}
+--- expect-exit
+1
+--- expect-stderr
+trap: input

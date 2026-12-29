@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "tep(c Int,s Int)Int{\nif s==0{ret c+1}\nif s==1{ret c-1}\nret 0\n}\nmain io{\nvar c=0\nwh true{\nvar s=input()\nc=step(c,s)\nput c"
+  }
+ ],
+ "key": "09b9294e42c817e2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 59
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar d=0\nvar ok=true\nvar c=input()\nwhile c!=10{\nif c==40{\nd=d+1\n}else{\nif c==41{\nif d==0{\nok=false\n}"
+  }
+ ],
+ "key": "c260363d2a6b4159",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 84
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 168,
+     "start": 167
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " c9=0 var ch=input() var go=1 wh go==1{if ch==-1{go=0 ch=32}if isl(ch){n=n+1}else{if n==1{c1=c1+1}else{if n==2{c2=c2+1}e"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 360
+}

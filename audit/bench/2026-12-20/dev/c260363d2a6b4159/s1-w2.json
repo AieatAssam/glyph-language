@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{let s=input() var d=0 var bad=false var i=0 while i<len(s){if s[i]==40{d=d+1}else{if s[i]==41{d=d-1 if d<0{bad=tr"
+  }
+ ],
+ "key": "c260363d2a6b4159",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 80
+}

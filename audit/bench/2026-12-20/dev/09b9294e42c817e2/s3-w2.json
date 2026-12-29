@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 12,
+     "start": 11
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "step(v Int, c Int) Int {\nif c == 114 {\nreturn 0\n}else{\nif c == 105 {\nreturn v + 1\n}else{\nreturn v - 1\n}\n}\n}\n\nma"
+  }
+ ],
+ "key": "09b9294e42c817e2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 73
+}

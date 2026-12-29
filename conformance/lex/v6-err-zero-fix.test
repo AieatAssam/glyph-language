@@ -3,6 +3,6 @@ id: lex/v6-err-zero-fix
 rfc: 0104
 kind: compile-error
 --- source
-main io{put 007}
+main io{print 007}
 --- expect-errors
-{"code":"E0006","span":{"start":12,"end":15},"fix":{"span":{"start":12,"end":15},"replacement":"7"}}
+{"code":"E0006","span":{"start":14,"end":17},"fix":{"span":{"start":14,"end":17},"replacement":"7"}}

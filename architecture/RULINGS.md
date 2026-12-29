@@ -217,3 +217,203 @@ Implementers must:
 - Do not state, test or implement a span for `E0010`. Do not invent one in the compiler.
 - Keep the "no conformance test for the `E0010` span" position from the 2026-12-08 ruling (RFC 0011 subtask 6).
 - Do not treat `name.md` as defining a span until the revision lands.
+
+## 2026-12-10, issue #1186
+
+Question: gate rule 5 on PR 1136 fails `conformance/parse/legacy-fn-print-two.test` and says the test is retired under RULES rule 8. The 2026-12-07 ruling (issues #1156, #1158, #1160) says RFC 0020 is not superseded and the test stays with its expectations unchanged. Which holds for this test, and what should PR 1136 do?
+
+governs: RFC 0020
+
+retire: none
+
+Ruling: The 2026-12-07 ruling holds. RFC 0020 is accepted and no accepted text in force supersedes it, so the test is not retired. The gate's "retired" label has no accepted text behind it. Of the three options in the issue, (c) changes the test's status and is the owner's decision under RULES rule 8 (issue #1148). Option (a), keeping PR 1136 red until that decision, is what the rulings require now. Option (b), letting the gate treat in-force RFC 0020 tests as expected-fail, is a change to the gate in `tools/`, which is outside the architect's write set; the architect does not choose it, and the owner may. This ruling does not decide whether the gate changes.
+
+Implementers must:
+
+- Keep `conformance/parse/legacy-fn-print-two.test` unchanged. Do not delete it, rewrite it, or make it pass by a compiler exception or a lexer change.
+- Remove gate rule 5's retirement of this test only through an owner change to `tools/` or to RFC 0020's status. Until then PR 1136 stays red on that rule, and its body should say so.
+- Do not treat RFC 0020 as superseded in code, gate or docs until an accepted RFC names it as superseded.
+
+## 2026-12-11, owner note: RFC 0020 is superseded (issue #1148, RFC 0109 subtask 22, PR 1136)
+
+Question: is RFC 0020 (kernel-v8) in force, and is `parse/legacy-fn-print-two` retired?
+
+governs: RFC 0109
+
+retire: parse/legacy-fn-print-two
+
+Owner note, not an architect ruling. The owner superseded RFC 0020 on 2026-11-23 (commit 3f1aaaec, `Owner-Supersedes-RFC: 0020`, audit event `rfc_superseded`). The file `rfcs/0020-kernel-v8.md` went on saying `status: accepted` because the tooling did not write the status back; that was a tooling fault, fixed on 2026-12-11. The same holds for RFCs 0004, 0014, 0024, 0035, 0037, 0048, 0050, 0085, 0086, 0093 and 0105: all superseded by the owner, all now marked so in their files. The gate was right to call the test retired.
+
+Every earlier ruling above that rests on "RFC 0020 is accepted" is withdrawn on that point (the rulings of 2026-12-07 and later on `print-one`, `parse/legacy-fn-print-two` and the RFC 0020 forms in `spec/grammar.peg`). This note replaces them.
+
+Implementers must:
+
+- Delete `conformance/parse/legacy-fn-print-two.test` in PR 1136. Gate rule 6 allows it (RULES rule 8 and the `retire:` line above).
+- Keep no RFC 0020 path: no `fn`/`print` fallback in the compiler, and no RFC 0020 forms in `spec/grammar.peg`.
+- Treat RFC 0109 subtask 22 as unblocked: the retirement it waits for is confirmed.
+
+## 2026-12-11, issue #1203
+
+Question: `spec/grammar.peg` lines 27 to 57 use `" "*` and `" "+` for gaps. Lexical rule 4 allows exactly one space or none, so the peg accepts gaps that E0002 must reject. Lines 8 to 10 and 55 to 57 (`fn_decl`, `fn_call`, the `print` forms) are RFC 0020 forms that `spec/core/grammar.md` (RFC 0109, rules F1, G9, G12) rejects. Which holds?
+
+governs: RFC 0109
+
+retire: none (`parse/legacy-fn-print-two` is retired by the owner note above; this ruling does not retire it again)
+
+Ruling: `spec/core/grammar.md` as amended by RFC 0109 is the grammar, and lexical rule 4 is the spacing. The peg must agree with both. The 2026-12-09 ruling (issue #1181) already decided the spacing: the peg's gaps are made exact. The owner note of 2026-12-11 (issue #1148) removes the basis for keeping the RFC 0020 forms in the peg, so they go too. This entry does not add or change any language form.
+
+Implementers must:
+
+- Make every gap in `spec/grammar.peg` none or one space, as lexical rule 4 gives. Remove each `" "*` and `" "+` looseness and the `ponytail:` note on line 20.
+- Remove the RFC 0020 forms from `spec/grammar.peg`: the `fn main() io { print(1) }` example in the header, `fn_decl`, `fn_call` and the `print` forms. Keep the remaining productions matching `spec/core/grammar.md`.
+- Do not add an accepting rule for any RFC 0020 form, and do not make the lexer accept a gap that E0002 rejects.
+- Delete `conformance/parse/legacy-fn-print-two.test` in PR 1136 as the owner note says. Its source has gaps that E0002 rejects, so no implementer may add an exception for it.
+
+## 2026-12-11, issue #1199
+
+Question: `spec/card.md` line 32 lists `fn while return example print Int Bool` as identifiers. RFC 0109 rule B5 makes binding `Int`, `Bool`, `Byte`, `byte`, `int` or a function name E0300. Which holds?
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: Same question and same answer as the 2026-12-05 ruling on issue #1101 and the 2026-12-07 ruling on issue #1131. RFC 0109 B5 governs. RFC 0104 rule 6 lexes these words as `IDENT`, and the card line is stale about binding. This entry adds no rule.
+
+Implementers must:
+
+- Lex these words as `IDENT`, not as keywords. Report E0300 at the new name when one is bound (RFC 0109 B5).
+- Designers: reword `spec/card.md` line 32 to say these words lex as identifiers but may not be bound (E0300). That is a spec edit and is not made by this ruling.
+
+## 2026-12-11, plan line RFC 0104 subtask 14 (related: issue #1206, left open)
+
+Question: subtask 14 is blocked on (a), an accepted definition of the `glyphc fmt FILE` subcommand. The runner calls it (`tools/check/conformance.py`, the `fmt` kind), but no accepted RFC defines it, and `compiler/stage0/src/cli.ts` has only `check`, `run`, `build` and `explain`. Does any accepted text let an implementer build it?
+
+governs: RFC 0104 (subtask 14). No accepted RFC defines `glyphc fmt`.
+
+retire: none
+
+Ruling: No. No accepted text defines `glyphc fmt`. The `fmt` kind in the runner is tooling, not accepted text. The build spec (`docs/SPEC.md`) names `glyphc fmt <file> [--check]` in its CLI table, names a `fmt` test kind and a `fmt` pipeline stage, but does not define the output, exit status, or behaviour on a file with errors. Lexical rule 4 and the canonical form it defines say what gaps a formatted program has. They do not decide that a `fmt` subcommand exists, its output for a file, its exit status, or what it does with a file that has errors. Those are decisions about the command-line surface and the formatter's place in the toolchain (an open question in ROADMAP.md). A ruling never invents language design, so this one does not decide them. Subtask 14 stays blocked on (a), and items (b) and (c) of that plan line wait with it.
+
+The plan line's test program also needs a correction. It uses `fail` as a declaration mark (`fib(n Int)Int fail{...}` and `main io fail{...}`). RFC 0109 removed that mark, and the 2026-12-04 ruling holds: `fail` there is E0100. Any test written from that line must drop the marks. The program is then `fib(n Int)Int{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io{put fib(10)}`, and the formatter's output must equal its input.
+
+Implementers must:
+
+- Do not add `fmt` to `compiler/stage0/src/cli.ts`, do not write a formatter module, and do not add `conformance/lex/v6-fmt-canon.test`, until an accepted RFC defines `glyphc fmt FILE`.
+- Do not add `fail` to the program of that test line. Use the form given above.
+- Designers: open an RFC that defines `glyphc fmt FILE`, including its output, exit status, and behaviour on a file with errors. Alternatively, the owner may decide the runner's `fmt` kind is not part of the gate; `tools/` is outside the architect's write set, so this ruling does not choose that.
+
+## 2026-12-12, issues #1243 and #1229
+
+Question: how many `ex` clauses may a declaration take? `spec/card.md` (kernel card, Decl line) and RFC 0109's card line give `[ex e]`, which allows one. `spec/core/grammar.md` and `spec/core/kernel.md` give `block { "ex" expr }`, which allows zero or more.
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: `block { "ex" expr }` governs: zero or more `ex` clauses. RFC 0109 (accepted) gives the same `decl` production, and its rule EX1 says `ex` follows a declaration's closing `}` "or another of its examples". Its own test `kernel/example-ok` (in force) gives `double(x Int)Int{ret x*2}ex double(3)==6 ex not false` two `ex` clauses and expects output `8`. Only the card line says one. RFC 0113 (accepted, later) changes the spelling of `ex` on the card and says nothing else in the card changes; it does not decide the count, so it does not displace RFC 0109 on this point. The card line is stale.
+
+Implementers must:
+
+- Keep `block { "ex" expr }` in `spec/core/grammar.md` and `spec/core/kernel.md`. Accept several `ex` clauses after one declaration, as `kernel/example-ok` needs.
+- Do not reject a second `ex` clause, and do not add a limit on their number.
+
+Designers: the Decl line of `spec/card.md` should give `{ex e}` in place of `[ex e]`. RFC 0113 W4 changes the spelling of `ex` on that line to `example`; that spelling change is separate. This ruling makes no spec edit.
+
+## 2026-12-15, issues #1270
+
+Question: `spec/card.md` says binding `input` is E0300. RFC 0109 rule B5 lists `Int`, `Bool`, `Byte`, `byte`, `int` and function names, and does not list `input`. Two texts disagree on whether a binding named `input` is E0300.
+
+governs: RFC 0114 (accepted, later than RFC 0109; amends RFC 0109 B5 and F6 to add `input`)
+
+retire: none
+
+Ruling: RFC 0114 governs. It was accepted after RFC 0109, and its rule I1 says `input` is a reserved name: a binding, parameter or declaration that takes it is E0300 at the name, and RFC 0109 B5 and F6 are amended to list it. So the card line is right, and the B5 text is stale until RFC 0114 is applied to it. This ruling adds no name. The name was reserved by RFC 0114, which is accepted; this ruling only says which accepted text holds.
+
+Implementers must:
+
+- Read RFC 0109 B5 as amended by RFC 0114 I1: the reserved names are `Int`, `Bool`, `Byte`, `byte`, `int`, `input`, and function names.
+- Report E0300 at the new name when a binding, parameter or declaration takes `input` (RFC 0114 I1).
+- Lex `input` as `IDENT`, not as a keyword (RFC 0114 I1 adds no keyword).
+- Designers: the B5 text in `rfcs/0109-kernel-v47.md` is not edited by this ruling. Its amendment in RFC 0114 governs.
+
+## 2026-12-18, issues #1315
+
+Question: `spec/core/lexical.md` rule 7 lists `wh`, `ret`, `ex` and `put` as keywords and leaves out `while`, `return`, `example` and `print`. RFC 0113 W1 says the reverse. Which holds for these four words?
+
+governs: RFC 0113
+
+retire: none. The in-force conformance tests that use these words in their source already use the RFC 0113 spellings. `conformance/spell/names.test` is the only test whose source names them, and it treats them as names. Other matches are in `id:` lines, which name paths and are not source.
+
+Ruling: RFC 0113 governs. It was accepted after RFC 0104 and RFC 0109, names both as amended, and W1 decides the keyword list directly. The keywords are the fifteen words of W1, plus `type` and `match` from RFC 0116, seventeen in all. `wh`, `ret`, `ex` and `put` are not keywords; they lex as `IDENT`. The grammar in `spec/core/grammar.md` and the kernel text already use the RFC 0113 spellings. `spec/card.md` contains none of the old words on this tree. The only other trace is the word "put" in the `E0400` message in `spec/errors.json`, which is wording and not a keyword. This ruling adds no keyword and removes none.
+
+Implementers must:
+
+- Lex `while`, `return`, `example` and `print` as keyword tokens. Lex `wh`, `ret`, `ex` and `put` as `IDENT` (RFC 0113 W1 and W2).
+- Report E0003 at a binding, parameter or declaration that takes `while`, `return`, `example` or `print` (RFC 0113 W3).
+- Keep `conformance/spell/names.test` as it is. It is in force under RFC 0113.
+- Designers, optional: the `E0400` message in `spec/errors.json` says "put". A message may change wording without changing its code (`spec/core/diagnostic.md`).
+
+## 2026-12-26, issues #1389
+
+Question: `spec/errors.json` gives E0002 the message "non-canonical layout" and the meaning "missing space between two word tokens". RFC 0121 (accepted, later than RFC 0104) narrows E0002 and states its message as "missing space between word tokens" and its meaning as "two word tokens with no space or LF between them". Which holds?
+
+governs: RFC 0121
+
+retire: none. Diagnostic records carry no message or meaning text, so no test's expectation names them.
+
+Ruling: RFC 0121 governs. It was accepted after RFC 0104, and its Diagnostics section gives the E0002 message and meaning itself, amending the E0002 row of RFC 0104's table. The `spec/errors.json` entry is the RFC 0104 wording and is stale. The code E0002, its span and its fix are unchanged. The spec core already states the narrower meaning in `spec/core/lexical.md` rule 4(b). This ruling makes no spec edit.
+
+Implementers must:
+
+- Emit E0002 only for the case RFC 0121 rule 4(b) gives: an empty gap between two word characters. Do not emit E0002 for any gap that rule 4(c) accepts, such as a space inside `{ }`, extra spaces, or a line end.
+- Designers: set the E0002 entry in `spec/errors.json` to message "missing space between word tokens" and meaning "two word tokens with no space or LF between them", as RFC 0121 Diagnostics says.
+
+## 2026-12-27, issues #1396
+
+Question: RFC 0109 (accepted) and RFC 0132 (accepted, later) disagree on the span of E0200 for a call to a function with no result that is used as a value. RFC 0109 T5 says "E0200 at the call", and its in-force test `kernel/kc-void-value` (`f{}main io{let x=f()}`) expects the whole call `f()`, bytes 17 to 20. RFC 0132 rule 1 says "E0200 at the callee's `IDENT`", and its test plan expects bytes 33 to 34 for `f(1)` in `main`, which is the callee name only.
+
+governs: RFC 0109
+
+retire: none
+
+Ruling: RFC 0109 T5 governs for this span: E0200 at the whole call, from the callee's first byte to the closing `)`. The default rule favours RFC 0132, since it is later and addresses the point. But RFC 0132 has no `Amends:` line and names no text it changes, and a conformance test of an in-force RFC may not be edited or deleted except by an accepted RFC that amends it with an `Amends:` line (constitution; gate rule 6). Giving RFC 0132 the callee span would leave `kernel/kc-void-value` failing with no lawful way to change it. The span that binds is the one that RFC 0109 T5 states and its in-force test expects. It also matches `spec/core/kernel.md` A3, which gives E0200 "at the call" for a void `push` used as a value. This ruling covers only the void-call span in RFC 0132 rule 1. It does not decide the callee-name span for any other E0200 case.
+
+Implementers must:
+
+- Report E0200 for a void call used as a value at the whole call: bytes from the callee's first byte to the closing `)`, with no fix.
+- Write the RFC 0132 test `expr/call-void-e0200` (new, not in force) for `f(n Int)io{print n}main io{print f(1)}` expecting E0200 at bytes 33 to 37, the whole call `f(1)` in `main`. Do not use bytes 33 to 34.
+- Keep `kernel/kc-void-value` as it is. Do not edit it.
+- Designers: if the callee-name span is wanted instead, open an RFC that has an `Amends:` line naming RFC 0109 T5 and `kernel/kc-void-value` and the change, and that rewrites the test. This ruling does not decide that.
+
+## 2026-12-28, issues #1421
+
+Question: RFC 0124 (accepted) states its rule Y6 and its test plan with `put`, `ret` and `ex` (for example `put int(byte(65))` and `ret b`). RFC 0113 (accepted) renamed these to `print`, `return` and `example`, and the spec defines no `put`, `ret` or `ex` statement. Which holds for the spelling of these statements in RFC 0124?
+
+governs: RFC 0113
+
+retire: none. The `bytes/` test directory named in RFC 0124 is not on main, so no in-force test is retired or rewritten here.
+
+Ruling: RFC 0113 governs the spelling. Its rules W1, W2 and W4 decide the keyword and statement spellings directly. RFC 0124 does not name RFC 0113 and does not address spelling, so it does not override W1; its own words are the ones RFC 0113 replaced. This ruling changes no rule of RFC 0124: it reads each `put` as `print`, each `ret` as `return` and each `ex` as `example`, the spellings in RFC 0113 W2. It adds no keyword and no form.
+
+Implementers must:
+
+- Write the output statement as `print` wherever RFC 0124 writes `put`, including rule Y6, its examples and its test sources. Write `return` for `ret` and `example` for `ex`.
+- Lex `put`, `ret`, `ex` and `wh` as `IDENT` (2026-12-18 ruling; RFC 0113 W1). Do not give `put` the statement meaning in any compiler path.
+- Read rule Y6's "any other `put` of a `Byte` is E0200" as "any other `print` of a `Byte` is E0200" (RFC 0109 P2 and RFC 0113 W2).
+- Designers, optional: RFC 0124's text and test plan may be corrected to the RFC 0113 spellings by a later RFC that names RFC 0124 in its `Amends:` line. This ruling does not edit RFC 0124.
+
+## 2026-12-29, issues #1438
+
+Question: `spec/card.md` line 41 gives the reserved binding names as `Int`, `Bool`, `Byte`, `byte`, `int`, `input`, `arr`, `len`, `push` and function names, and omits `Text`, `line`, `at` and `more`. Kernel rules T1 (RFC 0128), M1 (RFC 0129) and A6 (RFC 0115) reserve `Text`, `line`, `at`, `more`, `arr`, `len` and `push`. Which list binds?
+
+governs: RFC 0109 (B5, as amended by RFC 0114 I1), with RFC 0128 T1, RFC 0129 M1 and RFC 0115 A6
+
+retire: none. The in-force `kernel/kc-reserved-byte`, `kernel/kc-reserved-byte-cap`, `kernel/kc-reserved-int` and `kernel/kc-reserved-int-lower` tests expect E0300 for `Byte`, `byte` and `int`, so those three stay reserved.
+
+Ruling: The reserved set is the union of the accepted rules. Each of them adds names and none removes one, so no two disagree. The set is `Int`, `Bool`, `Byte`, `byte`, `int`, `input`, `Text`, `line`, `at`, `more`, `arr`, `len`, `push` and every function name. The card's list omits `Text`, `line`, `at` and `more`. The issue's remark that `Byte`, `byte` and `int` appear in no reserved-name rule is true of the spec core files only; RFC 0109 B5 reserves them and the in-force tests above expect it. This ruling adds no name. It says which accepted text binds.
+
+Implementers must:
+
+- Report E0300 at the new name when a binding, parameter or declaration takes any name in the set above (RFC 0109 B5 and F6, RFC 0114 I1, RFC 0128 T1, RFC 0129 M1, RFC 0115 A6).
+- Lex these words as `IDENT`, not as keywords. No keyword is added (RFC 0104 rule 6).
+- Designers: `spec/card.md` line 41 must list the set above. That is a spec edit and is not made by this ruling.

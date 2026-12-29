@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 150,
+     "start": 149
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "le k<7{var v=input() if is_prime(v){print v}else{c=c+1}k=k+1}print c}"
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 82
+}

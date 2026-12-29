@@ -20,24 +20,24 @@ function errors(text: string): Found[] {
   return checkTypes(parsed.tree).map((d) => ({ code: d.code, start: d.span.start, end: d.span.end }));
 }
 
-test('B1: a let takes the type of its value, so put of a Bool name is E0200 at the name', () => {
-  assert.deepEqual(errors('main io{let b=true put b}'), [{ code: 'E0200', start: 23, end: 24 }]);
+test('B1: a let takes the type of its value, so print of a Bool name is E0200 at the name', () => {
+  assert.deepEqual(errors('main io{let b=true print b}'), [{ code: 'E0200', start: 25, end: 26 }]);
 });
 
 test('B2: a var may be assigned a value of its own type, and then used', () => {
-  assert.deepEqual(errors('main io{var a=1 a=a+1 put a}'), []);
+  assert.deepEqual(errors('main io{var a=1 a=a+1 print a}'), []);
 });
 
 test('B3: an inner block may shadow an outer name, and the outer one is seen again after it', () => {
-  assert.deepEqual(errors('main io{let a=1 if true{let a=2 put a}put a}'), []);
+  assert.deepEqual(errors('main io{let a=1 if true{let a=2 print a}print a}'), []);
 });
 
 test('B3: a binding is not visible after its block ends, so the later use is E0301', () => {
-  assert.deepEqual(errors('main io{if true{let a=1}put a}'), [{ code: 'E0301', start: 28, end: 29 }]);
+  assert.deepEqual(errors('main io{if true{let a=1}print a}'), [{ code: 'E0301', start: 30, end: 31 }]);
 });
 
 test('B2: a var assigned in an inner block is the same variable', () => {
-  assert.deepEqual(errors('main io{var a=1 if true{a=2}put a}'), []);
+  assert.deepEqual(errors('main io{var a=1 if true{a=2}print a}'), []);
 });
 
 test('B2: assigning to an unknown name is E0301 at the target', () => {
@@ -49,7 +49,7 @@ test('B2: a parameter is immutable, so assigning to it is E0303 at the name', ()
 });
 
 test('B4: a let of a parameter name in the body is E0300 at the new name', () => {
-  assert.deepEqual(errors('f(a Int)Int{let a=1 ret a}main io{put f(1)}'), [{ code: 'E0300', start: 16, end: 17 }]);
+  assert.deepEqual(errors('f(a Int)Int{let a=1 return a}main io{print f(1)}'), [{ code: 'E0300', start: 16, end: 17 }]);
 });
 
 test('B4: a second let of the same name in one block is E0300 at the second name', () => {

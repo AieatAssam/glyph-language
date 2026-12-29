@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 99,
+     "start": 99
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "put()}var i=len(a)-1while i>=0{print a[i]i=i-1}}}"
+  }
+ ],
+ "key": "6175e44b030f6c39",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 53
+}

@@ -3,7 +3,7 @@ id: kernel/bool-ops
 rfc: 0109
 kind: run
 --- source
-main io{if 1<2 and not false{put 1}else{put 2}}
+main io{if 1<2 and not false{print 1}else{print 2}}
 --- expect-stdout
 1
 --- expect-exit

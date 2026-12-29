@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 71,
+     "start": 70
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "t=a+b a=b b=t i=i+1} ret a}\nmain io{let n=input() put ways(n)}"
+  }
+ ],
+ "key": "6b6bf970d1b49897",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 49
+}

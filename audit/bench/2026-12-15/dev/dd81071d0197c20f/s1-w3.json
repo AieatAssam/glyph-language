@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 20,
+     "start": 19
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "mx(a Int,b Int)Int{\nvar r=b\nif a>b{r=a}else{}\nret r\n}\nmain io{\nvar m=input()\nm=mx(m,input())\nm=mx(m,input())\nm=mx(m,inp"
+  }
+ ],
+ "key": "dd81071d0197c20f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 71
+}

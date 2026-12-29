@@ -1,0 +1,10 @@
+--- meta
+id: records/var-assign
+rfc: 0116
+kind: run
+--- source
+type T{A(Int)|B}main io{var t=B t=A(5)match t{A(n){print n}B{print 0}}}
+--- expect-stdout
+5
+--- expect-exit
+0

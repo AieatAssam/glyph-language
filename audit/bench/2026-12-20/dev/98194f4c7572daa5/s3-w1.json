@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 6,
+     "start": 5
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "key(b [Int], s Int, e Int) Int {\n  var n = 0\n  var i = s\n  while i < e {\n    if b[i] != 32 {\n      if b[i"
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 492
+}

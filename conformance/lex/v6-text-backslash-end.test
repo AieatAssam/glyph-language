@@ -3,7 +3,7 @@ id: lex/v6-text-backslash-end
 rfc: 0104
 kind: run
 --- source
-main io{put"a\\"}
+main io{print"a\\"}
 --- expect-stdout
 a\
 --- expect-exit

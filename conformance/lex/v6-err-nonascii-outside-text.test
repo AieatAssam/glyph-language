@@ -3,6 +3,6 @@ id: lex/v6-err-nonascii-outside-text
 rfc: 0104
 kind: compile-error
 --- source
-main io{put"x"é}
+main io{print"x"é}
 --- expect-errors
-{"code":"E0001","span":{"start":14,"end":16}}
+{"code":"E0001","span":{"start":16,"end":18}}

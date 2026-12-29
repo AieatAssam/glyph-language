@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 52,
+     "start": 51
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "rn a}else{return b}}\nmain io{\nvar n=input()\nvar best=input()\nvar i=1\nwhile i<n{\nvar x=input()\nbest=max(best,x)\ni=i+1\n}\np"
+  }
+ ],
+ "key": "dd81071d0197c20f",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 56
+}

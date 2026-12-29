@@ -1,13 +1,14 @@
-// Trap runtime (RFC 0020, TR1). Adds one function, trap(kind: i32), that writes the trap line for
-// a kind to standard error and exits with status 1 through proc_exit. The kind is an index into
-// TRAP_KINDS. The compiler passes only constant kinds.
+// Trap runtime (RFC 0020, TR1; RFC 0114 adds kind input; RFC 0115 adds kinds index and memory). Adds one
+// function, trap(kind: i32), that writes the trap line for a kind to standard error and exits with status 1
+// through proc_exit. The kind is an index into TRAP_KINDS. The compiler passes only constant kinds.
 //
-// Memory layout, fixed by data segments:
-//   0 .. 8K-1    table: entry k is the (pointer, length) of the trap line for kind k, as two
-//                little-endian i32 values (K is the number of kinds)
-//   32 .. 39     iovec passed to fd_write
-//   40 .. 43     nwritten, the result word of fd_write
-//   64 ..        the trap lines, each ending in LF
+// Memory layout, fixed by data segments (seven kinds):
+//   0 .. 55      table: entry k is the (pointer, length) of the trap line for kind k, as two
+//                little-endian i32 values (8 bytes per kind)
+//   56 .. 63     iovec passed to fd_write
+//   64 .. 67     nwritten, the result word of fd_write
+//   72 .. 187    the trap lines, each ending in LF (116 bytes in all)
+// The iovec and nwritten sit above the table, so no table entry shares bytes with them.
 //
 // ponytail: an index outside 0..K-1 reads past the table and writes whatever bytes are there, then
 // exits 1. The compiler never passes one, so this is not reachable. Upgrade path: trap on a bad index.
@@ -15,11 +16,17 @@ import { Op, type ModuleBuilder } from '../../../../toolkit/wasm-encoder.ts';
 import { TRAP_KINDS, TRAP_LINE } from './types.ts';
 
 const WASI = 'wasi_snapshot_preview1';
-const TABLE = 0;
-const IOVEC = 32;
-const NWRITTEN = 40;
-const LINES = 64;
-const ENTRY_BYTES = 8;
+export const TABLE = 0;
+export const IOVEC = 56;
+export const NWRITTEN = 64;
+export const LINES = 72;
+export const ENTRY_BYTES = 8;
+
+// First byte after the last trap line (exclusive end).
+export const TRAP_LINES_END = LINES + TRAP_KINDS.reduce(
+  (n, kind) => n + new TextEncoder().encode(`${TRAP_LINE[kind]}\n`).length,
+  0,
+);
 
 export interface TrapRuntime {
   // Function index of trap(kind: i32). It has no result and does not return.

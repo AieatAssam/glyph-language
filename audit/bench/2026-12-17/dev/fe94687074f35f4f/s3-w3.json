@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "fe94687074f35f4f",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [
+  {
+   "actual": "hall: exits north library, east kitchen; items lamp\nok\nok\nok\nok\nfail\nok\nok\nok\nok\nok\nok\nok\ninv: lamp book key bread gold\nok\nfail\nfail\nfinal cellar moves 6 failed 3\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "hall: exits north library, east kitchen; items lamp\nok\nok\nok\nok\nfail\nok\nok\nok\nok\nok\nok\nok\ninv: lamp book key bread gold\nok\nfail\nfail\nfinal cellar moves 6 failed 3\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 98
+}

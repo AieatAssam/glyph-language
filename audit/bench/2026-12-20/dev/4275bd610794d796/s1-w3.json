@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 129,
+     "start": 128
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " Int){if c==65{print \"A\"}else{}if c==66{print \"B\"}else{}if c==67{print \"C\"}else{}if c==68{print \"D\"}else{}if c==69{print"
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 666
+}

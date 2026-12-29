@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 102,
+     "start": 101
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "p=p*v}n=n-1}if z{put \"error\"put 1/0}else{put p}}"
+  }
+ ],
+ "key": "c016e56478233614",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 58
+}

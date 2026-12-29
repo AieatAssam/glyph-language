@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": ", 0)\n    lines[i] = line\n    push(counts, nonsp(line))\n    i = i + 1\n  }\n  var p = 0\n  while p < n {\n    var best = -1\n "
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 288
+}

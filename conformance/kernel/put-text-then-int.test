@@ -3,7 +3,7 @@ id: kernel/put-text-then-int
 rfc: 0109
 kind: run
 --- source
-main io{put"x"put 7}
+main io{print"x"print 7}
 --- expect-stdout
 x
 7

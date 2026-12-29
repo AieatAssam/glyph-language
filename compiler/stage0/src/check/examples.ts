@@ -8,22 +8,25 @@ import type { Expr } from '../parser/ast.ts';
 import type { Program } from '../parser/index.ts';
 import { Scope } from './bindings.ts';
 import { signatures } from './calls.ts';
+import { declared } from './declared.ts';
 import { checkError } from './record.ts';
 import { type Env, typeOf } from './types.ts';
 
 // Returns every error in the program's examples, in source order.
 export function checkExamples(tree: Program): Diagnostic[] {
   const out: Diagnostic[] = [];
-  const io = new Set<string>();
+  // input and line are built-ins with the io effect (RFC 0114 I2, RFC 0128 T8), so an example may not call them.
+  const io = new Set<string>(['input', 'line', 'more']);
   for (const d of tree.decls) {
     if (d.io !== null) io.add(d.name.text);
   }
-  const sc = new Scope(new Set(tree.decls.map((d) => d.name.text)));
-  const sigs = signatures(tree.decls);
+  const decls = declared(tree);
+  const sc = new Scope(decls.taken);
+  const sigs = signatures(tree.decls, decls.names);
   for (const decl of tree.decls) {
     for (const example of decl.examples) {
       // typeOf pushes its errors (unknown names, arity, literal range) into out, the list this pass returns.
-      const env: Env = { out, sc, sigs, result: null };
+      const env: Env = { out, sc, sigs, result: null, decls };
       sc.push();
       const ty = typeOf(example.expr, env);
       sc.pop();

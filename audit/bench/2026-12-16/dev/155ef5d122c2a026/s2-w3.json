@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 13,
+     "start": 12
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "turnl(d Int) Int {\n  ret (d+3)%4\n}\n\nturnr(d Int) Int {\n  ret (d+1)%4\n}\n\ndx(d Int) Int {\n  ret 0\n}\n\nmain io {\n  v"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 90
+}

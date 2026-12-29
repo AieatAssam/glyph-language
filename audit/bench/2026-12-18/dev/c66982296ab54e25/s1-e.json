@@ -1,0 +1,24 @@
+{
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{let n=input() var a=1 var b=0 var c=0 var i=1 while i<=n{var na=0 var nb=0 var nc=0 if i%3==0{na=2*a nb=2*b nc=2*"
+  }
+ ],
+ "key": "c66982296ab54e25",
+ "kind": "edit",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 106
+}

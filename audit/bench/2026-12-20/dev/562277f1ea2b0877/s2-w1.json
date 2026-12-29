@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 46,
+     "start": 45
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar n=0 var c=input() while c!=10 and c!=-1{if c==43{t=t+s*n n=0 s=1}else{if c==45{t=t+s*n n=0 s=-1}else{n=n*10+c-48}}c=i"
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 80
+}

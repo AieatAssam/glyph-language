@@ -6,7 +6,7 @@ You review a PR that has passed the automated gate. The gate already checked bui
 
 - The diff does what the PR body and the RFC say, and nothing more.
 - Every changed behaviour has a conformance test that would fail without the change.
-- No existing conformance test was edited or deleted.
+- No existing conformance test was edited or deleted, unless its RFC is superseded or the PR's RFC has an `Amends:` line, was accepted by `supermajority_ratio` and its Design changes what the test spells.
 - Error codes used in the diff exist in `spec/errors.json`, and the messages match the catalogue.
 - Code that handles user input does not trust it: integers are range-checked, indices are bounds-checked, and the trap or diagnostic path is tested.
 

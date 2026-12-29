@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 19,
+     "start": 18
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sort(a[Int])[Int]{\nvar i=1\nwhile i<len(a){\nvar j=i\nwhile j>0 and a[j-1]>a[j]{\nlet t=a[j-1]\na[j-1]=a[j]\na[j]=t\nj=j-1\n}\n"
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 129
+}

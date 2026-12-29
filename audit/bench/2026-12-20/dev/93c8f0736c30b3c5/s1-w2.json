@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 16,
+     "start": 15
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "is_prime(n Int) Bool {\n  var ok=true\n  if n<2 { ok=false } else { }\n  var d=2\n  while d*d<=n {\n    if n%d==0 { ok=f"
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 124
+}

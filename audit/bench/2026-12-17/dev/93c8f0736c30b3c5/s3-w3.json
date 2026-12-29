@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 91,
+     "start": 90
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "alse}d=d+1}ret true}\nmain io{var c=0 wh true{let n=input()if is_prime(n){put n}else{c=c+1}}put c}"
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 73
+}

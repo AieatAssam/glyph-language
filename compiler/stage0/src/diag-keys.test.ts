@@ -12,9 +12,9 @@ const TESTS = ['v9-fix-present', 'v9-no-fix', 'v9-order'];
 
 // The three records of RFC 0112 Test plan, in the same order as TESTS.
 const RFC_RECORDS = [
-  '{"code":"E0006","span":{"start":12,"end":15},"fix":{"span":{"start":12,"end":15},"replacement":"7"}}',
+  '{"code":"E0006","span":{"start":14,"end":17},"fix":{"span":{"start":14,"end":17},"replacement":"7"}}',
   '{"code":"E0003","span":{"start":12,"end":15}}',
-  '{"code":"E0006","span":{"start":12,"end":15},"fix":{"span":{"start":12,"end":15},"replacement":"7"}}',
+  '{"code":"E0006","span":{"start":14,"end":17},"fix":{"span":{"start":14,"end":17},"replacement":"7"}}',
 ];
 
 const FORBIDDEN = ['severity', 'message', 'file', 'line', 'column'];

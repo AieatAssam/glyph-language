@@ -3,7 +3,7 @@ id: kernel/stmt-ret-value
 rfc: 0109
 kind: run
 --- source
-f Int{ret 2}main io{put f()}
+f Int{return 2}main io{print f()}
 --- expect-stdout
 2
 --- expect-exit

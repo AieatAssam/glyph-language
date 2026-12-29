@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 59,
+     "start": 58
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{r=r*10 i=i+1}ret r}\nw(d Int)Int{var r=1 var i=0 wh i<d{r=r*6 i=i+1}ret r}\nndig(n Int)Int{var c=1 var m=n wh m>=10{m=m/1"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 188
+}

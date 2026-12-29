@@ -3,6 +3,6 @@ id: kernel/kc-example
 rfc: 0109
 kind: compile-error
 --- source
-f Int{ret 1}ex 1==2 main io{put f()}
+f Int{return 1}example 1==2 main io{print f()}
 --- expect-errors
-{"code":"E0202","span":{"start":12,"end":19}}
+{"code":"E0202","span":{"start":15,"end":27}}

@@ -4,7 +4,7 @@ amends: RFC 0020 T3 (where Text may appear), RFC 0020 E3 (equality operand types
 builds-on: RFC 0014 (lexical-syntax-v3), RFC 0020 (kernel-v8)
 class: language
 slug: text-query
-status: accepted
+status: superseded
 supersedes: none. A smaller step at the readiness item `text`, after RFCs 0007, 0026,
   0028, 0030, 0031 and 0033 were rejected.
 votes:

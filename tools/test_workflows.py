@@ -216,6 +216,19 @@ class WorkflowTests(unittest.TestCase):
                         RANK[grant.get(scope, "none")], RANK[level],
                         f"{name}:{job_id} grants {grant} but {callee} needs {scope}: {level}")
 
+    def test_open_job_can_close_pull_requests(self):
+        # `mergebot open --night` closes dead PRs and sweeps issues; without these every agent phase is skipped.
+        perms = self.docs["nightly.yml"]["jobs"]["open"]["permissions"]
+        for scope in ("contents", "issues", "pull-requests"):
+            self.assertEqual(perms.get(scope), "write", scope)
+
+    def test_site_deploys_the_built_pages(self):
+        # site/public holds only data; the pages exist after the Vite build, in site/dist.
+        steps = steps_of(self.docs["site.yml"]["jobs"]["build"])
+        self.assertTrue(any("npm run build" in (s.get("run") or "") for s in steps))
+        paths = [s["with"]["path"] for s in steps if "upload-pages-artifact" in (s.get("uses") or "")]
+        self.assertEqual(paths, ["site/dist"])
+
     def test_first_scheduled_run_of_the_day_is_not_skipped(self):
         # The 03:17 cron often never fires; a fast-cron run must do the day's work if none is recorded.
         import datetime, os, subprocess, sys, tempfile

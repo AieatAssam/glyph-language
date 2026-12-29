@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 11,
+     "start": 10
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sum(n Int) Int {\nvar s=0\nvar m=n\nwh m!=0{\nif m%10<0{s=s-m%10}else{s=s+m%10}\nm=m/10\n}\nret s\n}\nmain io {\nlet x=i"
+  }
+ ],
+ "key": "562ec1f10a3b5d43",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 60
+}

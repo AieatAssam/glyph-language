@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 156,
+     "start": 155
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "alse}}a[j]=x i=i+1}}\nmain io{var a=input()sort(a)var i=0 while i<len(a){var j=i while j<len(a)and a[j]==a[i]{j=j+1}print"
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 120
+}

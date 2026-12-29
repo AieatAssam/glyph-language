@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 122,
+     "start": 121
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "hi=mid-1}}return lo}\nmain io{let n=input()if n<0{print\"error\"var m=9223372036854775807 m=m+1}else{print isqrt(n)}}"
+  }
+ ],
+ "key": "5da382502dfe2927",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 91
+}

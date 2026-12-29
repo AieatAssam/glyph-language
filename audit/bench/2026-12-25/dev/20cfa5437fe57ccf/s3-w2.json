@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "rt=true\nwhile i<len(a){\nif a[i]==59{\nstart=true\n}\nif start{\nif a[i]==61{\nstart=false\n}\n}\ni=i+1\n}\n}"
+  }
+ ],
+ "key": "20cfa5437fe57ccf",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 52
+}

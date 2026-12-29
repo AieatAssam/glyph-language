@@ -5,14 +5,28 @@
 // of type ? has already reported its own error, or is a name that a later subtask types, so no
 // second error is reported for the operator or for a condition built on it.
 //
-// ponytail: `==` and `!=` accept two equal types, Int or Bool, and reject the rest. Ceiling: Text has
-// no type yet, and a text literal is ? (T3), so a text operand never reaches here. Upgrade path: the
-// Text RFC adds a case here, and RFC 0109 E3 says Text has no equality.
+// `==` and `!=` accept two equal types, Int, Bool or Text, and reject the rest (RFC 0128 T5). The order
+// operators take Int only, so `<` on Text is E0200 here.
 import type { Diagnostic } from '../diagnostic.ts';
 import { checkError } from './record.ts';
 
-// A type: Int, Bool, or ? for an unknown type after an error or for a name or call not yet typed.
-export type Ty = 'Int' | 'Bool' | '?';
+// A type: Int, Bool, a declared type (RFC 0116 D1), or ? for an unknown type after an error or for a
+// name or call not yet typed. A declared type is `type:N` for its name N; a colon is not in any name,
+// so it never equals Int or Bool.
+export type DeclTy = `type:${string}`;
+// `[Int]` is the growable array of Int (RFC 0115 T1).
+// `Text` is the immutable byte sequence of RFC 0128 T2.
+export type Ty = 'Int' | 'Bool' | 'Text' | '[Int]' | '?' | DeclTy;
+
+// The type of the declared type named name.
+export function declTy(name: string): DeclTy {
+  return `type:${name}`;
+}
+
+// True for a declared type. No operator takes one (RFC 0116 V4), and put takes only Int (P1).
+export function isDeclared(t: Ty): boolean {
+  return t.startsWith('type:');
+}
 
 // The outcome of checking one operator: its type, and the error at the operator when there is one.
 export interface OpResult {
@@ -36,7 +50,8 @@ export function binaryOp(op: string, l: Ty, r: Ty, opStart: number, opEnd: numbe
   let ok: boolean;
   if (ARITH.has(op) || ORDER.has(op)) ok = l === 'Int' && r === 'Int';
   else if (LOGIC.has(op)) ok = l === 'Bool' && r === 'Bool';
-  else ok = l === r; // == and != on two Int, or two Bool
+  // == and != on two Int, or two Bool; never on a declared value (V4) or an array (RFC 0115 M3)
+  else ok = l === r && l !== '[Int]' && !isDeclared(l);
   if (ok) return { ty: resultOf(op), diag: null };
   return { ty: '?', diag: checkError({ code: 'E0200', start: opStart, end: opEnd }) };
 }

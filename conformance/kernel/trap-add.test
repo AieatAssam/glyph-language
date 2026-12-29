@@ -3,7 +3,7 @@ id: kernel/trap-add
 rfc: 0109
 kind: trap
 --- source
-main io{put 9223372036854775807+1}
+main io{print 9223372036854775807+1}
 --- expect-exit
 1
 --- expect-stderr

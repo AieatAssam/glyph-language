@@ -43,3 +43,56 @@ briefs:
       `Int` and `Bool`; text is a literal argument of `put` only). State its effect, what it returns
       at end of input, and its traps. One built-in, measured with the counter, with a run test that
       echoes or sums its input.
+
+  # The three below are from the first benchmark run that reached the compiler: run 48981831395,
+  # 2026-12-12, 60 dev tasks, 3 samples each, 180 first attempts. Until that day a harness fault
+  # scored every program "compile failed", so no earlier RFC was judged against a real result.
+  # Dev fitness 37.6 (Python baseline 84.2). First attempts: 29% compile, 8% pass (Python 92%).
+  - slug: layout-errors
+    title: "What the compiler does with a program whose only fault is layout"
+    class: language
+    amends: ["0104"]
+    brief: |
+      53 of 180 first attempts were refused with E0002 (non-canonical layout) and nothing else
+      wrong at that point: a space after `}` or between two statements (`} put s}`,
+      `s=s+x i=i+1} put s}`), or a line break between two functions. Every one of those
+      diagnostics carries a fix whose replacement is the empty string, so the compiler already
+      knows the one program that was meant. After three attempts with that fix in hand, E0002 was
+      still the most common code (176 diagnostics over the run).
+
+      The constitution as amended ("Working first", principle 1): the canonical layout stays the
+      one layout, but whether a departure from it is refused is yours to decide from the findings.
+
+      Decide what `check`, `build` and `run` do with a program that differs from its canonical
+      form only in gaps between tokens. State exactly which gaps, what is still an error, and what
+      the token cost of the decision is for a program a model writes correctly (it should be zero).
+      Give a run test and a compile-error test.
+
+  - slug: card-input
+    title: "What the card says about reading input"
+    class: language
+    brief: |
+      69 of 180 first attempts were not programs: the model replied in prose that it could not
+      write the task, across 28 of the 60 tasks. 24 of those replies say the card does not tell
+      them how to read: `input()` appears on the card only in "input() may trap input" and in the
+      list of names that cannot be bound. Its type, what one call consumes, and what it returns at
+      end of input are not there. Programs that did use it guessed, and guessed differently
+      (`wh c!=0-1`, `wh c!=10`, `var n=input()` as a whole number).
+
+      Decide the card's wording for input, from RFC 0114 as built: the fewest tokens that let a
+      model that has never seen the language read a number, a line and the end of input without
+      guessing. If RFC 0114 itself leaves one of those three unsaid or unreasonably hard, say what
+      changes. Measure the card before and after with the counter.
+
+  - slug: text
+    title: "Text values"
+    class: language
+    brief: |
+      Of the 69 prose replies above, 40 give the missing text type as the reason (the kernel has
+      `Int` and `Bool`; text is a literal argument of `put` only), 15 the lack of arrays (RFC 0115
+      is accepted and not yet built). Tasks that read words or lines, compare them or print them
+      back cannot be written at all, so no rule about spelling or layout can raise their score.
+
+      Decide the smallest text value that lets a program read a line, compare two texts, take a
+      length and a byte, and write a text back. Build on RFC 0115's arrays if that is cheaper than
+      a separate type; say which and give the counter figures for both. State traps and limits.

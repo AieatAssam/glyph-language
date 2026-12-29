@@ -632,3 +632,11 @@ class ScriptedPlaysPublish(unittest.TestCase):
                 sdir = _write_session(Path(tempfile.mkdtemp(dir=self.tmp)), "s", "impl-1", actions, files)
                 _, rep, _ = self.run_pub([sdir], state=state)
                 self.assertEqual(rep["refused"], [])
+
+
+class PromptStatesIdRuleTest(unittest.TestCase):
+    """The agents' shared prompt must state the conformance id rule the publisher enforces (run 48858986310 refused it 5 times)."""
+
+    def test_base_prompt_states_id_equals_path(self):
+        text = (Path(__file__).resolve().parents[1] / "agents/prompts/base.md").read_text(encoding="utf-8")
+        self.assertIn("`id` must equal the path under `conformance/`", text)

@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0400",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "rest {\n  var e=input()\n  while e != 10 and e != -1 {\n    e=input()\n  }\n}\n\nmain io {\n  var s=arr()\n  var n=0\n  var c"
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 265
+}

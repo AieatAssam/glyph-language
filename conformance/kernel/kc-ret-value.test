@@ -3,6 +3,6 @@ id: kernel/kc-ret-value
 rfc: 0109
 kind: compile-error
 --- source
-f io{ret 1}main io{f()}
+f io{return 1}main io{f()}
 --- expect-errors
-{"code":"E0200","span":{"start":9,"end":10}}
+{"code":"E0200","span":{"start":12,"end":13}}

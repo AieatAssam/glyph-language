@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 29,
+     "start": 28
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "nt],k Int,out[Int]){\nif k==len(a){\nvar v=0\nvar i=0\nwhile i<len(a){\nv=v*10+a[i]\ni=i+1\n}\npush(out,v)\n}else{\nvar i=k\nwhile "
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 267
+}

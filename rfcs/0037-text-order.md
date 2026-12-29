@@ -5,7 +5,7 @@ builds-on: RFC 0014 (lexical-syntax-v3), RFC 0020 (kernel-v8), RFC 0035 (text-qu
   accepted)
 class: language
 slug: text-order
-status: accepted
+status: superseded
 supersedes: none. Settles open user issue
 votes:
   designer-min: approve

@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 53,
+     "start": 53
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "var cnt=arr()var k=0while k<=n{push(cnt,0)k=k+1}var cur=0var i=0while i<n{let c=s[i]if c==32{if cur>0{cnt[cur]=cnt[cur]+"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 125
+}

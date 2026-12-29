@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 229,
+     "start": 229
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "0+yy/400+t[m-1]+d)%7let iso=(w+6)%7+1 print iso}"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 129
+}

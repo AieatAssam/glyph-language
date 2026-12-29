@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 28,
+     "start": 28
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "var s=input()var i=0var total=0var sign=1var cur=0while i<len(s){let c=s[i]if c>=48 and c<=57{cur=cur*10+c-48}else{if c="
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 107
+}

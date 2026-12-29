@@ -282,7 +282,7 @@ class PipelineTests(unittest.TestCase):
         (copy / "compiler" / "ACTIVE").unlink(missing_ok=True)
         gen = self.tmp / "glyph-gen"
         (gen / "programs" / "arith-a").mkdir(parents=True)
-        (gen / "programs" / "arith-a" / "s1-w1.glyph").write_text("main", encoding="utf-8")
+        (gen / "programs" / "arith-a" / "s1-w1.gl").write_text("main", encoding="utf-8")
         (gen / "bundle.json").write_text((self.out / "bundle.json").read_text(), encoding="utf-8")
         p = subprocess.run([sys.executable, "-m", "bench.harness.execute", "--in", str(gen),
                             "--out", str(gen / "results"), "--lang", "glyph"],
@@ -398,6 +398,32 @@ class HeldoutRunTests(unittest.TestCase):
                 else:
                     os.environ[k] = v
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class GlyphRunnerTests(unittest.TestCase):
+    def test_compile_speaks_the_stage0_cli(self):
+        # Stage 0's check takes no --json flag (exit 2) and gives span.start as a byte offset. The harness
+        # passed --json, so every dev program was "compile failed" and dev fitness was 0.0 for three weeks.
+        from bench.harness.execute import GlyphRunner
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "bin").mkdir()
+            fake = root / "bin" / "glyphc"
+            fake.write_text("""#!/bin/sh
+[ "$1" = check ] && [ $# -ne 2 ] && exit 2
+if grep -q bad "$2"; then echo '{"code":"E0301","span":{"start":12,"end":13}}' >&2; exit 1; fi
+[ "$1" = build ] && : > "$4"
+exit 0
+""", encoding="utf-8")
+            fake.chmod(0o755)
+            good, bad = root / "good.gl", root / "bad.gl"
+            good.write_text("ok", encoding="utf-8")
+            bad.write_text("bad", encoding="utf-8")
+            ok, diags, wasm = GlyphRunner(root).compile(good, root)
+            self.assertTrue(ok and wasm.exists(), diags)
+            ok, diags, _ = GlyphRunner(root).compile(bad, root)
+            self.assertFalse(ok)
+            self.assertEqual([(d["code"], d["line"]) for d in diags], [("E0301", None)])
 
 
 if __name__ == "__main__":
