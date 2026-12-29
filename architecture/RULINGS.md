@@ -401,3 +401,19 @@ Implementers must:
 - Lex `put`, `ret`, `ex` and `wh` as `IDENT` (2026-12-18 ruling; RFC 0113 W1). Do not give `put` the statement meaning in any compiler path.
 - Read rule Y6's "any other `put` of a `Byte` is E0200" as "any other `print` of a `Byte` is E0200" (RFC 0109 P2 and RFC 0113 W2).
 - Designers, optional: RFC 0124's text and test plan may be corrected to the RFC 0113 spellings by a later RFC that names RFC 0124 in its `Amends:` line. This ruling does not edit RFC 0124.
+
+## 2026-12-29, issues #1438
+
+Question: `spec/card.md` line 41 gives the reserved binding names as `Int`, `Bool`, `Byte`, `byte`, `int`, `input`, `arr`, `len`, `push` and function names, and omits `Text`, `line`, `at` and `more`. Kernel rules T1 (RFC 0128), M1 (RFC 0129) and A6 (RFC 0115) reserve `Text`, `line`, `at`, `more`, `arr`, `len` and `push`. Which list binds?
+
+governs: RFC 0109 (B5, as amended by RFC 0114 I1), with RFC 0128 T1, RFC 0129 M1 and RFC 0115 A6
+
+retire: none. The in-force `kernel/kc-reserved-byte`, `kernel/kc-reserved-byte-cap`, `kernel/kc-reserved-int` and `kernel/kc-reserved-int-lower` tests expect E0300 for `Byte`, `byte` and `int`, so those three stay reserved.
+
+Ruling: The reserved set is the union of the accepted rules. Each of them adds names and none removes one, so no two disagree. The set is `Int`, `Bool`, `Byte`, `byte`, `int`, `input`, `Text`, `line`, `at`, `more`, `arr`, `len`, `push` and every function name. The card's list omits `Text`, `line`, `at` and `more`. The issue's remark that `Byte`, `byte` and `int` appear in no reserved-name rule is true of the spec core files only; RFC 0109 B5 reserves them and the in-force tests above expect it. This ruling adds no name. It says which accepted text binds.
+
+Implementers must:
+
+- Report E0300 at the new name when a binding, parameter or declaration takes any name in the set above (RFC 0109 B5 and F6, RFC 0114 I1, RFC 0128 T1, RFC 0129 M1, RFC 0115 A6).
+- Lex these words as `IDENT`, not as keywords. No keyword is added (RFC 0104 rule 6).
+- Designers: `spec/card.md` line 41 must list the set above. That is a spec edit and is not made by this ruling.
