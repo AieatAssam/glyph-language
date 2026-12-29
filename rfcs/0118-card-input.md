@@ -22,29 +22,25 @@ RFC 0114 already decides all three points: `input()` is `Int` with no arguments 
 
 ## Design
 
-Normative. The kernel section of `spec/card.md` changes as follows. The card as it stands in this checkout has these lines: `Int: 64-bit. ...`, `Any function may trap, and input() and line() may trap input. No mark says so.` and `Ex: example e after a decl; e is Bool; calls no io function or input.`
+Normative. The kernel section of `spec/card.md` changes as follows. Every other line stays as it is, byte for byte.
 
-1. Add this line after the line that starts `Int:`:
+1. Insert one line directly after the line that starts `Int:`:
 
 ```
 input(): Int io. Reads one integer per call: skips space, tab, CR, LF, then optional -, then digits. Never reads text. End of input, a non-integer or a value outside Int: trap input. No value marks end; read a count first.
 ```
 
-2. Replace the line that starts `Ex:` with:
+2. Replace the line that starts `Ex:` with this line. The keyword is `example` (RFC 0113 W2). `input()` is dropped from the list of forbidden calls because it has the `io` effect (RFC 0114 I2), so "calls no io function" already covers it:
 
 ```
 Ex: example e after a decl; e is Bool; calls no io function.
 ```
 
-The keyword is `example`, as RFC 0113 W2 renames it. The word `ex` is not a keyword (2026-12-18 ruling). The words "or input" go, because `input()` has the `io` effect (RFC 0114 I2), so the rule is already covered.
-
-3. Replace the line that starts `Any function may trap` with:
+3. Replace the line `Any function may trap, and input() and line() may trap input. No mark says so.` with this line. Only the `input()` clause goes, because the new line in step 1 states it. The `line()` clause stays: it is the rule of RFC 0127 L5, which is in force:
 
 ```
 Any function may trap, and line() may trap input. No mark says so.
 ```
-
-The clause about `input()` goes, because the new line in Design 1 states it. The clause about `line()` stays: the new line does not cover `line()`, and its trap-input rule is not changed by this RFC.
 
 4. The `Trap:` line stays as it is. It already lists `input`.
 
@@ -57,34 +53,33 @@ RFC 0114 leaves none of the three points unsaid. What remains hard is that a pro
 - **Drop "Never reads text."** Saves 4 tokens by the counter (57 with it, 53 without). Rejected: `wh c!=10` shows models reach for byte or line reads, and the sentence names the rule that rules them out.
 - **Name a sentinel at end of input (0 or -1).** Rejected by RFC 0114 I6: every `Int` is a valid input value.
 - **Keep the card as it is.** Rejected: 24 prose replies say the card does not say how to read.
-- **A separate `more()` built-in for end of input.** Not decided here. It is a new built-in, which RFC 0114 leaves to a separate decision.
+- **Drop the `line()` clause from the `Any` line.** Rejected: it removes a rule of RFC 0127 L5 that the card still needs. Only the `input()` clause is redundant.
 
 ## Cost
 
-Counted with `sbx python3 -m tools.check.tokens` in this checkout on 2026-12-29. Each figure is for the line as written, with its trailing LF.
+Counted with `sbx python3 -m tools.check.tokens`. Line counts were run on each line as text; the whole-card counts were run on the card file before and on a copy of it with Design 1 to 3 applied.
 
 | Item | Before | After |
 | --- | --- | --- |
-| `spec/card.md` (whole card, measured on the file) | 1091 | not measured until the edit is made |
+| `spec/card.md` (whole card) | 1091 | 1143 (+52) |
 | The new `input()` line | 0 | 57 |
-| `Ex` and `Any` lines together | 39 | 34 (-5) |
-| Net change in the card | | +52 |
+| `Ex:` line | 19 | 17 |
+| `Any function may trap` line | 20 | 17 |
+| `Trap:` line | unchanged | unchanged |
 | Core spec | unchanged | unchanged |
 
-The earlier figures of 797 and 859 for the whole card do not come from this checkout, so they are withdrawn. The implementer measures the whole card after the edit with `sbx python3 -m tools.check.tokens spec/card.md`, reports that number in the PR body, and checks it against the cap of 2,000. The net change of +52 is the sum of the line counts above.
-
-Program costs do not change. `main io{print input()}` is 6 tokens. `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}` is 31 tokens. Both are the same as in RFC 0114.
+The whole card stays far under the cap of 2,000. No program cost changes, because no grammar or rule changes.
 
 ## Test plan
 
-This RFC adds no construct, so it adds no new conformance test. The rules the card states are tested by RFC 0114's tests, which exist in `conformance/kernel/`:
+This RFC adds no construct and no grammar production, so it adds no new conformance test. The rules the card states are tested by RFC 0114's tests, which are in the tree under `conformance/kernel/`:
 
-- `kernel/input-sum` (run): source `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}`, stdin `3` LF `10` LF `20` LF `-5` LF, stdout `25` LF, exit 0. Shows the count-first rule.
-- `kernel/input-eof` (trap): source `main io{print input()}`, empty stdin, stderr `trap: input` LF, exit 1. Shows end of input as a trap.
-- `kernel/input-err-value` (compile-error): source `main io{print input}`, E0301 at bytes 14 to 19. Shows that `input` takes `()`.
+- `kernel/input-sum` (run): `main io{var n=input()var s=0 var i=0 while i<n{s=s+input()i=i+1}print s}`, stdin `3` LF `10` LF `20` LF `-5` LF, stdout `25` LF, exit 0. Shows the count-first rule.
+- `kernel/input-eof` (trap): `main io{print input()}`, empty stdin, stderr `trap: input` LF, exit 1. Shows end of input as a trap.
+- `kernel/input-err-value` (compile-error): `main io{print input}`, E0301 at bytes 14 to 19. Shows that `input` takes `()`.
 
-Each test's `rfc:` line names RFC 0114. The card's size is checked by the merge bot against the 2,000-token cap. A card wording guard, if the implementer adds one, checks the three lines in Design 1 to 3 as written here.
+Each of these tests has `rfc: 0114`. The card's wording is guarded by a Node test named in `rfcs/0118.plan.md`, which is not a conformance test. The card's size is checked by the merge bot against the 2,000-token cap.
 
 ## Open questions
 
-1. A program that must read until end of input cannot finish without a trap. Whether the language needs a second built-in for that is a separate decision. The benchmark findings should show how many tasks need it before anyone proposes one.
+1. End of input traps `input()`. A program that reads until end of input can test for it with `more()` (RFC 0129), which skips spaces, tabs, CR and LF and returns `false` at end of input. Whether a further built-in is needed is a separate decision. The benchmark findings should show how many tasks need it before anyone proposes one.
