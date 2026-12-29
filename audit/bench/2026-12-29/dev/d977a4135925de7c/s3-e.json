@@ -1,0 +1,18 @@
+{
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "\"IX\"}\n  return \"\"\n} example ones(9)==\"IX\"\n\nmain io{\n  let num=input()\n  let t=num/1000\n  let h=num/100%10\n  let te=num/1"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "edit",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 381
+}
