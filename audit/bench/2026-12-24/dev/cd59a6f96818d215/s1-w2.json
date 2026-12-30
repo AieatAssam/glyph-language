@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\ntype Account{Open}\n\nknown(a Int, exists [Int]) Bool {\n  var ok=false\n  if a>=0 {\n    if a<100 {\n"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 309
+}

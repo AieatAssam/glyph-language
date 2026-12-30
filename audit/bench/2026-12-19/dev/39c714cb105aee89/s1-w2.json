@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 12,
+     "start": 11
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "offs(m Int) Int {\n  var t = arr()\n  push(t,0)\n  push(t,3)\n  push(t,2)\n  push(t,5)\n  push(t,0)\n  push(t,3)\n  pus"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 237
+}

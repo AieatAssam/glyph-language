@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 26,
+     "start": 26
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "o{var q=arr()var h=0var c=input()while c!=-1{if c==101{var n=0c=input()while c!=10 and c!=-1{if c>=48 and c<=57{n=n*10+c"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 114
+}

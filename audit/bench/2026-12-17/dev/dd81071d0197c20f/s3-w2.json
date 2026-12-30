@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 28,
+     "start": 28
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "var m=input()var i=1wh i<7{let x=input()if x>m{m=x}else{}i=i+1}put m}"
+  }
+ ],
+ "key": "dd81071d0197c20f",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 37
+}

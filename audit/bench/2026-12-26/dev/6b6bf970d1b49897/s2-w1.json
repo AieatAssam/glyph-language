@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " climb(5)==8\n\nmain [io]{\n  let n=input()\n  print climb(n)\n}"
+  }
+ ],
+ "key": "6b6bf970d1b49897",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 80
+}

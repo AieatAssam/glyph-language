@@ -3,6 +3,6 @@ id: lex/v6-err-escape
 rfc: 0104
 kind: compile-error
 --- source
-main io{put"\n"}
+main io{print"\n"}
 --- expect-errors
-{"code":"E0005","span":{"start":12,"end":14}}
+{"code":"E0005","span":{"start":14,"end":16}}

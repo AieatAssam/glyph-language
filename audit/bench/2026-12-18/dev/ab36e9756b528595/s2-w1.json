@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "I can't write this program in Glyph as the card defines it, so I'm not providing a code block.\n\n- **No wa"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 244
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 72,
+     "start": 71
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{let n=input() put fact(n)}"
+  }
+ ],
+ "key": "67d1d868fc87dac2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 37
+}

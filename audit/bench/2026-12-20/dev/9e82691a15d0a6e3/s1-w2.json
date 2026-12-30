@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar seen=arr()\nwhile true{\nvar v=input()\nvar found=false\nvar i=0\nwhile i<len(seen){\nif seen[i]==v{\n"
+  }
+ ],
+ "key": "9e82691a15d0a6e3",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 65
+}

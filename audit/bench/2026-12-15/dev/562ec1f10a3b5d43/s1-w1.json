@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{\nvar n=input()\nvar s=0\nwh n!=0{\nlet d=n%10\nif d<0{d=-d}else{d=d}\ns=s+d\nn=n/10\n}\nput s\n}"
+  }
+ ],
+ "key": "562ec1f10a3b5d43",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 50
+}

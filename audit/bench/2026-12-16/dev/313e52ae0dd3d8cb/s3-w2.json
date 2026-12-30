@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 15,
+     "start": 14
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "row(m Int)Int{\nvar s=0\nvar i=0\nwh i<m{\nvar a=input()\ns=s+a\ni=i+1\n}\nret s\n}\nmain io{\nvar n=input()\nvar i=0\nwh i<n{\n"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 65
+}

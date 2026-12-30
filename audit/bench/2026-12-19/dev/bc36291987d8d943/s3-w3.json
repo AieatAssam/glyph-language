@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 17,
+     "start": 16
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "gcd(a Int,b Int) Int{var x=a var y=b while y!=0{var t=x%y x=y y=t}return x}\nmain io{let n=input()let i=0 while i<n{l"
+  }
+ ],
+ "key": "bc36291987d8d943",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 74
+}

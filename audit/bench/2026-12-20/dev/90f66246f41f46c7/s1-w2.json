@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 164,
+     "start": 163
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "1}return a[(n-1)/2]}\nmain io{var n=input()var a=arr()var k=0 while k<n{push(a,input())k=k+1}if n==0{print\"error\"print a["
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 132
+}

@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "t()\n  while d != 10 && d != -1 {\n    d = input()\n  }\n}\n\nmain io {\n  var a = arr()\n  var n = 0\n  var c = input()\n  while "
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 240
+}

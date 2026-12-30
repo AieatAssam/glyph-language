@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 13,
+     "start": 12
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "value(q Int, p Int) Int {\nreturn q*p\n}\n\nmain io {\nvar qty=arr()\nvar price=arr()\nvar op=input()\nwhile op!=0 {\nvar"
+  }
+ ],
+ "key": "33b7372cf1fde4ff",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 226
+}

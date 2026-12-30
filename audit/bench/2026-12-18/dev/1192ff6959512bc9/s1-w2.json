@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 86,
+     "start": 85
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "00007 a=b b=t i=i+1} return a}main io{let n=input() print fib(n)}"
+  }
+ ],
+ "key": "1192ff6959512bc9",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 55
+}

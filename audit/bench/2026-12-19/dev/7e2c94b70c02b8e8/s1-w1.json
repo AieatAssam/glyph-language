@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 22,
+     "start": 21
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{let n=input() let a=arr()var i=0 while i<n{push(a,input())i=i+1}var run=0 var best=0 var j=0 while j<n{if j==0{ru"
+  }
+ ],
+ "key": "7e2c94b70c02b8e8",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 92
+}

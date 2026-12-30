@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 10,
+     "start": 9
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "up(c Int) Int{if c>=97 and c<=122{return c-32}return c}vowel(c Int) Bool{return c==65 or c==69 or c==73 or c="
+  }
+ ],
+ "key": "690d9ada2963a839",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 85
+}

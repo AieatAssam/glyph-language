@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 151,
+     "start": 150
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "le i<len(a){p=p*a[i] i=i+1}return p}main io{let a=input()if has_zero(a){print\"error\"let z=0 print 1/z}else{}print produc"
+  }
+ ],
+ "key": "c016e56478233614",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 95
+}

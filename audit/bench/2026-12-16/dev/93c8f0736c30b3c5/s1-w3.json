@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "is_prime (n Int) Bool {\n  if n<2 { ret false } else { }\n  var d=2\n  wh d*d<=n {\n    if n%d==0 { ret false } "
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 120
+}

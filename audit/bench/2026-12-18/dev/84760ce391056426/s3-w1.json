@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar x=input()\nvar y=input()\nvar z=input()\nif x>y{\nvar t1=x\nx=y\ny=t1\n}\nif y>z{\nvar t2=y\ny=z\nz=t2\n}"
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 79
+}

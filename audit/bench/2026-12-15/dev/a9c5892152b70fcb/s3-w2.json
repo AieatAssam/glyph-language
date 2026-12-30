@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 111,
+     "start": 110
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "3 or c==79 or c==85}\nmain io{var c=input() wh c!=-1{var k=0 wh c!=10 and c!=-1{if isv(c){k=k+1}else{}c=input()}put k if "
+  }
+ ],
+ "key": "a9c5892152b70fcb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 99
+}

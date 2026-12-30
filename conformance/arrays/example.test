@@ -1,0 +1,10 @@
+--- meta
+id: arrays/example
+rfc: 0115
+kind: run
+--- source
+first(n Int)Int{return n}example len(arr())==0 main io{print first(3)}
+--- expect-stdout
+3
+--- expect-exit
+0

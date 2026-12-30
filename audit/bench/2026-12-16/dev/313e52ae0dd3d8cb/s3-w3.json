@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0400",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "ar i=0 wh i<m{var a=input()s=s+a i=i+1}ret s}main io{var n=input()var i=0 wh i<n{var m=input()put row(m)i=i+1}}"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 60
+}

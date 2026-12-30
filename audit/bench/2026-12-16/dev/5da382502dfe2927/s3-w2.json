@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 109,
+     "start": 108
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "else{hi=m-1}}ret lo}\nmain io{let n=input()if n<0{put \"error\"var z=0 put 1/z}else{put isqrt(n)}}"
+  }
+ ],
+ "key": "5da382502dfe2927",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 83
+}

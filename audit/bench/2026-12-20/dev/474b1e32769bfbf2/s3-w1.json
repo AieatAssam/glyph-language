@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}main io{let a=arr()var i=0 while i<26{push(a,0)i=i+1}var c=input()while c!=-1{if"
+  }
+ ],
+ "key": "474b1e32769bfbf2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 431
+}

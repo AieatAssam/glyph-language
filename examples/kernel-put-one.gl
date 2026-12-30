@@ -1,1 +1,1 @@
-main io{put 1}
+main io{print 1}

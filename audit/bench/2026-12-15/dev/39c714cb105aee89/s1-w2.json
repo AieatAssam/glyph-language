@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 27,
+     "start": 26
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "Int,m Int,d Int)Int{\nlet a=(14-m)/12\nlet mm=m+12*a\nlet yy=y-a\nlet k=yy%100\nlet j=yy/100\nlet h=(d+(13*(mm+1))/5+k+k/4+j/4"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 106
+}

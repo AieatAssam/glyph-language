@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " a=input()var n=len(a)var i=0 var acc=0 var sign=1 var cur=0 while i<n{let c=a[i]if c>=48 and c<=57{cur=cur*10+c-48}else"
+  }
+ ],
+ "key": "562277f1ea2b0877",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 110
+}

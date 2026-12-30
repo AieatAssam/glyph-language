@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "o{var a=input()push(a,32)var n=0 var r=0 var i=0 while i<len(a){if a[i]==32{if r>3{n=n+1}else{}r=0}else{r=r+1}i=i+1}prin"
+  }
+ ],
+ "key": "a1b7a37470cf1100",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 63
+}

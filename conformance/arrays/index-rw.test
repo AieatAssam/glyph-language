@@ -1,0 +1,10 @@
+--- meta
+id: arrays/index-rw
+rfc: 0115
+kind: run
+--- source
+main io{var a=arr()push(a,4)a[0]=5 print a[0]}
+--- expect-stdout
+5
+--- expect-exit
+0

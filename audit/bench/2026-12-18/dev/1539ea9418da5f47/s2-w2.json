@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 10,
+     "start": 9
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "pw(n Int) Int {var r = 1 var i = 1 while i < n {r = r * 256 i = i + 1} return r} main io {var acc = 0 var cur"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 175
+}

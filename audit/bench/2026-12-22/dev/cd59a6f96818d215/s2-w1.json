@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nknown(ex [Int], id Int) Bool {\n  if id<0 {\n    return false\n  }\n  if id>99 {\n    return false\n  "
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 965
+}

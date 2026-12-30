@@ -3,6 +3,6 @@ id: kernel/kc-dup
 rfc: 0109
 kind: compile-error
 --- source
-add Int{ret 1}add Int{ret 2}main io{}
+add Int{return 1}add Int{return 2}main io{}
 --- expect-errors
-{"code":"E0300","span":{"start":14,"end":17}}
+{"code":"E0300","span":{"start":17,"end":20}}

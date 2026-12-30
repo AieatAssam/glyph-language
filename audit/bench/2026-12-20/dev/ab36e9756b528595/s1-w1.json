@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 17,
+     "start": 16
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "lower(c Int)Int{\nif c>=65 and c<=90{\nreturn c+32\n}else{\nreturn c\n}\n}\nisalpha(c Int)Bool{\nvar d=lower(c)\nreturn d>=97"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 174
+}

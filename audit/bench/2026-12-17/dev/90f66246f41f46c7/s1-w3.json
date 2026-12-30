@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 23,
+     "start": 22
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "d(a Int,b Int,c Int) Int{if a<=b{if b<=c{ret b}else{if a<=c{ret c}else{ret a}}}else{if a<=c{ret a}else{if b<=c{ret c}els"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 82
+}

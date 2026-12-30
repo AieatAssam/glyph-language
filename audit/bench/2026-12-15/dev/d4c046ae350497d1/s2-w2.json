@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "w(d Int) Int{var p=1 var j=0 wh j<d{p=p*6 j=j+1}ret p}g(c Int,n Int) Int{var r=c var s=0 var k=0 wh k<n{s=s+"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 160
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 164,
+     "start": 163
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "}if m==12{t=4}ret t}\nsak(y Int,m Int,d Int)Int{var yy=y if m<3{yy=yy-1}var n=(yy+yy/4-yy/100+yy/400+tab(m)+d)%7 if n==0{"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 242
+}

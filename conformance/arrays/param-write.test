@@ -1,0 +1,10 @@
+--- meta
+id: arrays/param-write
+rfc: 0115
+kind: run
+--- source
+add1(a[Int]){push(a,1)}main io{var a=arr()add1(a)print len(a)}
+--- expect-stdout
+1
+--- expect-exit
+0

@@ -212,6 +212,38 @@ class Caps(unittest.TestCase):
         self.assertIn("rule 5: bad", a.body)
         self.assertNotIn("tests", [x.kind for x in run("implement", state=st, repo=ticked, events=ev)])
 
+    def test_a_finished_pr_that_conflicts_with_base_gets_a_fix_session(self):
+        st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="kernel", status="implementing")},
+              "prs": {"30": {"number": 30, "rfc": "0004", "status": "open", "subtask": 1, "branch": "agent/impl-0004",
+                             "head_sha": "abc", "reviews": [{"verdict": "approve", "sha": "abc"}]}}}
+        ev = [{"type": "check_run", "subject": {"pr": 30}, "data": {"sha": "abc", "rules": {"5": {"ok": True}}}}]
+        ticked = FakeRepo(refs={"agent/impl-0004": {"rfcs/0004.plan.md": "- [x] 1. a\n"}})
+        self.assertEqual(run("implement", state=st, repo=ticked, events=ev), [])  # green and approved: the bot's turn
+        ev.append({"type": "gate_blocked", "idem": "blocked:30:abc:conflict", "subject": {"pr": 30},
+                   "data": {"rule": 0, "reason": "conflicts with base in ['spec/card.md']"}})
+        a = run("implement", state=st, repo=ticked, events=ev)[0]
+        self.assertIn("rule 0: conflicts with base in ['spec/card.md']", a.body)
+
+    def test_build_order_beats_number_order_and_a_fix_beats_both(self):
+        st = {"rfcs": {"0001": rfc("0001", DESIGNERS[0], slug="kernel", status="implemented"),
+                       "0005": rfc("0005", DESIGNERS[0], slug="a", status="accepted"),
+                       "0006": rfc("0006", DESIGNERS[0], slug="b", status="accepted"),
+                       "0007": rfc("0007", DESIGNERS[0], slug="c", status="accepted")},
+              "prs": {"30": {"number": 30, "rfc": "0007", "status": "open", "subtask": 1, "branch": "agent/impl-0007",
+                             "head_sha": "abc"}}}
+        ev = [{"type": "check_run", "subject": {"pr": 30}, "data": {"sha": "abc", "rules": {"5": {"ok": False}}}}]
+        repo = FakeRepo(files={"rfcs/0005.plan.md": "- [ ] 1. a\n", "rfcs/0006.plan.md": "- [ ] 1. b\n"},
+                        refs={"agent/impl-0007": {"rfcs/0007.plan.md": "- [x] 1. c\n"}})
+        got = [a.header.get("rfc") for a in run("implement", state=st, repo=repo, events=ev,
+                                                rules={**M2, "build_order": ["0006"]}) if a.kind == "subtask"]
+        self.assertEqual(got[:3], ["0007", "0005", "0006"])  # fix, then the unlisted (newer) RFC, then the list
+
+    def test_blocked_mid_line_waits_for_the_architect_instead_of_an_implementer(self):
+        st = {"rfcs": {"0001": rfc("0001", DESIGNERS[0], slug="kernel", status="implemented"),
+                       "0005": rfc("0005", DESIGNERS[0], slug="a", status="accepted")}}
+        repo = FakeRepo(files={"rfcs/0005.plan.md": "- [ ] 1. Rows. BLOCKED until the architect decides Conflict 1.\n"})
+        self.assertEqual([a for a in run("implement", state=st, repo=repo) if a.kind == "subtask"], [])
+
     def test_founding_families_are_built_before_the_kernel_exists(self):
         st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="diagnostic-style", status="implementing"),
                        "0016": rfc("0016", DESIGNERS[1], slug="kernel-v4", status="implementing"),
@@ -340,6 +372,13 @@ class Caps(unittest.TestCase):
         self.assertEqual(len(run("review", state={"prs": prs}, events=events)), 1)
         events[0]["data"]["rules"]["5"]["ok"] = False
         self.assertEqual(run("review", state={"prs": prs}, events=events), [])
+        events[0]["data"]["rules"] = {"5": {"ok": True}, "14": {"ok": True, "detail": "plan only"}}
+        self.assertEqual(run("review", state={"prs": prs}, events=events), [])  # a plan is not reviewed
+        events[0]["data"]["rules"] = {"5": {"ok": True}, "14": {"ok": False}}
+        prs["1"]["reviews"] = [{"agent": "reviewer", "verdict": "request_changes", "sha": "s1"}]
+        self.assertEqual(len(run("review", state={"prs": prs}, events=events)), 1)  # a second look
+        prs["1"]["reviews"] *= 2
+        self.assertEqual(run("review", state={"prs": prs}, events=events), [])  # not a sixty-fifth
 
 
 class Blindness(unittest.TestCase):
@@ -746,6 +785,13 @@ class SharedPrAndBriefs(unittest.TestCase):
         self.assertIn("Implement subtask 2", self.subtasks(st, [check] + even + [gate] * 2)[0].body)
         self.assertIn("merge early", self.subtasks(st, [check] + even + [gate] * 3)[0].body)
 
+    def test_a_refusal_is_quoted_when_the_subtask_has_no_pr_yet(self):
+        st = {"rfcs": {"0004": rfc("0004", DESIGNERS[0], slug="kernel", status="implementing")}, "prs": {}}
+        noop = {"type": "subtask_noop", "subject": {"rfc": "0004"},
+                "data": {"rfc": "0004", "subtask": 2, "pr": None, "refused": ["meta id x does not match path y"]}}
+        body = self.subtasks(st, [noop], repo=FakeRepo(files={"rfcs/0004.plan.md": self.PLAN}))[0].body
+        self.assertIn("meta id x does not match path y", body)
+
     def test_a_refused_update_is_quoted_in_the_next_brief(self):
         st, check = self.state({"3"})
         noop = {"type": "subtask_noop", "subject": {"rfc": "0004"},
@@ -864,6 +910,29 @@ class SharedPrAndBriefs(unittest.TestCase):
         many = {"rfcs": {}, "issues": {str(n): {"number": n, "title": "t", "status": "open"} for n in range(40)}}
         self.assertIn("- #5 Brackets", run("use", state=few, repo=Card())[0].body)
         self.assertEqual(run("use", state=many, repo=Card()), [])
+
+
+class WorkingFirstTest(unittest.TestCase):
+    # Run 48981831395: 8% of first attempts passed while designers were asked for checklist features.
+    def test_focus_is_the_findings_while_pass1_is_below_the_floor(self):
+        rules = {"bench": {"working_pass1": 0.5}}
+        low = FakeRepo(files={"audit/bench/2026-12-13/dev.json": '{"metrics": {"pass1": 0.08}}'})
+        ok = FakeRepo(files={"audit/bench/2026-12-13/dev.json": '{"metrics": {"pass1": 0.6}}'})
+        self.assertIn("Working first", o.focus_for({"rfcs": {}}, 0, low, rules))
+        self.assertNotIn("Working first", o.focus_for({"rfcs": {}}, 0, ok, rules))
+        self.assertEqual(o.not_working(FakeRepo(), rules), "")  # no benchmark yet
+
+
+class SupermajorityTest(unittest.TestCase):
+    def test_votes_at_the_bar_waive_rule_6_without_the_front_matter_key(self):
+        # RFC 0113: 5 to 0, no `alters_tests`, 194 tests to rewrite, subtask 2 BLOCKED for two nights.
+        from tools.lib import rfc as F
+        rules = {"quorum": 3, "supermajority_ratio": 0.75}
+        voters = {"a", "b", "c", "d"}
+        rec = lambda *vs: {"author": "x", "votes": {n: {"vote": v} for n, v in zip("abcdx", vs)}}
+        self.assertTrue(F.supermajority(rec("approve", "approve", "approve", "reject"), voters, rules))
+        self.assertFalse(F.supermajority(rec("approve", "approve", "reject", "reject"), voters, rules))
+        self.assertFalse(F.supermajority(rec("approve", "approve", "abstain", "abstain"), voters, rules))  # no quorum
 
 
 if __name__ == "__main__":

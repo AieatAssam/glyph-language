@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " return 0\n}\nreadnum() Int io{\n  var n = 0\n  var c = input()\n  while c>=48 and c<=57{\n    n = n*10+c-48\n    c = input()\n "
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 513
+}

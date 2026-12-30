@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nfacing(d Int) Text {\n if d==0 {return \"N\"}\n if d==1 {return \"E\"}\n if d==2 {return \"S\"}\n return \""
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 579
+}

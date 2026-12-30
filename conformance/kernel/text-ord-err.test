@@ -1,0 +1,8 @@
+--- meta
+id: kernel/text-ord-err
+rfc: 0128
+kind: compile-error
+--- source
+main io{if"a"<"b"{}}
+--- expect-errors
+{"code":"E0200","span":{"start":13,"end":14}}

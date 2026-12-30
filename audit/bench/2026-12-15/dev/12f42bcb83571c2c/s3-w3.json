@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {var steps=0 steps=steps+1 steps=steps+1 steps=steps+1 steps=steps+1 steps=steps+1 steps=steps+1 st"
+  }
+ ],
+ "key": "12f42bcb83571c2c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 68
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 10,
+     "start": 9
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "count(buf [Int], s Int, e Int) Int {\n  var n=0\n  var i=s\n  while i<e {\n    if buf[i]!=32 {\n      n=n+1\n    }\n"
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 361
+}

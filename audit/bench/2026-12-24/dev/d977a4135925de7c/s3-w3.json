@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "input()\n  let n=len(a)\n  var total=0\n  var i=0\n  while i<n{\n    let cur=value(a[i])\n    var nxt=0\n    if i+1<n{\n      nx"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 175
+}

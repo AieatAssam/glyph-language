@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 77,
+     "start": 77
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "var cnt=arr()var s=0var k=0var i=0while i<n{if b[i]==10{push(st,s)push(en,i)push(cnt,k)s=i+1 k=0}else{if b[i]!=32{k=k+1}"
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 219
+}

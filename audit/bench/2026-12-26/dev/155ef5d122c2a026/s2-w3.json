@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "readnum() Int io{\nvar n=0\nvar c=input()\nwhile c>=48 and c<=57{\nn=n*10+c-48\nc=input()\n}\nreturn n\n}\nmain io{\nv"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 524
+}

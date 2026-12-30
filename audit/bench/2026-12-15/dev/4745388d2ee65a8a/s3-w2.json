@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\nvar q=0\nvar p=1\nvar n=0\nvar c=input()\nwh c != -1 {\nif c == 100 {\nwh c != 10 and c != -1 { c = inp"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 195
+}

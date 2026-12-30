@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "       print s[start:eq]\n      }\n      start=i+1\n      eq=-1\n    } else {\n      if at(s,i)==61 and eq<0 {\n        eq=i\n "
+  }
+ ],
+ "key": "20cfa5437fe57ccf",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 108
+}

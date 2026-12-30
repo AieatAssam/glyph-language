@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [
+  {
+   "actual": "statement alice\ndeposit 100 balance 100\nwithdraw 30 balance 70\ntransfer to bob 30 balance 40\nbalance 40\nstatement bob\ndeposit 50 balance 50\ntransfer from alice 30 balance 80\nbalance 80\nrejected: insufficient funds\nrejected: unknown account carol\nrejected: account alice exists\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "statement alice\ndeposit 100 balance 100\nwithdraw 30 balance 70\ntransfer to bob 30 balance 40\nbalance 40\nstatement bob\ndeposit 50 balance 50\ntransfer from alice 30 balance 80\nbalance 80\nrejected: insufficient funds\nrejected: unknown account carol\nrejected: account alice exists\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 101
+}

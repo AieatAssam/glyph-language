@@ -3,7 +3,7 @@ id: kernel/put-text-empty
 rfc: 0109
 kind: run
 --- source
-main io{put""}
+main io{print""}
 --- expect-stdout
 
 --- expect-exit

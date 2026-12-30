@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 55,
+     "start": 54
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "){var j=i var k=a[i] while j>0 and a[j-1]>k{a[j]=a[j-1] j=j-1} a[j]=k i=i+1}}\nmedian(a[Int])Int{sort(a) return a[(len(a)"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 103
+}

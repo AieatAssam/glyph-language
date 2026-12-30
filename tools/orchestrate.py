@@ -125,7 +125,30 @@ def escalation_items(state: dict, rules: dict) -> list[dict]:
     return [found[k] for k in sorted(found, key=lambda k: (int(k[0] or 0), k[1]))]
 
 
-def focus_for(state: dict, index: int) -> str:
+def not_working(repo, rules) -> str:
+    """'' when the last benchmark run shows a working language (or there is none yet), else the reason.
+
+    Working first: while few first attempts pass, a new feature is not what the language lacks, so
+    designers fix what the findings name, and the backlog pause does not hold a fix back.
+    """
+    runs = sorted(p for p in repo.list("audit/bench") if p.endswith("/dev.json"))
+    try:
+        pass1 = float(json.loads(repo.read(runs[-1]))["metrics"]["pass1"])
+    except (IndexError, TypeError, ValueError, KeyError):
+        return ""
+    floor = float((rules.get("bench") or {}).get("working_pass1", 0))
+    if pass1 >= floor:
+        return ""
+    return (f"Working first: {pass1:.0%} of benchmark programs pass on the first attempt, below the floor of "
+            f"{floor:.0%} (`bench.working_pass1`). Propose the one RFC that removes the largest cause of failure "
+            "in the findings below: a rule models break, a feature the tasks need and the language lacks, or "
+            "something the card leaves unsaid. Name the code and its count in Motivation. Nothing else is "
+            "proposed until the floor is met.")
+
+
+def focus_for(state: dict, index: int, repo=None, rules=None) -> str:
+    if repo is not None and (why := not_working(repo, rules or {})):
+        return why
     done = [r for r in state.get("rfcs", {}).values() if r.get("status") == "implemented"]
     missing = [name for name, pat in CHECKLIST
                if not any(re.search(pat, f"{r.get('title', '')} {r.get('slug', '')}", re.I) for r in done)]
@@ -249,12 +272,18 @@ def roadmap_top(repo) -> str:
     return "\n".join(text.splitlines()[:40]) if text else "(no roadmap yet)"
 
 
+def is_blocked(text: str) -> bool:
+    """A plan line that says it waits on something. `BLOCKED` in capitals counts anywhere in the line: RFC 0117
+    line 12 said "... BLOCKED until the architect decides" mid-line, so it was handed out as ordinary work and
+    six sessions on 20 Dec 2026 changed nothing, while the architect was never asked."""
+    return bool(re.search(r"\bBLOCKED\b", text) or re.search(r"\bblocked by\b", text, re.I))
+
+
 def awaits_architect(repo, n: str, idx: int, text: str) -> bool:
     """A BLOCKED plan line that waits on the architect and has no ruling yet. Implementers re-checked RFC 0109
     line 22 ("until the architect confirms") 25 times on 5 to 7 Dec 2026 and its designer revised the RFC six
     times, while the architect was never told. The ruling's heading names `RFC <n> subtask <k>`."""
-    blocked = text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I)
-    return bool(blocked and re.search(r"\barchitect\b", text, re.I)
+    return bool(is_blocked(text) and re.search(r"\barchitect\b", text, re.I)
                 and f"RFC {n} subtask {idx}" not in (repo.read("architecture/RULINGS.md") or ""))
 
 
@@ -455,13 +484,15 @@ def plan_design(ctx) -> list[Asg]:
     # (spec/grammar.peg arrives with the first implementation merge).
     # Nor while accepted RFCs wait to be built: 98 RFCs were decided in the first week against a
     # compiler that ran one program, and most were rejected for leaning on text that did not exist.
+    # "Working first" used to lift this pause: 17 accepted RFCs then waited, two of them the same change
+    # (0119, 0121) and three on text, while seven had been built in a month. A fix nobody builds fixes nothing.
     backlog_full = len(unbuilt(rfcs)) >= int(rules.get("max_unbuilt_rfcs", 4))
     if (live and not any_open and not founding_pending and not backlog_full
             and repo.read("spec/grammar.peg") is not None):
         for i, d in enumerate(designers):
             if free(d) and can(d):
                 out[d] = Asg(d, "design", "propose", (
-                    f"No RFC is open. {focus_for(st, i)}\n\n"
+                    f"No RFC is open. {focus_for(st, i, repo, rules)}\n\n"
                     f"## Benchmark findings\n{findings_text(repo)}{overfit_note(repo)}\n\n## Open user issues\n{issues_text(st)}\n\n"
                     f"## Roadmap (top)\n{roadmap_top(repo)}\n\n{superseded_on_premise(repo, rfcs)}"
                     "Propose one RFC grounded in a finding or issue. Cite it in the Motivation section."))
@@ -528,8 +559,19 @@ def gate_failures(events, pr: dict) -> list[str]:
     """Failed gate rules (except review, rule 14) on the PR's current head, one line each."""
     check = _latest_check(events, str(pr.get("number", "")), pr.get("head_sha")) if pr else None
     rules = {k: v for k, v in ((check or {}).get("data", {}).get("rules") or {}).items() if str(k).isdigit()}
-    return [f"- rule {k}: {v.get('detail') or 'failed'}" for k, v in sorted(rules.items(), key=lambda kv: int(kv[0]))
-            if isinstance(v, dict) and not v.get("ok") and k != "14"]
+    out = [f"- rule {k}: {v.get('detail') or 'failed'}" for k, v in sorted(rules.items(), key=lambda kv: int(kv[0]))
+           if isinstance(v, dict) and not v.get("ok") and k != "14"]
+    # A conflict with base is found at merge time, after the check, so no check_run holds it. Without this
+    # line a finished, approved PR that conflicts was nobody's task: PRs 1319 and 1328 (the fix for the
+    # largest benchmark failure) sat green and unmerged from 2026-12-19.
+    idem = f"blocked:{pr.get('number')}:{pr.get('head_sha')}:conflict" if pr else None
+    clash = next((e for e in events if e.get("idem") == idem), None)
+    if clash:
+        out.append(f"- rule 0: {clash['data'].get('reason')}. Your next `update_pr` merges the base into the branch "
+                   "by itself, and where both sides changed the same lines the base's text wins. So re-apply this "
+                   "PR's change to those files on top of the base's current text and publish them now, even if "
+                   "nothing else needs doing.")
+    return out
 
 
 def retired_notes(repo, branch, rfcs, failing) -> list[str]:
@@ -552,11 +594,15 @@ def retired_notes(repo, branch, rfcs, failing) -> list[str]:
     return out
 
 
-def last_refusal(events, pr) -> str:
-    """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise."""
+def last_refusal(events, pr, rfc=None, subtask=None) -> str:
+    """Refusal reasons of the latest session on `pr` when it published nothing; '' otherwise.
+    With no PR yet, the latest refused session on that RFC subtask counts (its noop event has no pr)."""
     for ev in reversed(events):
-        if ev.get("type") in ("pr_updated", "subtask_noop") and (ev.get("data") or {}).get("pr", (ev.get("subject") or {}).get("pr")) == pr:
-            return "; ".join((ev.get("data") or {}).get("refused") or []) if ev["type"] == "subtask_noop" else ""
+        d = ev.get("data") or {}
+        if ev.get("type") == "subtask_noop" and not pr and rfc and d.get("rfc") == rfc and d.get("subtask") == subtask:
+            return "; ".join(d.get("refused") or [])
+        if pr and ev.get("type") in ("pr_updated", "subtask_noop") and d.get("pr", (ev.get("subject") or {}).get("pr")) == pr:
+            return "; ".join(d.get("refused") or []) if ev["type"] == "subtask_noop" else ""
     return ""
 
 
@@ -623,7 +669,8 @@ def plan_implement(ctx) -> list[Asg]:
             continue
         nxt = next_subtask(plan)
         if nxt is None:
-            if impl_pr and gate_failures(ctx.events, prs[impl_pr]):  # every line ticked but the gate is red: fix first
+            # every line ticked but the gate is red: fix first
+            if impl_pr and gate_failures(ctx.events, prs[impl_pr]):
                 items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=len(parse_plan(plan)),
                                   text="fix the gate", pr=int(impl_pr), fix=True))
             continue
@@ -631,7 +678,7 @@ def plan_implement(ctx) -> list[Asg]:
             continue  # no compiler exists until the founding RFCs are built: build those first
         idx, text = nxt
         pr = int(impl_pr) if impl_pr else None
-        if text.lstrip().upper().startswith("BLOCKED") or re.search(r"\bblocked by\b", text, re.I):  # 0109 line 22 says "Blocked by" mid-line
+        if is_blocked(text):
             if awaits_architect(repo, n, idx, text):
                 continue  # only a ruling moves it: plan_architect lists it, no implementer session is spent
             # waits on another RFC's work: give the shared PR's slot to one that can move
@@ -647,12 +694,26 @@ def plan_implement(ctx) -> list[Asg]:
                                   refused=int(noops[f"{n}:{idx}"])))
             continue
         items.append(dict(rfc=n, kind="subtask", r=r, plan=plan, subtask=idx, text=text, pr=pr))
-    if not items and blocked:  # everything left says BLOCKED: someone must look whether that is still true
+    # RULES.md rule 9: an RFC an owner brief asked for is built before other accepted RFCs.
+    briefs = {b["slug"] for b in owner_briefs(repo)}
+    by_brief = lambda i: _base(i["r"]["slug"]) not in briefs  # stable: number order within each half
+    # Then a finished PR that only needs its gate fixed (one session from a merge), then `build_order`:
+    # number order built the name and formatter leftovers and 14 lines of modules before the layout and
+    # text RFCs that the benchmark findings name. An unlisted RFC goes first: rule 7 lets a new one in only
+    # when the backlog is nearly built, and it answers newer findings than the list's tail does.
+    order = [f"{int(x):04d}" for x in rules.get("build_order") or []]
+    items.sort(key=lambda i: (by_brief(i), not i.get("fix"), order.index(i["rfc"]) if i["rfc"] in order else -1))
+    # Everything left says BLOCKED: someone must look whether that is still true. And once a night even when
+    # other work exists: RFC 0113 subtask 2 stayed BLOCKED for two nights after its reason could be ruled on,
+    # because RFC 0115, which waits on it, kept the queue non-empty (14 sessions that changed nothing).
+    night = int(rules.get("cycles_per_night", 6)) or 1
+    if blocked and (not items or turn_of(ctx) % night == night - 1):  # one cycle in `night`, never the first
         # a BLOCKED line that already made no change `limit` times is escalated to its designer, not re-run
-        live = [b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
-                and (b["rfc"], b["subtask"]) not in escalated]
+        live = sorted((b for b in blocked if int(noops.get(f"{b['rfc']}:{b['subtask']}", 0)) < limit
+                       and (b["rfc"], b["subtask"]) not in escalated), key=by_brief)
         if live:
-            items = [live[turn_of(ctx) % len(live)]]
+            first = [b for b in live if not by_brief(b)]
+            items.insert(0, first[0] if first else live[(turn_of(ctx) // night) % len(live)])
     # Early merge: the shared founding PR fails only on the walking skeleton's rules (3, 5, 10, 11: the
     # bundle, conformance, grammar and examples the early brief creates). On odd turns its
     # slot goes to a fix item that makes the gate pass, so the PR can merge before its plan is done.
@@ -768,11 +829,13 @@ def plan_implement(ctx) -> list[Asg]:
             else:
                 task = (f"Implement subtask {item['subtask']} of RFC {n}: {item['text']}\n"
                         f"{how} In `files`, include the code, spec, grammar, conformance tests and examples this subtask needs, "
-                        f"and tick its line in `rfcs/{n}.plan.md` (`- [x]`). Keep the change under 400 changed lines.\n\n")
+                        f"and tick its line in `rfcs/{n}.plan.md` (`- [x]`). Keep the change under 400 changed lines. "
+                        "If it cannot be done because it waits on something, do not end with a comment alone: start "
+                        "its plan line with `BLOCKED by <what>` and publish the plan file.\n\n")
                 if failing:  # information only: a later subtask may fix these
                     task += ("Current gate failures on this PR (for information; later subtasks may fix them):\n"
                              + "\n".join(failing) + "\n\n")
-            refused = last_refusal(ctx.events, item["pr"]) if item["pr"] else ""
+            refused = last_refusal(ctx.events, item["pr"], n, item["subtask"])
             if refused:
                 task = (f"Your last update to this PR was refused whole, so nothing was published. The reason: {refused}\n"
                         "Fix that in this session. If the reason is the changed-line limit, the subtask is too big for "
@@ -808,14 +871,16 @@ def plan_review(ctx) -> list[Asg]:
     for n in by_num(prs):
         p = prs[n]
         mine = [r for r in p.get("reviews", []) if r.get("agent") == rev and r.get("sha") == p.get("head_sha")]
-        # An approval of this head stands. A request for changes is looked at again each cycle until the
-        # head moves, so a review made on a wrong premise cannot hold the PR for good.
-        if p.get("status") != "open" or (mine and mine[-1].get("verdict") == "approve"):
+        # An approval of this head stands. A request for changes is looked at a second time,
+        # so a review made on a wrong premise cannot hold the PR for good.
+        # Looked at again once, not for good: PR 1269 got 65 reviews of one head in a week, each asking for
+        # the same changes, and held one of the reviewer's two slots every cycle.
+        if p.get("status") != "open" or (mine and mine[-1].get("verdict") == "approve") or len(mine) >= 2:
             continue
         check = _latest_check(ctx.events, n, p.get("head_sha"))
         rules_ok = check and check["data"].get("rules") and all(  # 14 is the review itself
             v.get("ok") for k, v in check["data"]["rules"].items() if k != "14")
-        if rules_ok:
+        if rules_ok and check["data"]["rules"].get("14", {}).get("detail") != "plan only":
             ready.append(n)
     ready = ready[:int(rules.get("max_gated_prs_per_cycle", 2))]
     if not ready:

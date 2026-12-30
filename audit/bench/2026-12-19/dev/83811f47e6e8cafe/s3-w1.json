@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 7,
+     "start": 6
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "same(a [Int], b [Int]) Bool {\n  if len(a) != len(b) {\n    return false\n  }\n  var i=0\n  while i < len(a) {\n"
+  }
+ ],
+ "key": "83811f47e6e8cafe",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 295
+}

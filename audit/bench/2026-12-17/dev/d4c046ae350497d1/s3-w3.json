@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 23,
+     "start": 22
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "t(n Int,k Int,d Int) Int{var c=0 var m=n var i=0 wh i<d{if m%10==k{c=c+1}else{}m=m/10 i=i+1}ret c}same(a Int,b Int,d Int"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 148
+}

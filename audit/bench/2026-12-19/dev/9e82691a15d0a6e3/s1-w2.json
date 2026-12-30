@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 135,
+     "start": 134
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var n=input() var d=arr() var k=0 while k<n{var x=input() if not contains(d,x){push(d,x)}else{}k=k+1}var j=0 whil"
+  }
+ ],
+ "key": "9e82691a15d0a6e3",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 98
+}

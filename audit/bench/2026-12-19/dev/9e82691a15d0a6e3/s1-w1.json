@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 28,
+     "start": 27
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "s(a[Int],x Int)Bool{\nvar i=0\nvar found=false\nwhile i<len(a){\nif a[i]==x{\nfound=true\n}else{\n}\ni=i+1\n}\nreturn found\n}\nmain"
+  }
+ ],
+ "key": "9e82691a15d0a6e3",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 113
+}

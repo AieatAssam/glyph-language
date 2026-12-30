@@ -3,7 +3,7 @@ id: parse/v6-logic
 rfc: 0104
 kind: run
 --- source
-main io{if not false and true or false{put 1}}
+main io{if not false and true or false{print 1}}
 --- expect-stdout
 1
 --- expect-exit

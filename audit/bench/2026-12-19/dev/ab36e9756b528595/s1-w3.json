@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 183,
+     "start": 182
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "}main io{var L=arr() var seen=false var c=input() while c!=-1{if c==10{say(L)L=arr()seen=false}else{seen=true if c>=65 a"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 146
+}

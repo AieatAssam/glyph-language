@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 29,
+     "start": 29
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "et q=arr()var head=0var op=input()while op!=0{if op==1{push(q,input())}else{if head==len(q){print\"none\"}else{print q[hea"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 59
+}

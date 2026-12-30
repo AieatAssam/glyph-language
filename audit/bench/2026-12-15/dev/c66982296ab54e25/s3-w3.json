@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "p(k Int) Int{var r=1 var i=0 wh i<k{r=r*2 i=i+1}ret r}main io{let n=input() if n==0{put 1}else{put p(n-1)}}"
+  }
+ ],
+ "key": "c66982296ab54e25",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 54
+}

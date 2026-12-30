@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 30,
+     "start": 29
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar n=0 var c=input() while c!=-1{if c==10{print n n=0}else{if c==97 or c==101 or c==105 or c==111 or c==117 or c==65 or "
+  }
+ ],
+ "key": "a9c5892152b70fcb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 78
+}

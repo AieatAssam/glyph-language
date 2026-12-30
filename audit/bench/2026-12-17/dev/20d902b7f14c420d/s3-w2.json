@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 30,
+     "start": 30
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "r n=input()var ans=0var c0=0var c1=0var c2=0var c3=0var c4=0var c5=0var c6=0var c7=0var c8=0var c9=0var c10=0var i=0wh i"
+  }
+ ],
+ "key": "20d902b7f14c420d",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 339
+}

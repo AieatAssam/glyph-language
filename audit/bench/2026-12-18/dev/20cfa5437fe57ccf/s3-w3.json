@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 8,
+     "start": 7
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io {\n  var pos=0\n  var c=input()\n  var fresh=true\n  while c!=-1 {\n    if fresh {\n      print pos\n    }"
+  }
+ ],
+ "key": "20cfa5437fe57ccf",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 65
+}

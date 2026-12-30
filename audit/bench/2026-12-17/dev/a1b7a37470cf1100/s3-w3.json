@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 71,
+     "start": 70
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "h not done{c=input() if c==32{if len>3{n=n+1}len=0}else{if c==10{if len>3{n=n+1}done=true}else{len=len+1}}}put n}"
+  }
+ ],
+ "key": "a1b7a37470cf1100",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 73
+}

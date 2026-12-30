@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 66,
+     "start": 65
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "0{var t=x%y x=y y=t} return x}solve(a Int,b Int)io{let g=gcd(a,b) print g print a/g*b}main io{while true{let a=input() l"
+  }
+ ],
+ "key": "bc36291987d8d943",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 73
+}

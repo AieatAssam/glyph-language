@@ -1,0 +1,10 @@
+{
+ "actual": "67138715\n",
+ "key": "1192ff6959512bc9",
+ "kind": "read",
+ "match": false,
+ "pass": false,
+ "predicted": "I can't compute this reliably by hand, so this value is unverified.",
+ "probe": 0,
+ "sample": 1
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 74,
+     "start": 73
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar v=0 var c=input() wh c!=-1{if c==100{if n==0{put \"none\"}else{put q1 q1=q2 q2=q3 q3=q4 n=n-1}}else{wh c!=32 and c!=-1{"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 177
+}

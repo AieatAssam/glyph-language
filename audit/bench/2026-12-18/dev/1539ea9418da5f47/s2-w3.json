@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 63,
+     "start": 62
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "*512 i=i+1}return r}\nmain io{var p=0 var cur=0 var c=input()while c!=-1{if c<=32{if cur>0{if cur<=7{p=p+pw(cur-1)}cur=0}"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 140
+}

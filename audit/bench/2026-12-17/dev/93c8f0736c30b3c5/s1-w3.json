@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 11,
+     "start": 10
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "isp(n Int) Bool{if n<2{ret false}var d=2 wh d*d<=n{if n%d==0{ret false}d=d+1}ret true}\nmain io{var k=0 var c=0"
+  }
+ ],
+ "key": "93c8f0736c30b3c5",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 82
+}

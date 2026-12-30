@@ -3,7 +3,7 @@ id: kernel/shadow
 rfc: 0109
 kind: run
 --- source
-main io{let a=1 if true{let a=2 put a}put a}
+main io{let a=1 if true{let a=2 print a}print a}
 --- expect-stdout
 2
 1

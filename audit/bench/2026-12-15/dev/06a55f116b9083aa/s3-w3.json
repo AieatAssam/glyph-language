@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 94,
+     "start": 93
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " c=0 wh go{c=input() if c>=48 and c<=57{cur=cur*10+(c-48) innum=true}else{if c==45{neg=true}else{if innum{if neg{sum=sum"
+  }
+ ],
+ "key": "06a55f116b9083aa",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 101
+}

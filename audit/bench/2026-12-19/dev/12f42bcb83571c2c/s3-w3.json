@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 334,
+     "start": 333
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sp=sp-1 print st[sp] pc=pc+1}else{if op==14{go=0}else{go=0}}}}else{}}print steps}"
+  }
+ ],
+ "key": "12f42bcb83571c2c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 175
+}

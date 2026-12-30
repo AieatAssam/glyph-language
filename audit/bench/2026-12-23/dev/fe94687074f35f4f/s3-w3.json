@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "fe94687074f35f4f",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [
+  {
+   "actual": "hall. exits north library, east kitchen. items lamp.\ntaken lamp.\nlibrary. exits south hall. items book, key.\ntaken book.\ntaken key.\nhall. exits north library, east kitchen. items none.\nkitchen. exits west hall, down cellar. items bread.\ntaken bread.\ncellar. exits up kitchen, east vault. items wine.\nvault. exits west cellar. items gold.\ntaken gold.\ncellar. exits up kitchen, east vault. items wine.\ncannot go north.\nno bread here.\ncarrying lamp, book, key, bread, gold.\ndropped bread.\nunknown item sword.\nfinal cellar moves 6 failed 3\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "hall. exits north library, east kitchen. items lamp.\ntaken lamp.\nlibrary. exits south hall. items book, key.\ntaken book.\ntaken key.\nhall. exits north library, east kitchen. items none.\nkitchen. exits west hall, down cellar. items bread.\ntaken bread.\ncellar. exits up kitchen, east vault. items wine.\nvault. exits west cellar. items gold.\ntaken gold.\ncellar. exits up kitchen, east vault. items wine.\ncannot go north.\nno bread here.\ncarrying lamp, book, key, bread, gold.\ndropped bread.\nunknown item sword.\nfinal cellar moves 6 failed 3\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 193
+}

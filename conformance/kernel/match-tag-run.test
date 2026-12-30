@@ -1,0 +1,10 @@
+--- meta
+id: kernel/match-tag-run
+rfc: 0116
+kind: run
+--- source
+type T{A|B(Int)}f(t T)Int{match t{A{return 1}B(n){return n}}}main io{print f(B(4))}
+--- expect-stdout
+4
+--- expect-exit
+0

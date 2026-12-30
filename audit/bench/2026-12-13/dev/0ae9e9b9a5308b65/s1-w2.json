@@ -1,0 +1,50 @@
+{
+ "attempt": 2,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "0ae9e9b9a5308b65",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [
+  {
+   "actual": "A C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "A C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nB A\nC B\nC A\nB A\nB C\nA C\nA B\nC B\nA C\nB A\nB C\nA C\nA B\nC B\nC A\nB A\nC B\nA C\nA B\nC B\nC A\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 128
+}

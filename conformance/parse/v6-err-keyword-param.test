@@ -3,6 +3,6 @@ id: parse/v6-err-keyword-param
 rfc: 0104
 kind: compile-error
 --- source
-f(ret Int)io{}
+f(return Int)io{}
 --- expect-errors
-{"code":"E0003","span":{"start":2,"end":5}}
+{"code":"E0003","span":{"start":2,"end":8}}

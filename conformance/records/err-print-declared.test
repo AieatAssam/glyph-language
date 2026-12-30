@@ -1,0 +1,8 @@
+--- meta
+id: records/err-print-declared
+rfc: 0116
+kind: compile-error
+--- source
+type T{A}main io{print A}
+--- expect-errors
+{"code":"E0200","span":{"start":23,"end":24}}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 55,
+     "start": 54
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "){var j=i var x=a[i] var m=1 while m==1 and j>0{if a[j-1]>x{a[j]=a[j-1]j=j-1}else{m=0}}a[j]=x i=i+1}}median(a[Int])Int{s"
+  }
+ ],
+ "key": "90f66246f41f46c7",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 137
+}

@@ -3,7 +3,7 @@ id: kernel/print-int
 rfc: 0109
 kind: run
 --- source
-main io{put 0 put-7 put 9223372036854775807}
+main io{print 0 print-7 print 9223372036854775807}
 --- expect-stdout
 0
 -7

@@ -1,0 +1,1 @@
+type Shape{Circle(Int)|Rect(Int,Int)}area(s Shape)Int{match s{Circle(r){return 3*r*r}Rect(w,h){return w*h}}}main io{print area(Rect(2,3))print area(Circle(2))}

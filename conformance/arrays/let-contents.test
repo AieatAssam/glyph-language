@@ -1,0 +1,10 @@
+--- meta
+id: arrays/let-contents
+rfc: 0115
+kind: run
+--- source
+main io{let a=arr()push(a,2)print len(a)}
+--- expect-stdout
+1
+--- expect-exit
+0

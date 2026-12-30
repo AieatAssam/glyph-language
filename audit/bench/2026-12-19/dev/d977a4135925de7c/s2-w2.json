@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 135,
+     "start": 134
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=77{r=1000}return r}\nmain io{let s=input()let n=len(s)var total=0 var i=0 while i<n{let v=val(s[i])var nxt=0 if i+1<n{nx"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 153
+}

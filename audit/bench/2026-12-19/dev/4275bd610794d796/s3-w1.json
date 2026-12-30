@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 110,
+     "start": 110
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": ",c)c=input()}var i=0while i<len(a){if digit(a[i]){print\"error\"var z=arr()print z[0]}else{}i=i+1}var j=len(a)-1while j>=0"
+  }
+ ],
+ "key": "4275bd610794d796",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 93
+}

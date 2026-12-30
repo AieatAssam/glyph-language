@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 160,
+     "start": 159
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "0{bb=bb-80}else{w=1} put\"statement bob\"put bb put\"balance\"put bb if w==1{put\"rejected: withdraw bob 80: insufficient fun"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 99
+}

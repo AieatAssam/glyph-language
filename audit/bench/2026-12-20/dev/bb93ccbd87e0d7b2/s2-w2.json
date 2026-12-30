@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 7,
+     "start": 6
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sort(a [Int]) {\nlet n=len(a)\nvar i=1\nwhile i<n{\nvar j=i\nwhile j>0{\nif a[j-1]>a[j]{\nvar t=a[j-1]\na[j-1]=a[j"
+  }
+ ],
+ "key": "bb93ccbd87e0d7b2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 187
+}

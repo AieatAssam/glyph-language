@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 181,
+     "start": 180
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "prev=0 var c=input() wh c!=10{let v=value(c) total=total+v if prev<v{total=total-2*prev}prev=v c=input()}put total}"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 124
+}

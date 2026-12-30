@@ -1,59 +1,70 @@
-# Grammar for the programs the conformance run tests use. Two spellings of the program are accepted:
-#
-#   RFC 0104 (lexical-syntax-v6), the declaration form (RFC 0105 kernel-v46 forms included):
-#     main io{put 1}
-#     g(n Int)io{put n}main io{g(4)}
-#     h Int{ret 1}ex h()==1 main io{put h()}
-#   RFC 0020 (kernel-v8), kept until RFC 0105 (kernel-v46) retires it:
-#     fn main() io { print(1) }
-#     fn main() io {}
-#     fn main() io {
-#     }
+# Grammar for the programs the conformance run tests use, in the RFC 0104 declaration form (RFC 0105
+# and RFC 0109 forms included):
+#     main io{print 1}
+#     g(n Int)io{print n}main io{g(4)}
+#     h Int{return 1}example h()==1 main io{print h()}
+# RFC 0020 (kernel-v8) is superseded (owner note, 2026-12-11): none of its forms is in this grammar.
 #
 # Each production follows the RFC 0104 production of the same name (RFC 0104 Grammar section), with
 # the kernel forms of RFC 0105 and RFC 0109 that the run tests use. RFC 0109 L1 removes the `fail` mark
 # from decl: `fail` is still a keyword (RFC 0104 rule 7), so it is refused where a mark or block is due.
 #
-# The walking-skeleton program `main io{put 1}` (examples/kernel-put-one.gl; conformance kernel/walk-put-one)
+# The walking-skeleton program `main io{print 1}` (examples/kernel-put-one.gl; conformance kernel/walk-put-one)
 # uses only the productions program, decls, decl, block, put_stmt and the expression chain down to int and ident.
 #
-# ponytail: spacing is loose: `" "*` may stand where RFC 0104 rule 4 requires one space or none. Ceiling:
-# the grammar accepts some layouts the lexer rejects (E0002). Upgrade path: the parser subtasks (plan 7
-# to 9) make the spacing exact, as RFC 0104 rule 4 requires.
+# RFC 0113 W1 and W2 (word spelling): the statement words are `while`, `return`, `example` and `print`.
+# `wh`, `ret`, `ex` and `put` are ordinary names, so the grammar does not reject them as identifiers.
+# The production names (wh_stmt, ret_stmt, put_stmt) keep their RFC 0104 names; only the quoted words change.
+#
+# RFC 0116 L3 adds the type declaration (item, tdecl, alt, fty) and makes ptype and rtype any IDENT.
+# A declared type name is then a ptype or rtype; the checker decides whether it is declared (D4).
+#
+# RFC 0115 T1 adds the array type `[Int]` (arr_type) as a result type, and as a parameter type with no gap
+# before it: `a[Int]`, as canonical layout gives. It also adds the index forms `a[i]` (index_expr) and
+# `a[i]=v` (index_assign).
+#
+# Gaps (RFC 0119 rule 1): a gap between tokens is any run of spaces and line feeds, `(" " / "\n")*`,
+# or at least one of them where `+` is written. The lexer's E0002 for an empty gap between two words
+# (RFC 0119 rule 2b) is not a grammar rule.
 #
 # ponytail: the keyword check in `ident` lists the words of RFC 0104 rule 7 inline, because a named
 # rule inside `!` records no hit for the coverage check. Ceiling: none known. Upgrade path: none needed.
 
-program    <- fn_decl "\n"? !. / decls "\n"? !.
-decls      <- ( " "* decl )* " "*
-decl       <- ident ( "(" " "* param ( " "* "," " "* param )* " "* ")" )? ( " "* rtype )? ( " "* "io" )? " "* block ( " "* "ex" " "* expr )*
-param      <- ident " "+ ptype
-ptype      <- "Int" / "Bool"
-rtype      <- "Int" / "Bool"
-block      <- "{" " "* ( stmt " "* )* ( ret_stmt " "* )? "}"
-stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / assign_stmt / call_stmt
-let_stmt   <- "let" " "+ ident " "* "=" " "* expr
-var_stmt   <- "var" " "+ ident " "* "=" " "* expr
-assign_stmt <- ident " "* "=" " "* expr
+program    <- decls "\n"? !.
+decls      <- ( (" " / "\n")* item )* (" " / "\n")*
+item       <- decl / tdecl
+decl       <- ident ( "(" (" " / "\n")* param ( (" " / "\n")* "," (" " / "\n")* param )* (" " / "\n")* ")" )? ( (" " / "\n")* rtype )? ( (" " / "\n")* "io" )? (" " / "\n")* block ( (" " / "\n")* "example" (" " / "\n")* expr )*
+tdecl      <- "type" (" " / "\n")+ ident "{" alt ( "|" alt )* "}"
+alt        <- ident ( "(" fty ( "," fty )* ")" )?
+fty        <- "Int" ![A-Za-z0-9_] / "Bool" ![A-Za-z0-9_]
+param      <- ident ( (" " / "\n")+ ident / (" " / "\n")* arr_type )
+rtype      <- ident / arr_type
+arr_type   <- "[" "Int" "]"
+block      <- "{" (" " / "\n")* ( stmt (" " / "\n")* )* ( ret_stmt (" " / "\n")* )? "}"
+stmt       <- let_stmt / var_stmt / if_stmt / wh_stmt / put_stmt / index_assign / assign_stmt / call_stmt / matchst
+index_assign <- ident "[" (" " / "\n")* expr (" " / "\n")* "]" (" " / "\n")* "=" (" " / "\n")* expr
+matchst    <- "match" (" " / "\n")* expr (" " / "\n")* "{" ( arm (" " / "\n")* )+ "}"
+arm        <- ident ( "(" (" " / "\n")* ident ( (" " / "\n")* "," (" " / "\n")* ident )* (" " / "\n")* ")" )? (" " / "\n")* block
+let_stmt   <- "let" (" " / "\n")+ ident (" " / "\n")* "=" (" " / "\n")* expr
+var_stmt   <- "var" (" " / "\n")+ ident (" " / "\n")* "=" (" " / "\n")* expr
+assign_stmt <- ident (" " / "\n")* "=" (" " / "\n")* expr
 call_stmt  <- call_expr
-if_stmt    <- "if" " "* expr " "* block ( " "* "else" " "* block )?
-wh_stmt    <- "wh" " "* expr " "* block
-put_stmt   <- "put" " "* expr
-ret_stmt   <- "ret" ( " "* expr )?
-call_expr  <- ident "(" " "* ( args " "* )? ")"
-args       <- expr ( " "* "," " "* expr )*
-expr       <- and_expr ( " "* "or" " "* and_expr )*
-and_expr   <- cmp_expr ( " "* "and" " "* cmp_expr )*
-cmp_expr   <- add_expr ( " "* cmp_op " "* add_expr )?
+if_stmt    <- "if" (" " / "\n")* expr (" " / "\n")* block ( (" " / "\n")* "else" (" " / "\n")* block )?
+wh_stmt    <- "while" (" " / "\n")* expr (" " / "\n")* block
+put_stmt   <- "print" (" " / "\n")* expr ( (" " / "\n")* "," (" " / "\n")* expr )*
+ret_stmt   <- "return" ( (" " / "\n")* expr )?
+call_expr  <- ident "(" (" " / "\n")* ( args (" " / "\n")* )? ")"
+args       <- expr ( (" " / "\n")* "," (" " / "\n")* expr )*
+expr       <- and_expr ( (" " / "\n")* "or" (" " / "\n")* and_expr )*
+and_expr   <- cmp_expr ( (" " / "\n")* "and" (" " / "\n")* cmp_expr )*
+cmp_expr   <- add_expr ( (" " / "\n")* cmp_op (" " / "\n")* add_expr )?
 cmp_op     <- "==" / "!=" / "<=" / ">=" / "<" / ">"
-add_expr   <- mul_expr ( " "* ( "+" / "-" ) " "* mul_expr )*
-mul_expr   <- unary ( " "* ( "*" / "/" / "%" ) " "* unary )*
-unary      <- ( "-" / "not" ) " "* unary / primary
-primary    <- int / text / "true" / "false" / call_expr / ident / "(" " "* expr " "* ")"
+add_expr   <- mul_expr ( (" " / "\n")* ( "+" / "-" ) (" " / "\n")* mul_expr )*
+mul_expr   <- unary ( (" " / "\n")* ( "*" / "/" / "%" ) (" " / "\n")* unary )*
+unary      <- ( "-" / "not" ) (" " / "\n")* unary / primary
+primary    <- int / text / "true" / "false" / index_expr / call_expr / ident / "(" (" " / "\n")* expr (" " / "\n")* ")"
+index_expr <- ident "[" (" " / "\n")* expr (" " / "\n")* "]"
 text       <- "\"" text_char* "\""
 text_char  <- "\\\\" / "\\\"" / [^"\\]
-fn_decl    <- "fn " ident "() io " fn_block
-fn_block   <- "{" [ \n]* "}" / "{ " fn_call " }"
-fn_call    <- ident "(" int ")"
-ident      <- !( ( "let" / "var" / "if" / "else" / "wh" / "ret" / "true" / "false" / "and" / "or" / "not" / "ex" / "io" / "put" / "fail" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
+ident      <- !( ( "let" / "var" / "if" / "else" / "while" / "return" / "true" / "false" / "and" / "or" / "not" / "example" / "io" / "print" / "fail" / "type" / "match" ) ![A-Za-z0-9_] ) [A-Za-z_] [A-Za-z0-9_]*
 int        <- [0-9]+

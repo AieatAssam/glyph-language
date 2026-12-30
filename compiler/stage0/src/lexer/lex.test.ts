@@ -10,11 +10,11 @@ const src = (text: string) => lex(Buffer.from(text, 'utf8'));
 const bytes = (...b: number[]) => lex(Buffer.from(b));
 const kinds = (text: string) => src(text).tokens.map((t) => t.kind);
 
-const PROGRAM = 'main io{put 1}';
+const PROGRAM = 'main io{print 1}';
 
 test('the program gives its token kinds in order, ending in NEWLINE and EOF', () => {
   assert.deepEqual(kinds(PROGRAM), [
-    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PUT, Kind.INT, Kind.RBRACE,
+    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PRINT, Kind.INT, Kind.RBRACE,
     Kind.NEWLINE, Kind.EOF,
   ]);
   assert.equal(src(PROGRAM).error, null);
@@ -24,17 +24,14 @@ test('the program tokens have exact spans, and the names and digits keep their t
   const { tokens } = src(PROGRAM);
   assert.deepEqual(tokens[0], { kind: Kind.IDENT, start: 0, end: 4, text: 'main' });
   assert.deepEqual(tokens[1], { kind: Kind.KW_IO, start: 5, end: 7 });
-  assert.deepEqual(tokens[4], { kind: Kind.INT, start: 12, end: 13, text: '1' });
+  assert.deepEqual(tokens[4], { kind: Kind.INT, start: 14, end: 15, text: '1' });
   assert.deepEqual(tokens[6], { kind: Kind.NEWLINE, start: PROGRAM.length, end: PROGRAM.length });
   assert.deepEqual(tokens[7], { kind: Kind.EOF, start: PROGRAM.length, end: PROGRAM.length });
 });
 
-test('an LF after the program is E0002 at the LF, and a CR LF is E0001 at the CR', () => {
-  assert.deepEqual(src(PROGRAM + '\n'), {
-    tokens: [],
-    error: { code: 'E0002', start: 14, end: 15, fix: { start: 14, end: 15, replacement: '' } },
-  });
-  assert.deepEqual(src(PROGRAM + '\r\n'), { tokens: [], error: { code: 'E0001', start: 14, end: 15 } });
+test('an LF after the program is accepted (RFC 0119 rule 1), and a CR LF is E0001 at the CR', () => {
+  assert.equal(src(PROGRAM + '\n').error, null);
+  assert.deepEqual(src(PROGRAM + '\r\n'), { tokens: [], error: { code: 'E0001', start: 16, end: 17 } });
 });
 
 test('there are no comments: // is two SLASH tokens, and the text after it is lexed (RFC 0104 rule 5)', () => {
@@ -44,25 +41,22 @@ test('there are no comments: // is two SLASH tokens, and the text after it is le
 
 test('a ; or : in a program is E0001 at that character, and nothing is lexed', () => {
   assert.deepEqual(src('let a:Int=1'), { tokens: [], error: { code: 'E0001', start: 5, end: 6 } });
-  assert.deepEqual(src('put 1;'), { tokens: [], error: { code: 'E0001', start: 5, end: 6 } });
+  assert.deepEqual(src('print 1;'), { tokens: [], error: { code: 'E0001', start: 7, end: 8 } });
 });
 
 test('an empty file gives only EOF at offset 0', () => {
   assert.deepEqual(src(''), { tokens: [{ kind: Kind.EOF, start: 0, end: 0 }], error: null });
 });
 
-test('a file of spaces and LFs is one gap, E0002 over all of it; a CR in it is E0001 at the CR', () => {
-  assert.deepEqual(src('  \n\n '), {
-    tokens: [],
-    error: { code: 'E0002', start: 0, end: 5, fix: { start: 0, end: 5, replacement: '' } },
-  });
+test('a file of spaces and LFs is one accepted gap; a CR in it is E0001 at the CR', () => {
+  assert.equal(src('  \n\n ').error, null);
   assert.deepEqual(src('  \n\r\n '), { tokens: [], error: { code: 'E0001', start: 3, end: 4 } });
 });
 
-test('main io{put 1} lexes with put as its keyword kind, and no lexical error', () => {
-  assert.equal(src('main io{put 1}').error, null);
-  assert.deepEqual(kinds('main io{put 1}'), [
-    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PUT, Kind.INT, Kind.RBRACE, Kind.NEWLINE, Kind.EOF,
+test('main io{print 1} lexes with print as its keyword kind, and no lexical error', () => {
+  assert.equal(src('main io{print 1}').error, null);
+  assert.deepEqual(kinds('main io{print 1}'), [
+    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PRINT, Kind.INT, Kind.RBRACE, Kind.NEWLINE, Kind.EOF,
   ]);
 });
 
@@ -74,11 +68,8 @@ test('a file that ends inside ( ) gets no NEWLINE from its last line end', () =>
   assert.deepEqual(kinds('f(1'), [Kind.IDENT, Kind.LPAREN, Kind.INT, Kind.EOF]);
 });
 
-test('a line feed inside ( ) is E0002 too: rule 4 has no exception for parentheses', () => {
-  assert.deepEqual(src('f(1\n)'), {
-    tokens: [],
-    error: { code: 'E0002', start: 3, end: 4, fix: { start: 3, end: 4, replacement: '' } },
-  });
+test('a line feed inside ( ) is accepted (RFC 0119 rule 1)', () => {
+  assert.equal(src('f(1\n)').error, null);
 });
 
 test('==, !=, <= and >= are one token each', () => {
@@ -91,11 +82,11 @@ test('=> is = then >, and -> is - then >', () => {
 });
 
 test('a text literal is lexed to a TEXT token with its decoded value', () => {
-  const { tokens, error } = src('put("a")');
+  const { tokens, error } = src('print("a")');
   assert.equal(error, null);
-  assert.deepEqual(tokens[2], { kind: Kind.TEXT, start: 4, end: 7, text: 'a' });
+  assert.deepEqual(tokens[2], { kind: Kind.TEXT, start: 6, end: 9, text: 'a' });
   assert.deepEqual(tokens.map((t) => t.kind), [
-    Kind.KW_PUT, Kind.LPAREN, Kind.TEXT, Kind.RPAREN, Kind.NEWLINE, Kind.EOF,
+    Kind.KW_PRINT, Kind.LPAREN, Kind.TEXT, Kind.RPAREN, Kind.NEWLINE, Kind.EOF,
   ]);
 });
 
@@ -145,12 +136,9 @@ test('there are no comments, so a tab after // is E0001 at the tab', () => {
 
 // First-error rule (RFC 0104 rule 13): the first lexical error is the only result, with no tokens.
 
-test('a bad gap at byte 4 and a bad character at byte 9 give the gap error only, and no tokens', () => {
+test('a two-space gap at byte 4 is accepted, so the bad character at byte 9 is the error', () => {
   // main is bytes 0 to 3, the gap is bytes 4 to 5, io is 6 and 7, { is 8, and ; is 9.
-  assert.deepEqual(src('main  io{;'), {
-    tokens: [],
-    error: { code: 'E0002', start: 4, end: 6, fix: { start: 4, end: 6, replacement: ' ' } },
-  });
+  assert.deepEqual(src('main  io{;'), { tokens: [], error: { code: 'E0001', start: 9, end: 10 } });
 });
 
 test('an E0006 at byte 0 is reported before the non-canonical gap after it', () => {
@@ -164,10 +152,10 @@ test('a bad character at byte 1 is reported before the bad gap after it', () => 
   assert.deepEqual(src('a;  b'), { tokens: [], error: { code: 'E0001', start: 1, end: 2 } });
 });
 
-test('a later byte error does not replace an earlier gap error, and the valid tokens are dropped', () => {
+test('a tab after an accepted two-space gap is E0001 at the tab, and the valid tokens are dropped', () => {
   assert.deepEqual(src('main  io{put 1}\t'), {
     tokens: [],
-    error: { code: 'E0002', start: 4, end: 6, fix: { start: 4, end: 6, replacement: ' ' } },
+    error: { code: 'E0001', start: 15, end: 16 },
   });
 });
 
@@ -208,19 +196,19 @@ test('case 4: a raw LF is text content (rule 9), so the literal runs on to the t
 });
 
 test('RFC 0104 rule 9 examples: "x" is x, a raw LF is content, and \\" and \\\\ decode', () => {
-  assert.deepEqual(kinds('main io{put"x"}'), [
-    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PUT, Kind.TEXT, Kind.RBRACE, Kind.NEWLINE, Kind.EOF,
+  assert.deepEqual(kinds('main io{print"x"}'), [
+    Kind.IDENT, Kind.KW_IO, Kind.LBRACE, Kind.KW_PRINT, Kind.TEXT, Kind.RBRACE, Kind.NEWLINE, Kind.EOF,
   ]);
-  assert.deepEqual(src('put"a\nb"').tokens[1], { kind: Kind.TEXT, start: 3, end: 8, text: 'a\nb' });
-  assert.deepEqual(src('put"a\\"b\\\\c"').tokens[1], { kind: Kind.TEXT, start: 3, end: 12, text: 'a"b\\c' });
+  assert.deepEqual(src('print"a\nb"').tokens[1], { kind: Kind.TEXT, start: 5, end: 10, text: 'a\nb' });
+  assert.deepEqual(src('print"a\\"b\\\\c"').tokens[1], { kind: Kind.TEXT, start: 5, end: 14, text: 'a"b\\c' });
 });
 
-test('"\\n" is E0005 at 12 to 14 of main io{put"\\n"}: the backslash and the n', () => {
-  assert.deepEqual(src('main io{put"\\n"}'), { tokens: [], error: { code: 'E0005', start: 12, end: 14 } });
+test('"\\n" is E0005 at 14 to 16 of main io{print"\\n"}: the backslash and the n', () => {
+  assert.deepEqual(src('main io{print"\\n"}'), { tokens: [], error: { code: 'E0005', start: 14, end: 16 } });
 });
 
-test('put"ab at end of file is E0005 at 11 to 14, from the quote to the end of the file', () => {
-  assert.deepEqual(src('main io{put"ab'), { tokens: [], error: { code: 'E0005', start: 11, end: 14 } });
+test('print"ab at end of file is E0005 at 13 to 16, from the quote to the end of the file', () => {
+  assert.deepEqual(src('main io{print"ab'), { tokens: [], error: { code: 'E0005', start: 13, end: 16 } });
 });
 
 test('a byte order mark at byte 0 is E0001 over its three bytes', () => {
@@ -232,11 +220,11 @@ test('case 5: a tab at byte 5 is reported, and the E0005 at byte 10 is not reach
   assert.deepEqual(src(text), { tokens: [], error: { code: 'E0001', start: 5, end: 6 } });
 });
 
-test('case 6: a space before an invalid byte is E0002 first, so the bad escape after it is not reported', () => {
+test('case 6: a space before an invalid byte is accepted, so the invalid byte at 4 is E0001 and the bad escape after it is not reported', () => {
   const text = Buffer.concat([Buffer.from('let '), Buffer.from([0xff]), Buffer.from(' a="\\q"\n')]);
   assert.deepEqual(lex(text), {
     tokens: [],
-    error: { code: 'E0002', start: 3, end: 4, fix: { start: 3, end: 4, replacement: '' } },
+    error: { code: 'E0001', start: 4, end: 5 },
   });
 });
 

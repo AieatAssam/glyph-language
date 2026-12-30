@@ -1,0 +1,10 @@
+--- meta
+id: arrays/trap-index-write
+rfc: 0115
+kind: trap
+--- source
+main io{var a=arr()a[0]=1}
+--- expect-exit
+1
+--- expect-stderr
+trap: index

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 78,
+     "start": 77
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "=1 wh k!=0{k=input() if k==1{var v=input() if n<4{if n==0{s0=v}else{if n==1{s1=v}else{if n==2{s2=v}else{s3=v}}}n=n+1}}el"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 128
+}

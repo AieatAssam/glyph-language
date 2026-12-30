@@ -1,0 +1,10 @@
+--- meta
+id: arrays/push-len
+rfc: 0115
+kind: run
+--- source
+main io{var a=arr()push(a,4)push(a,5)print len(a)}
+--- expect-stdout
+2
+--- expect-exit
+0

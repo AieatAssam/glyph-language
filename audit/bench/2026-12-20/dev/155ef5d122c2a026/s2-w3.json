@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 7,
+     "start": 6
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "skip() Int io{var c=input()while c==32 or c==10{c=input()}return c}\nreadint() Int io{var c=skip()var n=0 w"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 384
+}

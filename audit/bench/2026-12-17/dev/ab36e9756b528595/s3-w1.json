@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 433,
+     "start": 432
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ain io{var c=input() wh c!=-1{var r=rd(0,0,c) if pal(r/16,r%16){put\"yes\"}else{put\"no\"}c=input()}}"
+  }
+ ],
+ "key": "ab36e9756b528595",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 231
+}

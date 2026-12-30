@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 20,
+     "start": 19
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "main io{var q=arr() var h=0 var num=0 var inn=0 var c=input()while c!=-1{if c==100{if h<len(q){print q[h]h=h+1}else{pri"
+  }
+ ],
+ "key": "4745388d2ee65a8a",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 106
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": " ",
+    "span": {
+     "end": 28,
+     "start": 28
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "var a=arr()var top=0while true{let c=input()if c==1{let v=input()if top==len(a){push(a,v)}else{a[top]=v}top=top+1}else{i"
+  }
+ ],
+ "key": "77ca746defa7df29",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 90
+}

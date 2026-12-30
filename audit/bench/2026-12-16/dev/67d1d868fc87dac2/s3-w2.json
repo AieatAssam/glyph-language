@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 52,
+     "start": 51
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "se{}ret n*fact(n-1)}\nmain io{let n=input()put fact(n)}"
+  }
+ ],
+ "key": "67d1d868fc87dac2",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 35
+}

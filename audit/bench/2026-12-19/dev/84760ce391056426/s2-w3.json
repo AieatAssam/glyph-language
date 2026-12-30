@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 21,
+     "start": 20
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sortit(a[Int])[Int]{\nvar i=1\nwhile i<len(a){\nvar j=i\nvar go=true\nwhile go{\nif j>0{\nif a[j-1]>a[j]{\nlet t=a[j]\na[j]=a[j-1"
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 136
+}

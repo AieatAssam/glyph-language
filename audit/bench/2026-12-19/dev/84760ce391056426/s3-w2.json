@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 107,
+     "start": 106
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "j-1]>a[j]{var t=a[j] a[j]=a[j-1] a[j-1]=t j=j-1 go=true}}}i=i+1}}main io{var n=input()var a=arr()var i=0 while i<n{push("
+  }
+ ],
+ "key": "84760ce391056426",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 118
+}

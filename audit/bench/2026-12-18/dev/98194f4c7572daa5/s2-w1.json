@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 16,
+     "start": 15
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "is_space(c Int) Bool{return c==32}\nmain io{var line=0 var c=input() while c!=-1{if c==10{print line line=0}else{if "
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 54
+}

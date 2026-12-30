@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 176,
+     "start": 175
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "lse{r=0}}}}}}}ret r}\nmain io{var t=0 var p=0 var c=input() wh c!=10{let v=value(c) if p<v{t=t-2*p} t=t+v p=v c=input()}p"
+  }
+ ],
+ "key": "d977a4135925de7c",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 138
+}

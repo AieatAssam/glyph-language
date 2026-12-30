@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 78,
+     "start": 77
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "se var c=0 c=input() while c!=10{if c>=48 and c<=57{cur=cur*10+c-48 innum=true}else{if innum{if neg{total=total-cur}else"
+  }
+ ],
+ "key": "06a55f116b9083aa",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 88
+}

@@ -3,6 +3,6 @@ id: kernel/kc-put-bool
 rfc: 0109
 kind: compile-error
 --- source
-main io{put true}
+main io{print true}
 --- expect-errors
-{"code":"E0200","span":{"start":12,"end":16}}
+{"code":"E0200","span":{"start":14,"end":18}}

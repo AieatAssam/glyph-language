@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0200",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "input()\n  let n=len(s)\n  var cnt=arr()\n  var i=0\n  while i<=n {\n    push(cnt,0)\n    i=i+1\n  }\n  var wl=0\n  var k=0\n  whi"
+  }
+ ],
+ "key": "1539ea9418da5f47",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 173
+}

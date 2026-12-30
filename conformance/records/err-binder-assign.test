@@ -1,0 +1,8 @@
+--- meta
+id: records/err-binder-assign
+rfc: 0116
+kind: compile-error
+--- source
+type T{A(Int)}main io{match A(1){A(n){n=2}}}
+--- expect-errors
+{"code":"E0303","span":{"start":38,"end":39}}

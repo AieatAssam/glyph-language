@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 7,
+     "start": 6
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "less(a [Int], b [Int]) Bool {\n  var i = 0\n  while i < len(a) and i < len(b) {\n    if a[i] != b[i] {\n      "
+  }
+ ],
+ "key": "8b8a2e4757e3c5cc",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 372
+}

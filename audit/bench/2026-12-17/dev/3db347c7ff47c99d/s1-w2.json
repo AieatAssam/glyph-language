@@ -1,0 +1,50 @@
+{
+ "attempt": 2,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "3db347c7ff47c99d",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [
+  {
+   "actual": "A1 4\nB1 #REF\nC1 #CYCLE\nD1 33\nA2 #CYCLE\nB2 7\nD2 11\nA3 #CYCLE\nB3 #CYCLE\nA4 8\nB4 #ERR\n",
+   "exit": 0,
+   "index": 0,
+   "pass": true,
+   "visible": true
+  },
+  {
+   "actual": "A1 4\nB1 #REF\nC1 #CYCLE\nD1 33\nA2 #CYCLE\nB2 7\nD2 11\nA3 #CYCLE\nB3 #CYCLE\nA4 8\nB4 #ERR\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 73
+}

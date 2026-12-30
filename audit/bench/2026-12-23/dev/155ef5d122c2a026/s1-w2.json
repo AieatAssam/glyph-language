@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "rdnum() Int {\nvar b=input()\nwhile b<48 or b>57 {\nb=input()\n}\nvar n=0\nwhile b>=48 and b<=57 {\nn=n*10+b-48\nb"
+  }
+ ],
+ "key": "155ef5d122c2a026",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 460
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 141,
+     "start": 140
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "{b=b-5}else{r1=true} if a>=30{a=a-30 b=b+30}else{r2=true} if oa{r3=true}else{oa=true} put\"statement alice\" put\"deposit 1"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 168
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 9,
+     "start": 8
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "sumrow(a [Int]) Int {\nvar s=0\nvar i=0\nwhile i<len(a){\ns=s+a[i]\ni=i+1\n}\nreturn s\n}\n\nmain io {\nvar row=arr()\nv"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 65
+}

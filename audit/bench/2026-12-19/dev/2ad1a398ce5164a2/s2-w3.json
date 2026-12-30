@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 434,
+     "start": 433
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " ks[i]==k{r=i}else{} i=i+1}return r}main io{let st=arr()push(st,0)let ks=arr()let vs=arr()adv(st)while st[0]!=-1{let op="
+  }
+ ],
+ "key": "2ad1a398ce5164a2",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 324
+}

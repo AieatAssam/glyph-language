@@ -3,7 +3,7 @@ id: kernel/trap-stack
 rfc: 0109
 kind: trap
 --- source
-f(n Int)Int{ret f(n)}main io{put f(1)}
+f(n Int)Int{return f(n)}main io{print f(1)}
 --- expect-exit
 1
 --- expect-stderr

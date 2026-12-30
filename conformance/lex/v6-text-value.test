@@ -3,7 +3,7 @@ id: lex/v6-text-value
 rfc: 0104
 kind: run
 --- source
-main io{put"x"}
+main io{print"x"}
 --- expect-stdout
 x
 --- expect-exit

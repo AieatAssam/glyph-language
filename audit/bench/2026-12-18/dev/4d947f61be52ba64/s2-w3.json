@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 32,
+     "start": 31
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " sum=0 var x=input() while x!=0{sum=sum+x x=input()}if sum>100{print\"error\"let z=0 print 1/z}else{print sum}}"
+  }
+ ],
+ "key": "4d947f61be52ba64",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 44
+}

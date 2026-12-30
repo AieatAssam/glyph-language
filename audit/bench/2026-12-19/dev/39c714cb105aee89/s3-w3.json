@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 27,
+     "start": 26
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "Int,m Int,d Int)Int{\nvar yy=y\nif m<3{yy=yy-1}else{}\nvar t=arr()\npush(t,0)\npush(t,3)\npush(t,2)\npush(t,5)\npush(t,0)\npush(t"
+  }
+ ],
+ "key": "39c714cb105aee89",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 148
+}

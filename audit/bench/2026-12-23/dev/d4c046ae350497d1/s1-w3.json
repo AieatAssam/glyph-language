@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "  return r\n}\n\nzeros() [Int] {\n  let c = arr()\n  var i = 0\n  while i < 10 {\n    push(c, 0)\n    i = i + 1\n  }\n  return c\n}"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 419
+}

@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 18,
+     "start": 17
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "count(a[Int])Int{\nvar c=0\nvar i=0\nwhile i<len(a){\nvar j=i+1\nwhile j<len(a){\nif a[i]+a[j]==10{c=c+1}else{}\nj=j+1\n}\ni=i"
+  }
+ ],
+ "key": "20d902b7f14c420d",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 88
+}

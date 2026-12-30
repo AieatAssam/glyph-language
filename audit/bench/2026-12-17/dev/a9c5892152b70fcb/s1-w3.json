@@ -1,0 +1,25 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 145,
+     "start": 144
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ar v=0 var c=input() wh c!=-1{if c==10{put v v=0}else{if is_vowel(c){v=v+1}}c=input()}}"
+  }
+ ],
+ "key": "a9c5892152b70fcb",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 92
+}

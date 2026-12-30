@@ -1,0 +1,10 @@
+{
+ "actual": "A B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nC B\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nB A\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nC B\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nB A\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nC B\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nC B\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nB A\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nB A\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nC B\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nB A\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nC B\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nB A\nC A\nC B\nA B\nC A\nB C\nB A\nC A\nB C\nA B\nA C\nB C\nA B\nC A\nC B\nA B\nA C\nB C\nB A\nC A\nB C\nA B\nA C\nB C\n",
+ "key": "0ae9e9b9a5308b65",
+ "kind": "read",
+ "match": false,
+ "pass": false,
+ "predicted": "",
+ "probe": 0,
+ "sample": 3
+}

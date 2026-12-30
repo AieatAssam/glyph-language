@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 55,
+     "start": 54
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": " wh e>0{r=r*b e=e-1} ret r}p6(d Int)Int{ret pw(6,d)}nd(n Int)Int{var k=1 var m=n/10 wh m>0{k=k+1 m=m/10} ret k}sig(m Int"
+  }
+ ],
+ "key": "d4c046ae350497d1",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 169
+}

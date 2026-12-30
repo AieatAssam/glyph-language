@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0002",
+   "fix": {
+    "replacement": "",
+    "span": {
+     "end": 95,
+     "start": 94
+    }
+   },
+   "line": null,
+   "message": "",
+   "near": "ba=ba-150}else{r4=1} if ba>=30{ba=ba-30 bb=bb+30}else{r5=1} if bb>=500{bb=bb-500 ba=ba+500}else{r6=1} put\"statement alic"
+  }
+ ],
+ "key": "cd59a6f96818d215",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 148
+}
