@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nskip(t Text, j Int) Int {\n  var k=j\n  while blank(t,k) {\n    k=k+1\n  }\n  return k\n}\n\nblank(t Tex"
+  }
+ ],
+ "key": "2ad1a398ce5164a2",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 274
+}
