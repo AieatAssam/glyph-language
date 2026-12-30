@@ -417,3 +417,19 @@ Implementers must:
 - Report E0300 at the new name when a binding, parameter or declaration takes any name in the set above (RFC 0109 B5 and F6, RFC 0114 I1, RFC 0128 T1, RFC 0129 M1, RFC 0115 A6).
 - Lex these words as `IDENT`, not as keywords. No keyword is added (RFC 0104 rule 6).
 - Designers: `spec/card.md` line 41 must list the set above. That is a spec edit and is not made by this ruling.
+
+## 2026-12-30, issues #1446
+
+Question: RFC 0127 (accepted) gives its `line()` test rows as `text-line/...`, and some are missing on main or filed under `rfc: 0128`. Do RFC 0127 and RFC 0128 disagree on `line()`?
+
+governs: RFC 0128
+
+retire: none. The `conformance/kernel/text-line-*.test` files are in force under RFC 0128 and are not retired or rewritten.
+
+Ruling: They do not disagree on the rules. RFC 0127 L1 to L8 and RFC 0128 T8 to T11 give the same `line()` behaviour: the `io` effect and E0400 at `line` without it, reading up to the next LF with the LF consumed, a CR kept as data, a final line with no LF returned, the `input` trap when input is at its end before any byte, the `memory` trap, and the empty result after `input()` when the next byte is LF. RFC 0128 is later and states the rules in its own text, so it governs. RFC 0127 still stands, and its test rows still need tests. Which RFC a test is filed under is not a rule conflict. The `rfc:` line on the existing tests is not wrong about the rule they test.
+
+Implementers must:
+
+- Keep every `conformance/kernel/text-line-*.test` file as it is, with its `rfc: 0128` line.
+- For each row of RFC 0127's test plan that has no test on main, add a new test with `rfc: 0127` and an `id` that is its path under `conformance/`. The `memory` row, `text-line/memory`, has no test on main, so the implementing PR adds it.
+- Do not change the rule text of RFC 0127 or RFC 0128 for this.
