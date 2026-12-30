@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0400",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "le i < len(c) {\n    print c[i]\n    i = i + 1\n  }\n}\n\nmain io {\n  var cols = arr()\n  var first = true\n  while more() {\n   "
+  }
+ ],
+ "key": "234b240aade88f82",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 204
+}

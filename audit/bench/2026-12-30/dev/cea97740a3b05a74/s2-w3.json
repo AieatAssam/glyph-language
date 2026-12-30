@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nat0(t Text, i Int) Int {\n  if i < len(t) { return at(t,i) }\n  return 0\n}\n\nch(b Int) Text {\n  if "
+  }
+ ],
+ "key": "cea97740a3b05a74",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 1206
+}
