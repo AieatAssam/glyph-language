@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "eturn total + cur\n} example sumrow(\"1,2,3\") == 6\n\nmain io {\n  while more() {\n    let t = line()\n    print sumrow(t)\n  }\n"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 153
+}

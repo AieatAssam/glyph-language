@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": " }\n  return s+cur\n}\nexample rowsum(\"1,2,3\")==6\n\nmain io {\n  while more() {\n    let t=line()\n    print rowsum(t)\n  }\n}"
+  }
+ ],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 134
+}
