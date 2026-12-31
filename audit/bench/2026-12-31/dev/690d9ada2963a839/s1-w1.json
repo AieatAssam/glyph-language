@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": ",63)\n  }\n}\n\nfn piece(s Text, i Int) Text {\n  if i >= len(s) { return \"\" }\n  var c = at(s, i)\n  if c >= 97 and c <= 122 {"
+  }
+ ],
+ "key": "690d9ada2963a839",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 1098
+}
