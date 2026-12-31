@@ -1,0 +1,18 @@
+{
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "+1\n  }\n  return m\n} example maxdepth(\"(()())\")==2\n\nmain io {\n  let s=line()\n  print maxdepth(s)\n}"
+  }
+ ],
+ "key": "c260363d2a6b4159",
+ "kind": "edit",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 105
+}
