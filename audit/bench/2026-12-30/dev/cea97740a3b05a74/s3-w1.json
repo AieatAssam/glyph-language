@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nch(h Text, i Int) Text{\n  if i>=len(h) { return \"\" }\n  var b=at(h,i)\n  if b==44 { return \"\" }\n  "
+  }
+ ],
+ "key": "cea97740a3b05a74",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 620
+}

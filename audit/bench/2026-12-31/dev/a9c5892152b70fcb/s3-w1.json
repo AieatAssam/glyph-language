@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "\ni=i+1\n}\nreturn n\n} example vowels(\"education\")==5\n\nmain io{\nwhile more(){\nlet s=line()\nprint vowels(s)\n}\n}"
+  }
+ ],
+ "key": "a9c5892152b70fcb",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 109
+}

@@ -1,0 +1,10 @@
+{
+ "actual": "2 14762\n1 19355\n13 3211\n1 42460\n",
+ "key": "bc36291987d8d943",
+ "kind": "read",
+ "match": true,
+ "pass": true,
+ "predicted": "2 14762\n1 19355\n13 3211\n1 42460",
+ "probe": 0,
+ "sample": 3
+}

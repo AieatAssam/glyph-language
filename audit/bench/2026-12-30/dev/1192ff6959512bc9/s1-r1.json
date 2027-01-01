@@ -1,0 +1,10 @@
+{
+ "actual": "757956799\n",
+ "key": "1192ff6959512bc9",
+ "kind": "read",
+ "match": false,
+ "pass": false,
+ "predicted": "I can't determine this reliably by hand. The program prints F(57766) mod 1000000007, and computing that needs roughly 45 modular multiplications of 10-digit numbers. Any number I gave would be a guess, so I'm not giving one.\n\nIf you run the program with the given input, it prints one line containing that value followed by a newline.",
+ "probe": 1,
+ "sample": 1
+}

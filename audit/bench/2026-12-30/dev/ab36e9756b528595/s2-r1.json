@@ -1,0 +1,10 @@
+{
+ "actual": "yes\nyes\n",
+ "key": "ab36e9756b528595",
+ "kind": "read",
+ "match": true,
+ "pass": true,
+ "predicted": "yes\nyes",
+ "probe": 1,
+ "sample": 2
+}
