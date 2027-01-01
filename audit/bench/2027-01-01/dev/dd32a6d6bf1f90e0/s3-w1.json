@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "+1\n  }\n  return n\n} example amount(\"withdraw 7\")==7\n\nmain io {\n  var bal=0\n  while more() {\n    let t=line()\n    let n=a"
+  }
+ ],
+ "key": "dd32a6d6bf1f90e0",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 175
+}
