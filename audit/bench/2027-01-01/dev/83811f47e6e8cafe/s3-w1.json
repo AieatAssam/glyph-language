@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```glyph\ncomma(s Text) Int {\n  var i = 0\n  while i < len(s) {\n    if at(s, i) == 44 { return i }\n   "
+  }
+ ],
+ "key": "83811f47e6e8cafe",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 1699
+}
