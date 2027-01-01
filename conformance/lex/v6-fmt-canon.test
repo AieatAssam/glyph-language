@@ -1,0 +1,10 @@
+--- meta
+id: lex/v6-fmt-canon
+rfc: 0134
+kind: run
+--- source
+fib(n Int)Int{if n<2{return n}return fib(n-1)+fib(n-2)}main io{print fib(10)}
+--- expect-stdout
+55
+--- expect-exit
+0
