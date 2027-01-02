@@ -33,7 +33,7 @@ So the test uses the spellings RFC 0113 gives. The test program is a single line
 
 Normative. Each rule binds implementers.
 
-1. The test row `lex/v6-fmt-canon` of RFC 0104's Test plan has kind `run`, not `fmt`. Its source is exactly the program in Cost (one line, no LF at the end). Its expected stdout is `55` followed by one LF, and its expected exit status is 0.
+1. The test row `lex/v6-fmt-canon` of RFC 0104's Test plan has kind `run`, not `fmt`. Its source is the one-line program `fib(n Int)Int{if n<2{return n}return fib(n-1)+fib(n-2)}main io{print fib(10)}`, with no LF after its last character. Its expected stdout is `55` followed by one LF, and its expected exit status is 0.
 2. No `glyphc fmt` command is required by this RFC or by RFC 0104 after this RFC. The `fmt` test kind is not used by RFC 0104's test plan. The runner keeps the kind for other RFCs.
 3. The canonical layout of RFC 0121 rule 4 is the one-line form with one space only between two word tokens. The test program is in that form. Its acceptance by `run` shows that the canonical form compiles.
 4. No other rule, keyword, code or form changes.
