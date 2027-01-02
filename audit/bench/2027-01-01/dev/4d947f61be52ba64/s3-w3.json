@@ -1,0 +1,19 @@
+{
+ "attempt": 3,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0100",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "main [io] {\n  var total = 0\n  var done = false\n  while not done and more() {\n    let v = input()\n    if v "
+  }
+ ],
+ "key": "4d947f61be52ba64",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 94
+}

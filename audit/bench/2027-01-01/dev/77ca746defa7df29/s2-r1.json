@@ -1,0 +1,10 @@
+{
+ "actual": "empty\nempty\nempty\n",
+ "key": "77ca746defa7df29",
+ "kind": "read",
+ "match": true,
+ "pass": true,
+ "predicted": "empty\nempty\nempty",
+ "probe": 1,
+ "sample": 2
+}
