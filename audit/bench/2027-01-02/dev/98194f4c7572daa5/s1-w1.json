@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\ncnt(t Text) Int {\nvar n = 0\nvar i = 0\nwhile i < len(t) {\nif at(t,i) != 32 and at(t,i) != 9 { n ="
+  }
+ ],
+ "key": "98194f4c7572daa5",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 792
+}

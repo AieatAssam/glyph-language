@@ -1,0 +1,18 @@
+{
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "+1\n  }\n  return a\n} example count3(3)==4\n\nmain io {\n  let n=input()\n  print count3(n)\n}"
+  }
+ ],
+ "key": "c66982296ab54e25",
+ "kind": "edit",
+ "pass": false,
+ "sample": 2,
+ "tests": [],
+ "tokens": 143
+}
