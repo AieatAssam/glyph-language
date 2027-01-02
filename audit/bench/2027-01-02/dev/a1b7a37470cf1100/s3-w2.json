@@ -1,0 +1,19 @@
+{
+ "attempt": 2,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0202",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "+1\n  }\n  return n\n} example count(\"one two three four\")==2\n\nmain io {\n  let t=line()\n  print count(t)\n}"
+  }
+ ],
+ "key": "a1b7a37470cf1100",
+ "kind": "write",
+ "pass": false,
+ "sample": 3,
+ "tests": [],
+ "tokens": 122
+}
