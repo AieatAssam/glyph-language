@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "313e52ae0dd3d8cb",
+ "kind": "write",
+ "pass": true,
+ "sample": 3,
+ "tests": [
+  {
+   "actual": "49\n99\n-3\n",
+   "exit": 0,
+   "index": 0,
+   "pass": true,
+   "visible": true
+  },
+  {
+   "actual": "208\n-60\n",
+   "exit": 0,
+   "index": 1,
+   "pass": true,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": true,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": true,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": true,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": true,
+   "visible": false
+  }
+ ],
+ "tokens": 149
+}

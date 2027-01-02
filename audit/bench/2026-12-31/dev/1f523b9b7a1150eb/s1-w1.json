@@ -1,0 +1,19 @@
+{
+ "attempt": 1,
+ "compiled": false,
+ "diagnostics": [
+  {
+   "code": "E0001",
+   "fix": null,
+   "line": null,
+   "message": "",
+   "near": "```\nmain io {\n  let t=line()\n  let p=line()\n  let n=len(t)\n  var i=wskip(t,0)\n  while i<n {\n    let "
+  }
+ ],
+ "key": "1f523b9b7a1150eb",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [],
+ "tokens": 902
+}

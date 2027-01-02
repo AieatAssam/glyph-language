@@ -1,0 +1,50 @@
+{
+ "attempt": 3,
+ "compiled": true,
+ "diagnostics": [],
+ "key": "690d9ada2963a839",
+ "kind": "write",
+ "pass": false,
+ "sample": 1,
+ "tests": [
+  {
+   "actual": "90\n76\n68\n89\n32\n70\n84\n86\n87\n75\n90\n74\n32\n66\n66\n86\n88\n86\n32\n67\n90\n74\n74\n32\n86\n75\n77\n88\n32\n70\n82\n88\n87\n82\n70\n72\n32\n72\n81\n",
+   "exit": 0,
+   "index": 0,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "actual": "76\n70\n78\n32\n71\n72\n32\n77\n78\n71\n74\n83\n78\n78\n81\n83\n81\n83\n32\n80\n68\n72\n71\n89\n32\n80\n32\n90\n83\n76\n83\n76\n81\n68\n84\n68\n70\n32\n78\n76\n72\n32\n81\n75\n90\n68\n78\n32\n70\n72\n72\n83\n89\n32\n74\n87\n86\n67\n",
+   "exit": 0,
+   "index": 1,
+   "pass": false,
+   "visible": true
+  },
+  {
+   "exit": 0,
+   "index": 2,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 3,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 4,
+   "pass": false,
+   "visible": false
+  },
+  {
+   "exit": 0,
+   "index": 5,
+   "pass": false,
+   "visible": false
+  }
+ ],
+ "tokens": 106
+}

@@ -1,3 +1,12 @@
+---
+status: accepted
+votes:
+  designer-min: approve
+  designer-safe: approve
+  impl-1: approve
+  impl-2: approve
+  tester: approve
+---
 Class: language
 Slug: canon-test-run
 Amends: RFC 0104 (Test plan, the `Format:` line that names `lex/v6-fmt-canon` with kind `fmt`)
