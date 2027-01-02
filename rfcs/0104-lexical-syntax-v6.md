@@ -252,15 +252,15 @@ Compile-error tests (one record each; fix `none` unless stated):
 | `v6-err-if-expr` | `main io{let x=if true{}}` | bytes 14 to 16 | E0100 |
 | `v6-err-eof` | `main io{put 1` (file ends) | bytes 13 to 13 (EOF) | E0100 |
 
-Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int{if n<2{return n}return fib(n-1)+fib(n-2)}main io{print fib(10)}`; the formatter prints it unchanged.
+Format: `lex/v6-fmt-canon` (kind `fmt`): `fib(n Int)Int fail{if n<2{ret n}ret fib(n-1)+fib(n-2)}main io fail{put fib(10)}`; the formatter prints it unchanged.
 
 Retained tests. These RFC 0014 lexical tests keep their names and expected results, since their rules are unchanged: `lex/ident-run`, `lex/int-run`, `lex/ident-keyword` (`let let=1`, E0003 at bytes 0 to 3, as above), `lex/ident-ascii`, `lex/ident-io`, `lex/bad-utf8`, `lex/bom`, `lex/cr-alone`, `lex/tab`, `lex/punct-bracket`, `lex/bang-alone`, `lex/int-too-big`, and the `lex/kw-<word>` tests for `let var if else true false and or not io`, with `lex/kw-fail` added for `fail`.
 
 Every grammar production is reached by a `v6-` run test or compile-error test, except `ptype` and `rtype`, which are reached by `v6-err-ptype` and `v6-params`.
 
-Retirement. Agents may not edit or delete an existing conformance test. The tests below fail under this RFC. The owner removes each file, or lists it as retired, in a `rules_changed` commit, and the implementing PR reports them red until then. In this checkout only `lex/v4-lf-only` and `kernel/print-one` exist.
+Retirement. Agents may not edit or delete an existing conformance test, except one whose `rfc:` line names a superseded RFC. Such a test is retired by the PR that implements this RFC: that PR deletes it, and gate rule 6 does not count it (`governance/RULES.md` rule 8). The tests below are of that kind where they exist on main. On main at revision (2027-01-02) none of them exists, so this RFC retires nothing in the checkout. A listed test that is found on main when its subtask is implemented is deleted by the subtask PR that first makes it fail, and that PR names it in its body.
 
-- `lex/v4-lf-only` (present): its program is `fn main() io {`, a line feed, and `}`. A line feed is E0002 (rule 4). Replaced by `v6-fmt-newline`.
+- `lex/v4-lf-only`: its program is `fn main() io {`, a line feed, and `}`. A line feed is E0002 (rule 4). Replaced by `v6-fmt-newline`.
 - `lex/punct-semicolon`: `;` is E0001 now.
 - `lex/comment-line`: comments are removed.
 - `lex/kw-fn`, `lex/kw-while`, `lex/kw-return`, `lex/kw-example`: `fn` is an identifier; `while`, `return` and `example` are identifiers; `wh`, `ret` and `ex` are the keywords. Replaced by the `v6-` tests above.
@@ -270,13 +270,13 @@ Retirement. Agents may not edit or delete an existing conformance test. The test
 - `lex/newline-in-group`, `lex/newline-blank`: line feeds outside text are E0002 (rule 4), not whitespace.
 - `lex/ws-crlf`: CR is E0001 (rule 2).
 
-`kernel/print-one` uses `print` and `fn`. It is not changed by this RFC. Its retirement is gated by `kernel-v46` (G-c).
+`kernel/print-one` uses `print` and `fn`. It is not changed by this RFC, and it is not on main at revision. If it is found on main, its retirement is gated by `kernel-v46` (G-c).
 
 ## Open questions
 
 1. **`false` is two tokens.** Under the counter `false` costs 2 and `true` costs 1. Principle 8 needs a measurement before a longer form is kept. The owner should decide whether to measure it or accept the cost.
 2. **`put(e)` still parses.** It reads as `put` followed by the grouped expression `(e)`, so `put(e)` and `put e` are two spellings of one statement. Options: (a) accept the grouping (this draft); (b) reject a `put` argument that is one parenthesised group, with a new code; (c) leave it to the formatter, which then prints `put e` but gives no compile error. The owner should choose. `kernel-v46` does not depend on the choice.
-3. **Retirement of the tests listed above.** The owner decides the mechanism. The RFC does not edit or delete them.
+3. **Retirement of the tests listed above.** Resolved in the Retirement paragraph: the PR that implements this RFC deletes a listed test that exists on main and whose `rfc:` line names a superseded RFC (`governance/RULES.md` rule 8). No listed file is on main at revision, so none is edited here.
 4. **References in kernel RFCs.** RFCs 0052, 0053, 0056, 0059, 0067, 0079 and 0081 cite RFC 0048 for tokens and syntax errors. Their references move to this RFC, and the owner should check them.
 5. **E0003 block.** E0003 is in the lexical range (E0001 to E0099) but the parser reports it. Moving it to a syntax code would need a new code, chosen before any PR emits it.
 6. **`fail` as a keyword.** This draft makes `fail` a keyword so the kernel's mark needs no position rule. If voters prefer a contextual word, `kernel-v46` must change with it.
